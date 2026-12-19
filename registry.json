@@ -279,18 +279,18 @@
     {
       "id": "guided",
       "name": "Let's Be Guided",
-      "version": "1.1.2",
+      "version": "2.0.0",
       "tier": "free",
       "kind": "scriptui-panel",
       "files": [
         {
           "path": "tools/guided/LetsBeGuided.jsx",
           "installAs": "ScriptUI Panels/LetsBeGuided.jsx",
-          "sha256": "273663435abc45bdc94fd7d2cbce033d5d0aaccbe0324f8f7ffc31fe497ee82c"
+          "sha256": "e878cc4b9a2926c32a81e9fe4411be8904bd48777e387a05a6995f1a045d17fc"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/letsbeguided",
-      "changelog": "Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day."
+      "changelog": "Fixed guides importing the wrong way round on After Effects 26.5 and newer, plus percentage and pinned guides. New: Match through nesting (guide points land on the same spot in precomps and parents, any depth, at the playhead) with Re-sync, guide generators (grids, thirds, golden ratio, safe zones, crop frames), guides from selected layers, import to many comps at once, tidy tools and bake to guide layer."
     },
     {
       "id": "footlogwork",
