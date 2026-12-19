@@ -1,0 +1,1 @@
+{"name":"baerista-tests","private":true,"scripts":{"test":"node run_all.js"},"devDependencies":{"acorn":"^8.11.0"},"dependencies":{"acorn-walk":"^8.3.5"}}

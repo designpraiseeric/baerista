@@ -1,32 +1,26 @@
 /*
- * Text Burst Physics Tool v3.0
- * ---------------------------------------------------------------------
- * Redesign of the v2 "collision physics" tool. v2 tethered every
- * element to its final position with a spring for the ENTIRE
- * simulation, and boxed each element into a narrow neighbor slot.
- * That meant elements never had room to actually collide — the
- * "collision" pass was mostly inert.
+ * TextJam.jsx — v4.0.0
+ * Letters, words or lines burst out, collide like solid objects, and settle into place.
  *
- * v3 is two honest phases:
- *   PHASE 1 - BURST & COLLIDE: every element launches from a shared
- *   origin point with mass proportional to its own size (bigger
- *   letters push smaller ones harder), gravity pulls them down, and
- *   they bounce off each other and a soft arena wall using real
- *   mass-weighted impulse resolution. No homing force at all here -
- *   this is where the "solid object" feel actually lives.
+ * How it moves (TJ_CORE below, shared with the Node tests):
+ *   · Pieces launch from just around the centre of the text, spread out so they don't start
+ *     inside each other, each heading roughly towards its own side with some lift and spin.
+ *   · While flying they have mass (bigger pieces push smaller ones harder), gravity, air drag
+ *     and real collisions, with spin from glancing hits.
+ *   · Then a spring pulls each piece home, fading in gradually and starting from the piece's
+ *     own speed, so there is no freeze or snap. Collisions fade out as the spring takes over,
+ *     so pieces can slide past each other into their slots, and every piece lands exactly,
+ *     at rest, upright, on the last frame.
+ *   · One text animator per piece (position, rotation, opacity), keyed from the layer's
+ *     in-point or the playhead, with the keyframes thinned to what the motion needs.
  *
- *   PHASE 2 - PULL HOME: once an element's personal snap window
- *   opens, it stops colliding and eases smoothly to its final slot.
- *   Clean handoff, no spring oscillation.
- *
- * Parameter count is roughly halved vs v2 (dropped: spring strength,
- * separate H/V range, neighbor-encroachment clamp, spatial-grid /
- * "Random" mode toggles - all now handled automatically).
- * ---------------------------------------------------------------------
+ * Author: DesignPraise (@designpraiseeric) · MIT License
  */
 
 (function (thisObj) {
-var TOOL = "TextJam", VERSION = "3.1.2";
+var TOOL = "TextJam", VERSION = "4.0.0";
+var SETTINGS = "DesignPraise_TextJam";
+var ANIM_PREFIX = "TextJam ";
 
     // ── DesignPraise core (brand mark + update check) ── injected by build.py; edit lib/dp-core.jsxinc ──
     var DP = (function () {
@@ -445,810 +439,717 @@ var TOOL = "TextJam", VERSION = "3.1.2";
     // ── end DesignPraise core ──
 
 
-function indexIn(arr, v) { for (var i = 0; i < arr.length; i++) if (arr[i] === v) return i; return -1; }
-
-// ------------------------------------------------------------
-// Resilient property lookup
-// ------------------------------------------------------------
-function getProp(parent, matchNames, fallbackName) {
-    for (var i = 0; i < matchNames.length; i++) {
-        try { var p = parent.property(matchNames[i]); if (p) return p; } catch (e) {}
-    }
-    if (fallbackName) {
-        try { var p2 = parent[fallbackName]; if (p2) return p2; } catch (e) {}
-    }
-    return null;
-}
-
-// ------------------------------------------------------------
-// Parameter definitions (trimmed to what actually changes the feel)
-// ------------------------------------------------------------
-var SIM_FPS = 30; // internal simulation resolution, not exposed - doesn't need to be
-
-var PARAM_DEFS = [
-    { key: "duration",     label: "Duration (s)",              def: 2.2,  min: 0.5,  max: 10.0, decimals: 1 },
-    { key: "stagger",      label: "Burst Stagger (s)",          def: 0.02, min: 0.0,  max: 0.3,  decimals: 2 },
-    { key: "burstForce",   label: "Burst Force (px/s)",         def: 550,  min: 0,    max: 2000, decimals: 0 },
-    { key: "gravity",      label: "Gravity (px/s\u00B2)",       def: 350,  min: -1000, max: 2000, decimals: 0 },
-    { key: "drag",         label: "Drag",                       def: 0.85, min: 0.0,  max: 1.0,  decimals: 2 },
-    { key: "bounciness",   label: "Bounciness",                 def: 0.55, min: 0.0,  max: 1.0,  decimals: 2 },
-    { key: "snapPct",      label: "Snap % (pull-home window)",  def: 35,   min: 5,    max: 90,   decimals: 0 },
-    { key: "solidity",     label: "Solidity (collision size)",  def: 0.7,  min: 0.0,  max: 2.0,  decimals: 1 },
-    { key: "randomSeed",   label: "Random Seed",                def: 0,    min: 0,    max: 1000, decimals: 0 }
+// @@TJ_CORE_BEGIN
+var TJ_PARAMS = [
+    { key: "duration", label: "Duration (s)",      def: 2.5,  min: 0.5,   max: 10,   dec: 1 },
+    { key: "stagger",  label: "Stagger (s)",       def: 0.02, min: 0,     max: 0.3,  dec: 2 },
+    { key: "burst",    label: "Burst force",       def: 900,  min: 0,     max: 3000, dec: 0 },
+    { key: "lift",     label: "Lift",              def: 0.35, min: 0,     max: 1,    dec: 2 },
+    { key: "gravity",  label: "Gravity",           def: 500,  min: -1500, max: 3000, dec: 0 },
+    { key: "spin",     label: "Spin (°/s)",        def: 180,  min: 0,     max: 1440, dec: 0 },
+    { key: "bounce",   label: "Bounciness",        def: 0.5,  min: 0,     max: 1,    dec: 2 },
+    { key: "settle",   label: "Settle (% of time)", def: 55,  min: 15,    max: 85,   dec: 0 },
+    { key: "size",     label: "Collision size",    def: 1,    min: 0.2,   max: 2,    dec: 2 },
+    { key: "seed",     label: "Seed",              def: 1,    min: 0,     max: 9999, dec: 0 }
 ];
+var TJ_MODES = ["Letter", "Word", "Line"];
 
-var MODE_LIST = ["Letter", "Word", "Line"];
-
-var EFFECT_PREFIX = "Physics: ";
-var BOOL_PARAM_DEFS = [
-    { key: "autoWorkArea", label: "Auto-set Work Area", def: true }
-];
-
-function getParamDef(key) {
-    for (var i = 0; i < PARAM_DEFS.length; i++) {
-        if (PARAM_DEFS[i].key === key) return PARAM_DEFS[i];
+function tjDefaults() { var p = {}; for (var i = 0; i < TJ_PARAMS.length; i++) p[TJ_PARAMS[i].key] = TJ_PARAMS[i].def; return p; }
+function tjClampParams(p) {
+    var q = {};
+    for (var i = 0; i < TJ_PARAMS.length; i++) {
+        var d = TJ_PARAMS[i], v = parseFloat(p[d.key]);
+        if (isNaN(v)) v = d.def;
+        q[d.key] = Math.max(d.min, Math.min(d.max, v));
     }
-    return null;
+    q.seed = Math.round(q.seed);
+    return q;
 }
+
+function tjRandom(seed) {
+    // Park–Miller, seeded; never returns exactly 0 or 1.
+    var s = (Math.abs(Math.floor(seed)) % 2147483646) + 1;
+    return function () { s = (s * 16807) % 2147483647; return (s - 0.5) / 2147483647; };
+}
+
+// Splits text into pieces. idx is the piece's index in After Effects' own counting for the
+// matching range selector mode: Letter → characters excluding spaces, Word → words, Line → lines.
+function tjSplit(text, mode) {
+    var out = [], i, m, re, n = 0;
+    if (mode === "Letter") {
+        for (i = 0; i < text.length; i++) {
+            var ch = text.charAt(i);
+            if (/\s/.test(ch)) continue;
+            out.push({ text: ch, startChar: i, endChar: i, idx: n++ });
+        }
+    } else if (mode === "Word") {
+        re = /\S+/g;
+        while ((m = re.exec(text)) !== null) out.push({ text: m[0], startChar: m.index, endChar: m.index + m[0].length - 1, idx: n++ });
+    } else {
+        var start = 0, line = 0;
+        for (i = 0; i <= text.length; i++) {
+            var c = i < text.length ? text.charAt(i) : "\r";
+            if (c === "\r" || c === "\n" || c === "\u0003") {
+                var s = text.substring(start, i);
+                if (s.replace(/\s/g, "")) out.push({ text: s, startChar: start, endChar: i - 1, idx: line });
+                if (c === "\r" && text.charAt(i + 1) === "\n") i++;
+                start = i + 1; line++;
+            }
+        }
+    }
+    return out;
+}
+
+function tjSmooth(x) { if (x <= 0) return 0; if (x >= 1) return 1; return x * x * x * (x * (x * 6 - 15) + 10); }
+// Smoother still (first three derivatives zero at both ends): used for the physics → path hand-over.
+function tjSmooth7(x) { if (x <= 0) return 0; if (x >= 1) return 1; var x4 = x * x * x * x; return x4 * (35 + x * (-84 + x * (70 - 20 * x))); }
+
+// rest: [{x,y}] resting centres (layer space). radii: collision radius per piece.
+// Returns { frames, pos: [piece][frame] = [x, y], rot: [piece][frame] (degrees), launchFrame: [piece], stats }
+// opts (optional): { bounds: {l, t, r, b} — the frame in layer space; pieces bounce off its edges,
+//                    letterR: radius of a typical letter — bigger pieces spin proportionally less,
+//                    halfSizes: [[halfWidth, halfHeight], …] — each piece's box, for the frame edges }
+function tjSimulate(rest, radii, P, fps, opts) {
+    opts = opts || {};
+    var FR = opts.bounds || null;   // frame bounds (named apart from the grid's A/B lists)
+    var n = rest.length, i, j;
+    var frames = Math.max(2, Math.round(P.duration * fps));
+    var T = frames / fps;                            // whole frames, so the last key lands on a frame
+    var rng = tjRandom(P.seed);
+    var stats = { collisions: 0, maxOverlap: 0, maxSpread: 0, finalSpread: 0, staggerScaled: false };
+
+    var ox = 0, oy = 0;
+    for (i = 0; i < n; i++) { ox += rest[i].x; oy += rest[i].y; }
+    ox /= n; oy /= n;
+    var spread = 1, meanR = 0;
+    for (i = 0; i < n; i++) { spread = Math.max(spread, Math.sqrt(Math.pow(rest[i].x - ox, 2) + Math.pow(rest[i].y - oy, 2))); meanR += radii[i]; }
+    meanR /= n;
+    var minR = radii[0];
+    for (i = 1; i < n; i++) minR = Math.min(minR, radii[i]);
+    // Substeps: enough that a fast piece moves less than half the smallest radius per step.
+    var SUB = Math.max(3, Math.min(16, Math.ceil((P.burst * 1.35 + Math.abs(P.gravity) * 0.5) / fps / Math.max(1, minR * 0.5))));
+    var dt = 1 / (fps * SUB);
+    for (i = 0; i < n; i++) stats.finalSpread += Math.sqrt(Math.pow(rest[i].x - ox, 2) + Math.pow(rest[i].y - oy, 2)) / n;
+
+    // Launch order shuffled; stagger squeezed so every piece is out early enough to settle
+    // (by 40 % of the run, and earlier on short runs so each piece has a long way home).
+    var order = [];
+    for (i = 0; i < n; i++) order.push(i);
+    for (i = n - 1; i > 0; i--) { j = Math.floor(rng() * (i + 1)); var tmp = order[i]; order[i] = order[j]; order[j] = tmp; }
+    var stag = P.stagger;
+    var window_ = Math.min(0.4 * T, Math.max(0.1 * T, T - 1));
+    if (n > 1 && stag * (n - 1) > window_) { stag = window_ / (n - 1); stats.staggerScaled = true; }
+    var launchT = [], launchFrame = [];
+    for (i = 0; i < n; i++) { launchT[order[i]] = i * stag; }
+    for (i = 0; i < n; i++) launchFrame[i] = Math.round(launchT[i] * fps);
+
+    // Start points: a sunflower disc around the centre, sized so pieces barely touch.
+    var pos = [], vel = [], th = [], om = [], mass = [], launched = [], homeT0 = [];
+    for (i = 0; i < n; i++) {
+        var k = order[i], rr = meanR * 0.9 * Math.sqrt(i + 0.5);
+        // Start on the side of the centre the piece belongs to, so neighbours stay neighbours.
+        var ang = Math.atan2((rest[k].y - oy) / spread + (rng() - 0.5) * 0.3, (rest[k].x - ox) / spread + (rng() - 0.5) * 0.3);
+        var sx = ox + Math.cos(ang) * rr, sy = oy + Math.sin(ang) * rr;
+        pos[k] = [sx, sy];
+        // Heading: towards the piece's own side of the text, jittered, with lift.
+        // Ordered fan: each piece heads out towards its own side (so the gather doesn't cross over),
+        // with a little jitter, and lift.
+        var hx = (rest[k].x - ox) / spread * 1.6 + (rng() - 0.5) * 0.45, hy = (rest[k].y - oy) / spread * 1.2 + (rng() - 0.5) * 0.6 - P.lift * 1.2;
+        var hl = Math.sqrt(hx * hx + hy * hy) || 1;
+        var sp = P.burst * (0.65 + 0.7 * rng());
+        vel[k] = [hx / hl * sp, hy / hl * sp];
+        th[k] = 0;
+        // Bigger pieces turn more slowly (a word spins far less than a letter).
+        var spinScale = opts.letterR ? Math.min(1, Math.pow(opts.letterR / radii[k], 1.5)) : 1;
+        om[k] = P.spin * (rng() * 2 - 1) * spinScale;
+        mass[k] = radii[k] * radii[k];
+        launched[k] = false;
+    }
+    // Settling: from its own moment each piece hands over from the physics to a smooth path that
+    // starts with the piece's actual position, speed and acceleration and ends on its rest pose,
+    // at rest, on the last frame (a 7th-order Hermite curve). The hand-over is cross-faded, so
+    // momentum carries through: no freeze, no snap, and collisions fade out as it happens.
+    var S = Math.min(0.85 * T, Math.max(T * P.settle / 100, Math.min(0.6, 0.8 * T)));
+    var settleStart = T - S, fade = [], H0 = [];
+    for (i = 0; i < n; i++) {
+        homeT0[i] = Math.max(settleStart, launchT[i] + Math.min(0.25, T * 0.1));
+        fade[i] = Math.max(4 / fps, (T - homeT0[i]) * 0.45);
+        H0.push(null);
+    }
+    stats.hits = [];
+    for (i = 0; i < n; i++) stats.hits.push({});
+    var curFrame = 0, curT = 0;
+
+    var outPos = [], outRot = [];
+    for (i = 0; i < n; i++) { outPos.push([]); outRot.push([]); }
+
+    function handover(i, t) { return H0[i] ? tjSmooth7((t - homeT0[i]) / fade[i]) : 0; }
+    // Septic Hermite on u in [0, 1]: starts with the given value, slope and curvature (and no jerk),
+    // ends on p1 with zero slope, curvature and jerk, so the last frames ease in very gently.
+    function hermite(p0, v0, a0, p1, u) {
+        var m = 1 - u, m4 = m * m * m * m, b0 = m4 * (1 + u * (4 + u * (10 + 20 * u)));
+        return p0 * b0 + v0 * u * m4 * (1 + u * (4 + 10 * u)) + a0 * 0.5 * u * u * m4 * (1 + 4 * u) + p1 * (1 - b0);
+    }
+    function hermiteD(p0, v0, a0, p1, u) {          // d/du
+        var u2 = u * u, u3 = u2 * u, k = 140 * u3 * (u - 1) * (u - 1) * (u - 1);
+        return (p0 - p1) * k + v0 * (70 * u3 * u3 - 216 * u3 * u2 + 225 * u2 * u2 - 80 * u3 + 1) +
+               a0 * (14 * u3 * u3 - 45 * u3 * u2 + 50 * u2 * u2 - 20 * u3 + u);
+    }
+    // Path state at time t: [x, y, angle, vx, vy, spin] (velocities per second).
+    function settlePose(i, t) {
+        var h = H0[i], D = T - h.t, u = Math.max(0, Math.min(1, (t - h.t) / D));
+        return [hermite(h.x, h.vx * D, h.ax * D * D, rest[i].x, u),
+                hermite(h.y, h.vy * D, h.ay * D * D, rest[i].y, u),
+                hermite(h.th, h.om * D, 0, h.thEnd, u),
+                hermiteD(h.x, h.vx * D, h.ax * D * D, rest[i].x, u) / D,
+                hermiteD(h.y, h.vy * D, h.ay * D * D, rest[i].y, u) / D,
+                hermiteD(h.th, h.om * D, 0, h.thEnd, u) / D];
+    }
+
+    // Smooth min/max (log-sum-exp, 6 px wide): equals the value well inside [lo, hi], eases to the edge near it.
+    function softMin(a, b) { var k = 6, m = Math.min(a, b); return m - k * Math.log(Math.exp((m - a) / k) + Math.exp((m - b) / k)); }
+    function softRange(v, lo, hi) { if (lo > hi) return (lo + hi) / 2; return -softMin(-softMin(v, hi), -lo); }
+    var hNow = [], hPrev = [];
+    function record(t) {
+        var sp = 0;
+        for (var r = 0; r < n; r++) {
+            var x = pos[r][0], y = pos[r][1], a = th[r];
+            if (H0[r] && hNow[r] >= 1) {
+                var sp3 = settlePose(r, t); x = sp3[0]; y = sp3[1]; a = sp3[2];
+                // A piece turning on its way home grows taller or wider; a soft edge eases it inward
+                // only where it would cross (smooth, so no kink; no effect away from the edges).
+                if (FR) { var ex = reachX(r, a), ey = reachY(r, a); x = softRange(x, FR.l + ex, FR.r - ex); y = softRange(y, FR.t + ey, FR.b - ey); }
+            }
+            if (t >= T - 1e-9) { x = rest[r].x; y = rest[r].y; a = H0[r] ? H0[r].thEnd : 0; }
+            outPos[r].push([x, y]); outRot[r].push(a);
+            sp += Math.sqrt(Math.pow(x - ox, 2) + Math.pow(y - oy, 2));
+        }
+        if (sp / n > stats.maxSpread) stats.maxSpread = sp / n;
+    }
+
+    function collide(a, b) {
+        var dx = pos[b][0] - pos[a][0], dy = pos[b][1] - pos[a][1];
+        var md = (radii[a] + radii[b]);
+        if (Math.abs(dx) >= md || Math.abs(dy) >= md) return;
+        var d2 = dx * dx + dy * dy;
+        if (d2 >= md * md) return;
+        var strength = (1 - hNow[a]) * (1 - hNow[b]);
+        strength *= strength;                         // fades to nothing smoothly as pieces settle
+        if (strength <= 1e-5) return;
+        var d = Math.sqrt(d2), nx, ny;
+        if (d < 1e-6) { var g = (a * 7.13 + b * 3.71) % (Math.PI * 2); nx = Math.cos(g); ny = Math.sin(g); d = 0; }
+        else { nx = dx / d; ny = dy / d; }
+        stats.collisions++;
+        stats.hits[a][curFrame] = true; stats.hits[b][curFrame] = true;
+        var ia = 1 / mass[a], ib = 1 / mass[b], it = ia + ib;
+        var ov = (md - d) * strength;
+        if (ov > stats.maxOverlap) stats.maxOverlap = ov;
+        pos[a][0] -= nx * ov * ia / it; pos[a][1] -= ny * ov * ia / it;
+        pos[b][0] += nx * ov * ib / it; pos[b][1] += ny * ov * ib / it;
+        var rvx = vel[a][0] - vel[b][0], rvy = vel[a][1] - vel[b][1];
+        var rn = rvx * nx + rvy * ny;
+        if (rn > 0) {
+            var J = (1 + P.bounce) * rn / it * strength;
+            vel[a][0] -= J * ia * nx; vel[a][1] -= J * ia * ny;
+            vel[b][0] += J * ib * nx; vel[b][1] += J * ib * ny;
+            // Glancing hits add spin (degrees per second), lighter pieces spin more.
+            var tang = (rvx * -ny + rvy * nx);
+            om[a] += tang * 0.35 * strength * (radii[b] / (radii[a] + radii[b]));
+            om[b] += tang * 0.35 * strength * (radii[a] / (radii[a] + radii[b]));
+        }
+    }
+
+    // Frame edges: a piece's edge (85 % of its radius) bounces off them with the Bounciness.
+    // How far a piece reaches from its centre along x and y at angle a (degrees): its rotated box,
+    // or 85 % of its collision radius when no box is known.
+    var HS = opts.halfSizes || null;
+    // (Capped at half the frame, so a piece wider than the frame sits centred instead of jamming.)
+    function reachX(i, a) { var v = radii[i] * 0.85; if (HS) { var r = a * Math.PI / 180; v = Math.abs(HS[i][0] * Math.cos(r)) + Math.abs(HS[i][1] * Math.sin(r)); } return Math.min(v, (FR.r - FR.l) / 2); }
+    function reachY(i, a) { var v = radii[i] * 0.85; if (HS) { var r = a * Math.PI / 180; v = Math.abs(HS[i][0] * Math.sin(r)) + Math.abs(HS[i][1] * Math.cos(r)); } return Math.min(v, (FR.b - FR.t) / 2); }
+    function bounceOffFrame(i) {
+        var mx = reachX(i, th[i]), my = reachY(i, th[i]), touch = false, flip = false;
+        if (pos[i][0] < FR.l + mx) { pos[i][0] = FR.l + mx; touch = true; if (vel[i][0] < 0) { vel[i][0] = -vel[i][0] * P.bounce; flip = true; } }
+        if (pos[i][0] > FR.r - mx) { pos[i][0] = FR.r - mx; touch = true; if (vel[i][0] > 0) { vel[i][0] = -vel[i][0] * P.bounce; flip = true; } }
+        if (pos[i][1] < FR.t + my) { pos[i][1] = FR.t + my; touch = true; if (vel[i][1] < 0) { vel[i][1] = -vel[i][1] * P.bounce; flip = true; } }
+        if (pos[i][1] > FR.b - my) { pos[i][1] = FR.b - my; touch = true; if (vel[i][1] > 0) { vel[i][1] = -vel[i][1] * P.bounce; flip = true; } }
+        if (flip) {
+            om[i] *= 0.8; stats.wallHits = (stats.wallHits || 0) + 1;
+            // Bounced during the hand-over: re-plan the path home from where it is now, at its new speed.
+            if (H0[i] && hNow[i] < 1 && curT < T - 1e-6) {
+                H0[i] = { t: curT, x: pos[i][0], y: pos[i][1], vx: vel[i][0], vy: vel[i][1], ax: -dragK * vel[i][0], ay: P.gravity - dragK * vel[i][1], th: th[i], om: om[i], thEnd: 360 * Math.round(th[i] / 360) };
+                keepPathInFrame(i, H0[i]);
+            }
+        }
+        if (touch) stats.hits[i][curFrame] = true;      // any contact with an edge is an impact, like a collision
+    }
+    // Keep the settling path inside the frame. The path is p0·b0 + p1·(1 − b0) + k·(v·D·b1 + a·D²·b2):
+    // linear in k, the share of the hand-over speed and acceleration it keeps. Sampling it gives the
+    // largest k (≤ 1) for which every point stays at least 85 % of a radius inside every edge.
+    function keepPathInFrame(i, h) {
+        var D = T - h.t, m;
+        function share(p0, v, a, p1, lo, hi) {
+            var k = 1;
+            for (var q = 1; q <= 40; q++) {
+                var u = q / 40, w = 1 - u, w4 = w * w * w * w, b0 = w4 * (1 + u * (4 + u * (10 + 20 * u)));
+                var base = p0 * b0 + p1 * (1 - b0), vr = v * D * u * w4 * (1 + u * (4 + 10 * u)) + a * D * D * 0.5 * u * u * w4 * (1 + 4 * u);
+                if (vr > 1e-9) k = Math.min(k, Math.max(0, (hi - m - base) / vr));
+                else if (vr < -1e-9) k = Math.min(k, Math.max(0, (base - (lo + m)) / -vr));
+            }
+            return k;
+        }
+        // Margins: the widest the piece gets at any angle along its path home.
+        var mX = 0, mY = 0;
+        for (var qa = 0; qa <= 40; qa++) { var ang = hermite(h.th, h.om * D, 0, h.thEnd, qa / 40); mX = Math.max(mX, reachX(i, ang)); mY = Math.max(mY, reachY(i, ang)); }
+        m = mX; var kx = share(h.x, h.vx, h.ax, rest[i].x, FR.l, FR.r);
+        m = mY; var ky = share(h.y, h.vy, h.ay, rest[i].y, FR.t, FR.b);
+        h.vx *= kx; h.ax *= kx; h.vy *= ky; h.ay *= ky;
+    }
+
+    var useGrid = n > 24, cell = meanR * 2.2;
+    var dragK = 0.9;                              // air drag per second
+    var t = 0;
+    record(0);
+    for (var f = 1; f <= frames; f++) {
+        curFrame = f;
+        for (var s = 0; s < SUB; s++) {
+            t = ((f - 1) * SUB + s + 1) * dt; curT = t;
+            for (i = 0; i < n; i++) {
+                if (!launched[i] && t >= launchT[i]) launched[i] = true;
+                if (launched[i] && !H0[i] && t >= homeT0[i]) {
+                    // Hand-over state: where the piece is, how fast, and how it is accelerating.
+                    H0[i] = { t: t, x: pos[i][0], y: pos[i][1], vx: vel[i][0], vy: vel[i][1],
+                              ax: -dragK * vel[i][0], ay: P.gravity - dragK * vel[i][1], th: th[i], om: om[i],
+                              thEnd: 360 * Math.round(th[i] / 360) };   // settle at the nearest whole turn: never unwind more than half a turn
+                    if (FR) keepPathInFrame(i, H0[i]);
+                }
+                hPrev[i] = hNow[i] === undefined ? 0 : hNow[i];
+                hNow[i] = launched[i] ? handover(i, t) : 0;
+            }
+            for (i = 0; i < n; i++) {
+                if (!launched[i] || (H0[i] && hPrev[i] >= 1)) continue;
+                var drag = Math.exp(-dragK * dt);
+                vel[i][0] = vel[i][0] * drag;
+                vel[i][1] = vel[i][1] * drag + P.gravity * dt;
+                pos[i][0] += vel[i][0] * dt;
+                pos[i][1] += vel[i][1] * dt;
+                if (FR) bounceOffFrame(i);
+                om[i] *= Math.exp(-0.6 * dt);
+                th[i] += om[i] * dt;
+                // Pull the state onto the settling path by this substep's share of the hand-over,
+                // so after all substeps the blend equals hNow and the two never drift apart.
+                if (H0[i] && hNow[i] > hPrev[i]) {
+                    var dl = (hNow[i] - hPrev[i]) / (1 - hPrev[i]), pathNow = settlePose(i, t);
+                    pos[i][0] += (pathNow[0] - pos[i][0]) * dl; pos[i][1] += (pathNow[1] - pos[i][1]) * dl; th[i] += (pathNow[2] - th[i]) * dl;
+                    vel[i][0] += (pathNow[3] - vel[i][0]) * dl; vel[i][1] += (pathNow[4] - vel[i][1]) * dl; om[i] += (pathNow[5] - om[i]) * dl;
+                }
+            }
+            // Collisions (more passes for crowds).
+            for (var pass = 0; pass < (n > 20 ? 3 : 2); pass++) {
+                if (useGrid) {
+                    var grid = {}, keys = [];
+                    for (i = 0; i < n; i++) {
+                        if (!launched[i] || hNow[i] >= 1) continue;
+                        var gk = Math.floor(pos[i][0] / cell) + "," + Math.floor(pos[i][1] / cell);
+                        if (!grid[gk]) { grid[gk] = []; keys.push(gk); }
+                        grid[gk].push(i);
+                    }
+                    for (var q = 0; q < keys.length; q++) {
+                        var parts = keys[q].split(","), cx = parseInt(parts[0], 10), cy = parseInt(parts[1], 10), A = grid[keys[q]];
+                        for (var ddx = -1; ddx <= 1; ddx++) for (var ddy = -1; ddy <= 1; ddy++) {
+                            var B = grid[(cx + ddx) + "," + (cy + ddy)];
+                            if (!B) continue;
+                            for (var ia2 = 0; ia2 < A.length; ia2++) for (var ib2 = 0; ib2 < B.length; ib2++) if (A[ia2] < B[ib2]) collide(A[ia2], B[ib2]);
+                        }
+                    }
+                } else {
+                    for (i = 0; i < n; i++) {
+                        if (!launched[i] || hNow[i] >= 1) continue;
+                        for (j = i + 1; j < n; j++) if (launched[j] && hNow[j] < 1) collide(i, j);
+                    }
+                }
+            }
+        }
+        // Collisions can push a piece through an edge after it was enforced: put it back.
+        if (FR) for (i = 0; i < n; i++) if (launched[i] && hNow[i] < 1) bounceOffFrame(i);
+        record(f === frames ? T : f / fps);
+    }
+    stats.handover = H0;
+    return { frames: frames + 1, pos: outPos, rot: outRot, launchFrame: launchFrame, stats: stats };
+}
+
+// Ramer–Douglas–Peucker on a sampled channel. vals: array of numbers or arrays.
+// Returns the frame indices to key so that linear interpolation stays within tol everywhere.
+function tjReduce(vals, tol, mustKeep) {
+    var n = vals.length, keep = [], i;
+    for (i = 0; i < n; i++) keep.push(false);
+    keep[0] = true; keep[n - 1] = true;
+    if (mustKeep) for (i = 0; i < mustKeep.length; i++) if (mustKeep[i] >= 0 && mustKeep[i] < n) keep[mustKeep[i]] = true;
+    function dist(a, b) {
+        if (a instanceof Array) { var s = 0; for (var d = 0; d < a.length; d++) s += (a[d] - b[d]) * (a[d] - b[d]); return Math.sqrt(s); }
+        return Math.abs(a - b);
+    }
+    function lerp(a, b, u) {
+        if (a instanceof Array) { var r = []; for (var d = 0; d < a.length; d++) r.push(a[d] + (b[d] - a[d]) * u); return r; }
+        return a + (b - a) * u;
+    }
+    var stack = [];
+    var anchors = [];
+    for (i = 0; i < n; i++) if (keep[i]) anchors.push(i);
+    for (i = 0; i < anchors.length - 1; i++) stack.push([anchors[i], anchors[i + 1]]);
+    while (stack.length) {
+        var seg = stack.pop(), a = seg[0], b = seg[1];
+        if (b - a < 2) continue;
+        var worst = -1, wd = tol;
+        for (i = a + 1; i < b; i++) {
+            var e = dist(vals[i], lerp(vals[a], vals[b], (i - a) / (b - a)));
+            if (e > wd) { wd = e; worst = i; }
+        }
+        if (worst > 0) { keep[worst] = true; stack.push([a, worst]); stack.push([worst, b]); }
+    }
+    var out = [];
+    for (i = 0; i < n; i++) if (keep[i]) out.push(i);
+    return out;
+}
+// @@TJ_CORE_END
 
 // ------------------------------------------------------------
-// Effect-control helpers
+// After Effects side
 // ------------------------------------------------------------
-function getEffectsGroup(layer) {
-    return getProp(layer, ["ADBE Effect Parade"], "Effects");
-}
+function getSetting(k, d) { try { return app.settings.haveSetting(SETTINGS, k) ? app.settings.getSetting(SETTINGS, k) : d; } catch (e) { return d; } }
+function setSetting(k, v) { try { app.settings.saveSetting(SETTINGS, k, String(v)); } catch (e) {} }
 
-function findEffectByName(layer, effName) {
-    var fx = getEffectsGroup(layer);
-    if (!fx) return null;
-    for (var i = 1; i <= fx.numProperties; i++) {
-        if (fx.property(i).name === effName) return fx.property(i);
-    }
-    return null;
-}
+function textGroup(L) { return L.property("ADBE Text Properties"); }
+function sourceTextProp(L) { return textGroup(L).property("ADBE Text Document"); }
+function animatorsOf(L) { return textGroup(L).property("ADBE Text Animators"); }
 
-function readExistingEffectValue(layer, key) {
-    var e = findEffectByName(layer, EFFECT_PREFIX + key);
-    if (!e) return null;
-    try { return e.property(1).value; } catch (e1) { return null; }
-}
-
-function writeEffectValue(layer, key, value, matchName) {
-    var fx = getEffectsGroup(layer);
-    if (!fx) throw new Error("Layer has no Effects group");
-    var effName = EFFECT_PREFIX + key;
-    var target = findEffectByName(layer, effName);
-    if (!target) {
-        target = fx.addProperty(matchName);
-        target.name = effName;
-    }
-    target.property(1).setValue(value);
-}
-
-function getActiveCompAndTextLayer() {
+function activeTextLayer() {
     var comp = app.project.activeItem;
-    if (!comp || !(comp instanceof CompItem)) {
-        alert("Please select or open a composition.");
-        return null;
+    if (!(comp instanceof CompItem)) return { err: "Open a composition first." };
+    var sel = comp.selectedLayers;
+    if (!sel.length) return { err: "Select a text layer." };
+    if (!(sel[0] instanceof TextLayer)) return { err: "The selected layer isn't a text layer." };
+    return { comp: comp, layer: sel[0] };
+}
+
+// Where each piece rests, in layer space, measured on a scratch copy of the layer.
+// Each typed line is measured with the layer's own justification (its left edge), every prefix
+// of the line left-justified (its running width); a piece's centre is the line's left edge plus
+// the middle of its span. Exact for point text, to within kerning; box text that wraps by
+// itself is measured by its typed line breaks only (stats.boxText tells the caller).
+function measurePieces(layer, pieces) {
+    var doc0 = sourceTextProp(layer).value;
+    var full = doc0.text, just = doc0.justification, isBox = false;
+    try { isBox = doc0.boxText; } catch (e0) {}
+    var dup = layer.duplicate();
+    var wasOn = layer.enabled;
+    var res = null;
+    try {
+        layer.enabled = false;
+        var an = animatorsOf(dup);
+        for (var a = an.numProperties; a >= 1; a--) an.property(a).remove();
+        var st = sourceTextProp(dup);
+        try { st.expression = ""; } catch (e1) {}
+        for (var k = st.numKeys; k >= 1; k--) st.removeKey(k);
+        try { dup.startTime = layer.startTime; dup.inPoint = layer.inPoint; dup.outPoint = layer.outPoint; } catch (e2) {}
+        var tm = layer.inPoint;
+        var rect = function (str, j) { var d = doc0; d.text = str; if (j !== undefined) d.justification = j; st.setValue(d); return dup.sourceRectAtTime(tm, false); };
+
+        var lines = [], starts = [], re = /\r\n|\r|\n|\u0003/g, m, last = 0;
+        while ((m = re.exec(full)) !== null) { lines.push(full.substring(last, m.index)); starts.push(last); last = m.index + m[0].length; }
+        lines.push(full.substring(last)); starts.push(last);
+        var block = rect(full, just), lineH = block.height / lines.length;
+        var info = [];
+        for (var li = 0; li < lines.length; li++) {
+            if (!lines[li].replace(/\s/g, "")) { info.push(null); continue; }
+            var lr = rect(lines[li], just), widths = [];
+            for (var c = 1; c <= lines[li].length; c++) widths.push(rect(lines[li].substring(0, c), ParagraphJustification.LEFT_JUSTIFY).width);
+            // Leading spaces don't widen a left-justified rect; offset by the trimmed line's start instead.
+            info.push({ left: lr.left, widths: widths, cy: block.top + lineH * (li + 0.5) });
+        }
+        var pos = [], wid = [];
+        for (var i = 0; i < pieces.length; i++) {
+            var e = pieces[i], L = 0;
+            while (L + 1 < starts.length && starts[L + 1] <= e.startChar) L++;
+            var inf = info[L];
+            if (!inf) { pos.push({ x: block.left + block.width / 2, y: block.top + lineH * (L + 0.5) }); wid.push(lineH); continue; }
+            var s0 = e.startChar - starts[L], s1 = Math.min(e.endChar - starts[L], inf.widths.length - 1);
+            var w0 = s0 > 0 ? inf.widths[s0 - 1] : 0, w1 = inf.widths[s1];
+            pos.push({ x: inf.left + (w0 + w1) / 2, y: inf.cy });
+            wid.push(Math.max(1, w1 - w0));
+        }
+        res = { pos: pos, widths: wid, lineH: lineH, boxText: isBox };
+    } finally {
+        try { dup.remove(); } catch (e3) {}
+        layer.enabled = wasOn;
     }
-    if (comp.selectedLayers.length === 0) {
-        alert("Please select a text layer.");
-        return null;
+    return res;
+}
+
+function isOurAnimator(name) { return name.indexOf(ANIM_PREFIX) === 0 || name.indexOf("Physics_") === 0 || name.indexOf("FadeIn_") === 0; }
+
+function removeJam(layer, keepAlign) {
+    var n = 0, an = animatorsOf(layer);
+    // Put Grouping Alignment back the way the user had it before TextJam centred it.
+    var rec = readRecord(layer);
+    if (!keepAlign && rec && rec.align) {
+        var xy = rec.align.split(",");
+        try { alignProp(layer).setValue([parseFloat(xy[0]) || 0, parseFloat(xy[1]) || 0]); } catch (eR) {}
     }
-    var layer = comp.selectedLayers[0];
-    if (!(layer instanceof TextLayer)) {
-        alert("Please select a text layer.");
-        return null;
+    for (var a = an.numProperties; a >= 1; a--) if (isOurAnimator(an.property(a).name)) { an.property(a).remove(); n++; }
+    var fx = layer.property("ADBE Effect Parade");
+    for (var i = fx.numProperties; i >= 1; i--) if (fx.property(i).name.indexOf("Physics: ") === 0) fx.property(i).remove();
+    layer.comment = stripRecord(layer.comment || "");
+    return n;
+}
+
+// Settings kept on the layer's comment as one line: "TextJam 4: mode=Letter; duration=2.5; …"
+function stripRecord(c) { return String(c).replace(/(^|\r?\n)TextJam \d+:[^\r\n]*/g, "").replace(/^\s+|\s+$/g, ""); }
+function alignProp(layer) { return textGroup(layer).property("ADBE Text More Options").property("ADBE Text Anchor Point Align"); }
+function writeRecord(layer, mode, startAt, P, framed, align) {
+    var parts = ["mode=" + mode, "start=" + startAt, "frame=" + (framed ? 1 : 0)];
+    for (var i = 0; i < TJ_PARAMS.length; i++) parts.push(TJ_PARAMS[i].key + "=" + P[TJ_PARAMS[i].key]);
+    if (align) parts.push("align=" + align[0] + "," + align[1]);   // the user's own Grouping Alignment, for Remove
+    var c = stripRecord(layer.comment || "");
+    layer.comment = (c ? c + "\n" : "") + "TextJam 4: " + parts.join("; ");
+}
+function readRecord(layer) {
+    var m = /TextJam \d+:([^\r\n]*)/.exec(layer.comment || "");
+    if (!m) return null;
+    var out = {}, bits = m[1].split(";");
+    for (var i = 0; i < bits.length; i++) { var kv = bits[i].split("="); if (kv.length === 2) out[kv[0].replace(/\s/g, "")] = kv[1].replace(/^\s+|\s+$/g, ""); }
+    return out;
+}
+
+var BASED_ON = { Letter: 2, Word: 3, Line: 4 };      // Characters Excluding Spaces, Words, Lines
+var ANCHOR_GROUP = { Letter: 1, Word: 2, Line: 3 };  // Character, Word, Line
+
+function setSelector(sel, piece, mode) {
+    var adv = sel.property("ADBE Text Range Advanced");
+    adv.property("ADBE Text Range Units").setValue(2);                // Index
+    adv.property("ADBE Text Range Type2").setValue(BASED_ON[mode]);
+    sel.property("ADBE Text Index Start").setValue(piece.idx);
+    sel.property("ADBE Text Index End").setValue(piece.idx + 1);
+}
+
+function keyChannel(prop, times, vals, frames) {
+    var t = [], v = [];
+    for (var i = 0; i < frames.length; i++) { t.push(times[frames[i]]); v.push(vals[frames[i]]); }
+    if (t.length === 1) { prop.setValue(v[0]); return 0; }
+    prop.setValuesAtTimes(t, v);
+    // New keys take After Effects' default interpolation; only touch them if that isn't linear.
+    var L = KeyframeInterpolationType.LINEAR, n = prop.numKeys;
+    if (prop.keyOutInterpolationType(1) !== L || prop.keyInInterpolationType(n) !== L || (n > 2 && prop.keyInInterpolationType(2) !== L))
+        for (var k = 1; k <= n; k++) prop.setInterpolationTypeAtKey(k, L, L);
+    return t.length;
+}
+
+// The comp frame in the layer's own space, for a 2D layer that isn't parented or rotated; else null.
+function frameInLayerSpace(comp, layer, t) {
+    try {
+        if (layer.threeDLayer || layer.parent) return null;
+        var tr = layer.property("ADBE Transform Group");
+        var rot = tr.property("ADBE Rotate Z").valueAtTime(t, false);
+        if (Math.abs(rot % 360) > 0.01) return null;
+        var pos = tr.property("ADBE Position").valueAtTime(t, false), anc = tr.property("ADBE Anchor Point").valueAtTime(t, false), sc = tr.property("ADBE Scale").valueAtTime(t, false);
+        if (Math.abs(sc[0]) < 0.01 || Math.abs(sc[1]) < 0.01) return null;
+        var l = anc[0] + (0 - pos[0]) * 100 / sc[0], r = anc[0] + (comp.width - pos[0]) * 100 / sc[0];
+        var tp = anc[1] + (0 - pos[1]) * 100 / sc[1], bt = anc[1] + (comp.height - pos[1]) * 100 / sc[1];
+        return { l: Math.min(l, r), r: Math.max(l, r), t: Math.min(tp, bt), b: Math.max(tp, bt) };
+    } catch (e) { return null; }
+}
+
+function bakeJam(comp, layer, mode, startAt, P, report, keepInFrame) {
+    var doc = sourceTextProp(layer).value;
+    var text = doc.text;
+    if (!text.replace(/\s/g, "")) return { err: "The text layer is empty." };
+    var pieces = tjSplit(text, mode);
+    if (!pieces.length) return { err: "Nothing to split." };
+    if (pieces.length > 400) return { err: pieces.length + " pieces is too many; try Word or Line." };
+
+    report("Measuring " + pieces.length + " pieces…");
+    var meas = measurePieces(layer, pieces);
+    var radii = [];
+    for (var i = 0; i < pieces.length; i++) radii.push(0.5 * Math.sqrt(meas.widths[i] * meas.lineH * 0.8) * P.size);
+
+    report("Simulating…");
+    var fps = comp.frameRate;
+    var bounds = keepInFrame ? frameInLayerSpace(comp, layer, startAt === "Playhead" ? comp.time : layer.inPoint) : null;
+    var halves = [];
+    for (var hs = 0; hs < pieces.length; hs++) halves.push([meas.widths[hs] * 0.5, meas.lineH * 0.4]);
+    var sim = tjSimulate(meas.pos, radii, P, fps, { bounds: bounds, letterR: 0.5 * Math.sqrt(meas.lineH * 0.55 * meas.lineH * 0.8) * P.size, halfSizes: halves });
+    var t0 = startAt === "Playhead" ? comp.time : layer.inPoint;
+    var times = [];
+    for (var f = 0; f < sim.frames; f++) times.push(t0 + f / fps);
+
+    report("Writing keyframes…");
+    // The user's own Grouping Alignment, kept from the first bake so Remove can restore it.
+    var prevRec = readRecord(layer), origAlign = null;
+    if (prevRec && prevRec.align) { var pa = prevRec.align.split(","); origAlign = [parseFloat(pa[0]) || 0, parseFloat(pa[1]) || 0]; }
+    else { try { var av = alignProp(layer).value; origAlign = [av[0], av[1]]; } catch (eV) {} }
+    removeJam(layer, true);
+    var an = animatorsOf(layer);
+    // Anchor grouping so letters, words and lines turn about their own centre: grouped per piece,
+    // and Grouping Alignment raised half a line so the pivot sits mid-cap, not on the baseline
+    // (that is also where the simulation and Keep in frame put it). At rest it changes nothing.
+    try { textGroup(layer).property("ADBE Text More Options").property("ADBE Text Anchor Point Option").setValue(ANCHOR_GROUP[mode]); } catch (eA) {}
+    try { alignProp(layer).setValue([0, -50]); } catch (eG) {}
+    var nKeys = 0;
+    for (var p = 0; p < pieces.length; p++) {
+        var anim = an.addProperty("ADBE Text Animator");
+        anim.name = ANIM_PREFIX + (p + 1);
+        var sel = anim.property("ADBE Text Selectors").addProperty("ADBE Text Selector");
+        setSelector(sel, pieces[p], mode);
+        var props = anim.property("ADBE Text Animator Properties");
+        var posP = props.addProperty("ADBE Text Position 3D");
+        var rotP = props.addProperty("ADBE Text Rotation");
+        var opP = props.addProperty("ADBE Text Opacity");
+
+        var off = [], rot = [];
+        var three = posP.value && posP.value.length === 3;
+        for (var g = 0; g < sim.frames; g++) {
+            var dx = sim.pos[p][g][0] - meas.pos[p].x, dy = sim.pos[p][g][1] - meas.pos[p].y;
+            off.push(three ? [dx, dy, 0] : [dx, dy]);
+            rot.push(sim.rot[p][g]);
+        }
+        var lf = sim.launchFrame[p];
+        nKeys += keyChannel(posP, times, off, tjReduce(off, 0.5, [lf]));
+        nKeys += keyChannel(rotP, times, rot, tjReduce(rot, 0.5, [lf]));
+        if (lf > 0) {
+            opP.setValuesAtTimes([times[lf - 1], times[lf]], [0, 100]);
+            for (var ok = 1; ok <= opP.numKeys; ok++) opP.setInterpolationTypeAtKey(ok, KeyframeInterpolationType.HOLD, KeyframeInterpolationType.HOLD);
+            nKeys += 2;
+        }
     }
-    return { comp: comp, layer: layer };
+    writeRecord(layer, mode, startAt, P, keepInFrame, origAlign);
+    return { pieces: pieces.length, keys: nKeys, start: t0, end: t0 + (sim.frames - 1) / fps, sim: sim, boxText: meas.boxText, framed: !!bounds, wantedFrame: !!keepInFrame };
 }
 
 // ------------------------------------------------------------
 // UI
 // ------------------------------------------------------------
 function buildUI() {
-    var comp = app.project.activeItem;
-    var seedLayer = null;
-    if (comp instanceof CompItem && comp.selectedLayers.length > 0 && comp.selectedLayers[0] instanceof TextLayer) {
-        seedLayer = comp.selectedLayers[0];
-    }
-
-    var win = (thisObj instanceof Panel) ? thisObj : new Window("palette", "TextJam", undefined, { resizeable: true });
+    var win = (thisObj instanceof Panel) ? thisObj : new Window("palette", TOOL, undefined, { resizeable: true });
     win.orientation = "column";
-    win.alignChildren = "left";
+    win.alignChildren = ["fill", "top"];
+    win.spacing = 8;
+    win.margins = 10;
 
-    // Panel: Split mode
-    var p1 = win.add("panel", undefined, "Split Into");
-    p1.orientation = "row";
-    p1.alignChildren = "left";
-    p1.add("statictext", undefined, "Mode:");
-    var modeDD = p1.add("dropdownlist", undefined, MODE_LIST);
-    modeDD.selection = 0;
-    modeDD.helpTip = "What each physics object is: a letter, a word, or a line.";
-    if (seedLayer) {
-        var existingModeIdx = readExistingEffectValue(seedLayer, "mode");
-        if (existingModeIdx !== null) {
-            var idx = Math.round(existingModeIdx);
-            if (idx >= 0 && idx < MODE_LIST.length) modeDD.selection = idx;
-        }
+    var top = win.add("group");
+    top.alignChildren = ["left", "center"];
+    top.add("statictext", undefined, "Split into");
+    var modeDD = top.add("dropdownlist", undefined, TJ_MODES);
+    modeDD.selection = Math.max(0, indexOf(TJ_MODES, getSetting("mode", "Letter")));
+    top.add("statictext", undefined, "Start at");
+    var startDD = top.add("dropdownlist", undefined, ["Layer in-point", "Playhead"]);
+    startDD.selection = getSetting("start", "Layer in-point") === "Playhead" ? 1 : 0;
+
+    var fields = {};
+    function row(parent, d) {
+        var g = parent.add("group");
+        g.alignment = ["fill", "top"]; g.alignChildren = ["left", "center"];
+        var l = g.add("statictext", undefined, d.label); l.preferredSize.width = 112;
+        var start = parseFloat(getSetting(d.key, d.def)); if (isNaN(start)) start = d.def;
+        start = Math.max(d.min, Math.min(d.max, start));
+        var sl = g.add("slider", undefined, start, d.min, d.max); sl.alignment = ["fill", "center"]; sl.preferredSize.width = 110;
+        var t = g.add("edittext", undefined, start.toFixed(d.dec)); t.characters = 6; t.alignment = ["right", "center"];
+        sl.onChanging = function () { t.text = sl.value.toFixed(d.dec); };
+        sl.onChange = function () { t.text = sl.value.toFixed(d.dec); setSetting(d.key, t.text); };
+        t.onChange = function () {
+            var v = parseFloat(t.text); if (isNaN(v)) v = sl.value;
+            v = Math.max(d.min, Math.min(d.max, v)); t.text = v.toFixed(d.dec); sl.value = v; setSetting(d.key, t.text);
+        };
+        t._sl = sl; t._def = d;
+        fields[d.key] = t;
+        return g;
+    }
+    var pB = win.add("panel", undefined, "Burst");
+    pB.alignChildren = ["fill", "top"]; pB.margins = [10, 14, 10, 8]; pB.spacing = 3;
+    var pH = win.add("panel", undefined, "Settle");
+    pH.alignChildren = ["fill", "top"]; pH.margins = [10, 14, 10, 8]; pH.spacing = 3;
+    for (var i = 0; i < TJ_PARAMS.length; i++) {
+        var d = TJ_PARAMS[i];
+        if (d.key === "seed") continue;
+        row(d.key === "settle" || d.key === "duration" || d.key === "size" ? pH : pB, d);
+    }
+    var seedRow = row(pH, TJ_PARAMS[TJ_PARAMS.length - 1]);
+    var newSeed = seedRow.add("button", undefined, "New");
+    newSeed.preferredSize.width = 44;
+    newSeed.helpTip = "Pick a new random seed";
+    newSeed.onClick = function () { var v = Math.floor(Math.random() * 9999); setField("seed", v); };
+
+    var frameCb = win.add("checkbox", undefined, "Keep in frame (pieces bounce off the comp edges)");
+    frameCb.value = getSetting("frame", "true") !== "false";
+    frameCb.onClick = function () { setSetting("frame", frameCb.value); };
+
+    var btns = win.add("group");
+    btns.alignment = ["fill", "top"];
+    var applyBtn = btns.add("button", undefined, "Apply & Bake");
+    var readBtn = btns.add("button", undefined, "Read layer");
+    var removeBtn = btns.add("button", undefined, "Remove");
+    readBtn.helpTip = "Load the settings this layer was baked with";
+
+    var status = win.add("statictext", undefined, "Select a text layer.", { multiline: true });
+    status.preferredSize.height = 30;
+    function setStatus(msg, ok) {
+        status.text = msg;
+        try { status.graphics.foregroundColor = status.graphics.newPen(status.graphics.PenType.SOLID_COLOR, ok === false ? [0.95, 0.45, 0.4] : [0.6, 0.85, 0.65], 1); } catch (e) {}
+        try { win.update && win.update(); } catch (e2) {}
     }
 
-    // Panel: Burst & Collide
-    var p2 = win.add("panel", undefined, "Burst & Collide");
-    p2.orientation = "column";
-    var sliders = {};
-    var burstKeys = ["duration", "stagger", "burstForce", "gravity", "drag", "bounciness"];
-    addSliderRow(p2, burstKeys, seedLayer, sliders);
+    function setField(k, v) { var t = fields[k]; if (!t) return; var d = t._def; v = Math.max(d.min, Math.min(d.max, parseFloat(v))); if (isNaN(v)) return; t.text = v.toFixed(d.dec); t._sl.value = v; setSetting(k, t.text); }
+    function readParams() { var p = {}; for (var k in fields) p[k] = parseFloat(fields[k].text); return tjClampParams(p); }
 
-    // Panel: Assembly
-    var p3 = win.add("panel", undefined, "Assembly");
-    p3.orientation = "column";
-    var assemblyKeys = ["snapPct", "solidity", "randomSeed"];
-    addSliderRow(p3, assemblyKeys, seedLayer, sliders);
+    modeDD.onChange = function () { if (modeDD.selection) setSetting("mode", modeDD.selection.text); };
+    startDD.onChange = function () { if (startDD.selection) setSetting("start", startDD.selection.text); };
 
-    // Panel: Options
-    var p4 = win.add("panel", undefined, "Options");
-    p4.orientation = "column";
-    var checkboxes = {};
-    for (var b = 0; b < BOOL_PARAM_DEFS.length; b++) {
-        var bdef = BOOL_PARAM_DEFS[b];
-        var startBool = bdef.def;
-        if (seedLayer) {
-            var existingBool = readExistingEffectValue(seedLayer, bdef.key);
-            if (existingBool !== null) startBool = !!existingBool;
-        }
-        var cb = p4.add("checkbox", undefined, bdef.label);
-        cb.value = startBool;
-        checkboxes[bdef.key] = cb;
-    }
-
-    if (seedLayer) {
-        win.add("statictext", undefined, "\u2713 Loaded current Effect Controls values.");
-    }
-
-    var btnGroup = win.add("group");
-    btnGroup.alignment = "center";
-    var applyBtn = btnGroup.add("button", undefined, "Apply & Bake");
-    var resetBtn = btnGroup.add("button", undefined, "Reset Layer");
-    var loadBtn = btnGroup.add("button", undefined, "Read layer");
-    loadBtn.helpTip = "Load the Physics sliders from the selected text layer";
-
-    applyBtn.onClick = function() {
-        var target = getActiveCompAndTextLayer();
-        if (!target) return;
-
-        var params = { mode: modeDD.selection.text };
-        for (var k in sliders) {
-            params[k] = parseFloat(sliders[k].value);
-        }
-        params.duration = Math.max(0.1, params.duration);
-        params.stagger = Math.max(0, params.stagger);
-
-        for (var bk in checkboxes) {
-            params[bk] = checkboxes[bk].value;
-        }
-        main(params, target.comp, target.layer);
+    applyBtn.onClick = function () {
+        var tgt = activeTextLayer();
+        if (tgt.err) { setStatus(tgt.err, false); return; }
+        var mode = modeDD.selection ? modeDD.selection.text : "Letter";
+        var startAt = startDD.selection && startDD.selection.index === 1 ? "Playhead" : "Layer in-point";
+        var P = readParams();
+        var t0 = new Date().getTime(), r;
+        app.beginUndoGroup(TOOL + " · Bake");
+        try { r = bakeJam(tgt.comp, tgt.layer, mode, startAt, P, function (m) { setStatus(m, true); }, frameCb.value); }
+        catch (e) { r = { err: "Error: " + e.toString() + (e.line ? " (line " + e.line + ")" : "") }; }
+        app.endUndoGroup();
+        if (r.err) { setStatus(r.err, false); return; }
+        var secs = ((new Date().getTime() - t0) / 1000).toFixed(1);
+        setStatus("Baked " + r.pieces + " " + mode.toLowerCase() + (r.pieces === 1 ? "" : "s") + ", " + r.keys + " keys, " +
+            fmt(r.start) + "–" + fmt(r.end) + " (" + secs + " s)." + (r.boxText ? " Box text: placed by typed line breaks." : "") +
+            (r.sim.stats.staggerScaled ? " Stagger shortened to fit." : "") +
+            (r.wantedFrame && !r.framed ? " Keep in frame skipped: it needs a 2D layer that isn't parented or rotated." : ""), true);
     };
-
-    resetBtn.onClick = function() {
-        var target = getActiveCompAndTextLayer();
-        if (!target) return;
-        if (confirm("Remove all physics effects and animators from the selected layer?")) {
-            var layer = target.layer;
-            app.beginUndoGroup("Reset Text Physics");
-            try {
-                var fx = getEffectsGroup(layer);
-                if (fx) {
-                    for (var i = fx.numProperties; i >= 1; i--) {
-                        var ef = fx.property(i);
-                        if (ef.name && ef.name.indexOf(EFFECT_PREFIX) === 0) ef.remove();
-                    }
-                }
-                var txt = getProp(layer, ["ADBE Text Properties"], "text");
-                if (txt) {
-                    var anims = getProp(txt, ["ADBE Text Animators"], "animators");
-                    if (anims) {
-                        for (var a = anims.numProperties; a >= 1; a--) {
-                            var anim = anims.property(a);
-                            if (anim.name && (anim.name.indexOf("Physics_") === 0 || anim.name.indexOf("FadeIn_") === 0)) {
-                                anim.remove();
-                            }
-                        }
-                    }
-                }
-                alert("Layer reset.");
-            } catch (e) { alert("Reset error: " + e); }
-            app.endUndoGroup();
-        }
+    readBtn.onClick = function () {
+        var tgt = activeTextLayer();
+        if (tgt.err) { setStatus(tgt.err, false); return; }
+        var rec = readRecord(tgt.layer);
+        if (!rec) { setStatus("This layer hasn't been baked with TextJam 4 yet.", false); return; }
+        for (var k in fields) if (rec[k] !== undefined) setField(k, rec[k]);
+        if (rec.mode) { var mi = indexOf(TJ_MODES, rec.mode); if (mi >= 0) modeDD.selection = mi; }
+        if (rec.start) startDD.selection = rec.start === "Playhead" ? 1 : 0;
+        if (rec.frame !== undefined) { frameCb.value = rec.frame === "1"; setSetting("frame", frameCb.value); }
+        setStatus("Loaded the settings from " + tgt.layer.name + ".", true);
     };
-
-    loadBtn.onClick = function () {
-        var c = app.project.activeItem;
-        var L = (c instanceof CompItem && c.selectedLayers.length) ? c.selectedLayers[0] : null;
-        if (!(L instanceof TextLayer)) { alert("Select a text layer first."); return; }
+    removeBtn.onClick = function () {
+        var tgt = activeTextLayer();
+        if (tgt.err) { setStatus(tgt.err, false); return; }
+        app.beginUndoGroup(TOOL + " · Remove");
         var n = 0;
-        for (var k in sliders) {
-            var v = readExistingEffectValue(L, k);
-            if (v !== null) { sliders[k].value = v; sliders[k]._lbl.text = v.toFixed(sliders[k]._dec); n++; }
-        }
-        var m = readExistingEffectValue(L, "mode");
-        if (m !== null && m >= 0 && m < MODE_LIST.length) modeDD.selection = Math.round(m);
-        for (var b in checkboxes) { var bv = readExistingEffectValue(L, b); if (bv !== null) checkboxes[b].value = !!bv; }
-        alert(n ? "Loaded " + n + " values from " + L.name + "." : "No TextJam sliders on this layer yet.");
+        try { n = removeJam(tgt.layer); } finally { app.endUndoGroup(); }
+        setStatus(n ? "Removed " + n + " TextJam animators." : "No TextJam animators on this layer.", n > 0);
     };
 
     DP.footer(win, { id: "textjam", name: TOOL, version: VERSION });
+    if (typeof $.global.__dpTestHook === "function") { try { $.global.__dpTestHook("textjam_api", { tjSimulate: tjSimulate, tjSplit: tjSplit, tjReduce: tjReduce, bakeJam: bakeJam, removeJam: removeJam, measurePieces: measurePieces, readRecord: readRecord, setField: setField }); } catch (eH) {} }
 
     win.onResizing = win.onResize = function () { this.layout.resize(); };
     if (win instanceof Window) { win.center(); win.show(); }
     else { win.layout.layout(true); win.layout.resize(); }
-
-    function addSliderRow(panel, keys, seedLayer, sliders) {
-        for (var idx = 0; idx < keys.length; idx++) {
-            var key = keys[idx];
-            var def = getParamDef(key);
-            var val = def.def;
-            if (seedLayer) {
-                var existing = readExistingEffectValue(seedLayer, key);
-                if (existing !== null) val = existing;
-            }
-            (function(k, d, startVal) {
-                var g = panel.add("group");
-                g.orientation = "row";
-                g.alignChildren = "left";
-                g.add("statictext", undefined, d.label + ":");
-                var sl = g.add("slider", undefined, startVal, d.min, d.max);
-                var lbl = g.add("statictext", undefined, startVal.toFixed(d.decimals));
-                lbl.characters = 8;
-                sl.onChanging = function() { lbl.text = sl.value.toFixed(d.decimals); };
-                sl._lbl = lbl; sl._dec = d.decimals;
-                sliders[k] = sl;
-            })(key, def, val);
-        }
-    }
 }
 
-// ------------------------------------------------------------
-// MAIN
-// ------------------------------------------------------------
-function main(params, comp, textLayer) {
-    app.beginUndoGroup("Text Burst Physics v3");
-    try {
-        for (var p = 0; p < PARAM_DEFS.length; p++) {
-            var key = PARAM_DEFS[p].key;
-            writeEffectValue(textLayer, key, params[key], "ADBE Slider Control");
-        }
-        var modeIdx = indexIn(MODE_LIST, params.mode);
-        if (modeIdx < 0) modeIdx = 0;
-        writeEffectValue(textLayer, "mode", modeIdx, "ADBE Slider Control");
-        for (var b = 0; b < BOOL_PARAM_DEFS.length; b++) {
-            var bkey = BOOL_PARAM_DEFS[b].key;
-            writeEffectValue(textLayer, bkey, params[bkey] ? 1 : 0, "ADBE Checkbox Control");
-        }
+function indexOf(a, v) { for (var i = 0; i < a.length; i++) if (a[i] === v) return i; return -1; }
+function fmt(t) { return t.toFixed(2) + " s"; }
 
-        var textPropGroup = getProp(textLayer, ["ADBE Text Properties"], "text");
-        if (!textPropGroup) throw new Error("Layer has no 'ADBE Text Properties' group");
-        var sourceTextDoc = getProp(textPropGroup, ["ADBE Text Document"], "sourceText");
-        if (!sourceTextDoc) throw new Error("Layer has no 'ADBE Text Document' property");
-        var rawString = sourceTextDoc.value.toString();
-        if (rawString.length === 0) {
-            alert("Text layer is empty.");
-            return;
-        }
-
-        var elements = splitIntoElements(rawString, params.mode);
-        if (elements.length === 0) {
-            alert("No elements found.");
-            return;
-        }
-        if (elements.length > 500) {
-            if (!confirm("This will create " + elements.length + " animators, which may be slow. Continue?")) {
-                return;
-            }
-        }
-
-        var result = measurePositionsAndRadii(textLayer, elements);
-        var finalPositions, radii;
-        if (!result) {
-            alert("Could not measure element positions. Using fallback.");
-            var fallbackPos = [], fallbackRadii = [];
-            var cx = 0, cy = 0;
-            for (var i = 0; i < elements.length; i++) {
-                fallbackPos.push({ x: cx, y: cy });
-                fallbackRadii.push(12);
-                cx += 20;
-                if (cx > 500) { cx = 0; cy += 30; }
-            }
-            finalPositions = fallbackPos;
-            radii = fallbackRadii;
-        } else {
-            finalPositions = result.positions;
-            radii = result.radii;
-        }
-
-        for (var ri = 0; ri < radii.length; ri++) {
-            radii[ri] *= params.solidity;
-            if (radii[ri] < 1) radii[ri] = 1;
-        }
-
-        // Burst origin = centroid of the final text layout.
-        var origin = { x: 0, y: 0 };
-        for (var oi = 0; oi < finalPositions.length; oi++) {
-            origin.x += finalPositions[oi].x;
-            origin.y += finalPositions[oi].y;
-        }
-        origin.x /= finalPositions.length;
-        origin.y /= finalPositions.length;
-
-        var rng = makeSeededRandom(params.randomSeed);
-        var launchTimes = getLaunchTimes(elements.length, params.stagger, rng);
-        var simData = runPhysicsSimulation(elements, finalPositions, radii, origin, launchTimes, params, rng);
-
-        removeOldAnimators(textLayer);
-        applyPositionAnimators(textLayer, elements, finalPositions, simData, params, rawString.length);
-        applyFadeInAnimators(textLayer, elements, launchTimes, rawString.length);
-
-        if (params.autoWorkArea) {
-            comp.workAreaStart = 0;
-            comp.workAreaDuration = Math.min(params.duration, comp.duration);
-        }
-
-        alert("Baked " + elements.length + " elements.\nTweak the Physics sliders in Effect Controls, click Read layer, then Apply & Bake again.");
-    } catch (e) {
-        alert("Error: " + e.toString() + (e.line ? (" (line " + e.line + ")") : ""));
-    } finally {
-        app.endUndoGroup();
-    }
-}
-
-// ------------------------------------------------------------
-// HELPERS
-// ------------------------------------------------------------
-
-function makeSeededRandom(seed) {
-    var s = (Math.abs(Math.floor(seed)) % 233280) + 1;
-    return function() {
-        s = (s * 9301 + 49297) % 233280;
-        return s / 233280;
-    };
-}
-
-function splitIntoElements(text, mode) {
-    var elements = [];
-    var i;
-    if (mode === "Letter") {
-        for (i = 0; i < text.length; i++) {
-            var ch = text.charAt(i);
-            if (/\s/.test(ch)) continue;
-            elements.push({ text: ch, startChar: i, endChar: i });
-        }
-    } else if (mode === "Word") {
-        var wordRe = /\S+/g;
-        var wm;
-        while ((wm = wordRe.exec(text)) !== null) {
-            elements.push({ text: wm[0], startChar: wm.index, endChar: wm.index + wm[0].length - 1 });
-        }
-    } else if (mode === "Line") {
-        var lineRe = /[^\r\n]+/g;
-        var lm;
-        while ((lm = lineRe.exec(text)) !== null) {
-            elements.push({ text: lm[0], startChar: lm.index, endChar: lm.index + lm[0].length - 1 });
-        }
-    }
-    return elements;
-}
-
-// Where each element actually sits in the finished text.
-// Measuring an element on its own puts every element at the same spot, so instead:
-//   · each source line is measured with the layer's own justification (its left edge),
-//   · every prefix of that line is measured left-justified (its running width),
-//   · an element's centre is that line's left edge + the middle of its prefix span.
-// Point text: exact to within kerning. Paragraph (box) text that wraps on its own
-// is measured by its typed line breaks only.
-function measurePositionsAndRadii(originalLayer, elements) {
-    var dupLayer = originalLayer.duplicate();
-    if (!dupLayer) throw new Error("duplicate() failed.");
-    var textGroup = getProp(dupLayer, ["ADBE Text Properties"], "text");
-    var st = getProp(textGroup, ["ADBE Text Document"], "sourceText");
-    var anims = getProp(textGroup, ["ADBE Text Animators"], "animators");
-    if (anims) for (var a = anims.numProperties; a >= 1; a--) anims.property(a).remove();
-    if (st.numKeys) for (var k = st.numKeys; k >= 1; k--) st.removeKey(k);
-    try { st.expression = ""; } catch (e0) {}
-
-    var baseDoc = getProp(getProp(originalLayer, ["ADBE Text Properties"], "text"), ["ADBE Text Document"], "sourceText").value;
-    var full = baseDoc.text;
-    var justification = baseDoc.justification;
-    var wasEnabled = originalLayer.enabled;
-    originalLayer.enabled = false;
-
-    function rectFor(str, just) {
-        var d = baseDoc;
-        d.text = str;
-        if (just !== undefined) d.justification = just;
-        st.setValue(d);
-        return dupLayer.sourceRectAtTime(0, false);
-    }
-
-    var positions = [], radii = [];
-    try {
-        // Line breaks in AE text are \r; accept \n too.
-        var lines = [], starts = [], cur = 0, re = /\r\n|\r|\n/g, m, last = 0;
-        while ((m = re.exec(full)) !== null) { lines.push(full.substring(last, m.index)); starts.push(last); last = m.index + m[0].length; }
-        lines.push(full.substring(last)); starts.push(last);
-
-        var block = rectFor(full, justification);
-        var lineH = block.height / lines.length;
-
-        var lineInfo = [];
-        for (var li = 0; li < lines.length; li++) {
-            if (!lines[li].replace(/\s/g, "")) { lineInfo.push(null); continue; }
-            var lr = rectFor(lines[li], justification);
-            // Running width of every prefix, left-justified so it grows from one edge.
-            var widths = [];
-            for (var c = 1; c <= lines[li].length; c++) widths.push(rectFor(lines[li].substring(0, c), ParagraphJustification.LEFT_JUSTIFY).width);
-            lineInfo.push({ left: lr.left, widths: widths, cy: block.top + lineH * (li + 0.5) });
-        }
-
-        for (var i = 0; i < elements.length; i++) {
-            var e = elements[i];
-            var L = 0;
-            while (L + 1 < starts.length && starts[L + 1] <= e.startChar) L++;
-            var info = lineInfo[L];
-            if (!info) { positions.push({ x: block.left + block.width / 2, y: block.top + lineH * (L + 0.5) }); radii.push(lineH * 0.3); continue; }
-            var s0 = e.startChar - starts[L], s1 = e.endChar - starts[L];
-            var wStart = s0 > 0 ? info.widths[s0 - 1] : 0;
-            var wEnd = info.widths[Math.min(s1, info.widths.length - 1)];
-            var w = Math.max(1, wEnd - wStart);
-            positions.push({ x: info.left + (wStart + wEnd) / 2, y: info.cy });
-            radii.push(Math.max(w, lineH * 0.7) * 0.5);
-        }
-    } catch (e) {
-        positions = null; radii = null;
-    } finally {
-        dupLayer.remove();
-        originalLayer.enabled = wasEnabled;
-    }
-    return positions ? { positions: positions, radii: radii } : null;
-}
-
-// Launch order is always shuffled - a burst should feel organic
-// regardless of split mode, so there's no separate "Random" mode
-// to expose in the UI.
-function getLaunchTimes(count, stagger, rng) {
-    var order = [];
-    for (var i = 0; i < count; i++) order.push(i);
-    for (var j = count - 1; j > 0; j--) {
-        var k = Math.floor(rng() * (j + 1));
-        var tmp = order[j]; order[j] = order[k]; order[k] = tmp;
-    }
-    var times = new Array(count);
-    for (var pIdx = 0; pIdx < count; pIdx++) {
-        times[order[pIdx]] = pIdx * stagger;
-    }
-    return times;
-}
-
-function easeOutCubic(t) {
-    var u = 1 - t;
-    return 1 - u * u * u;
-}
-
-// Reflects a launched element off a soft circular arena wall centered
-// on the burst origin, so the burst stays visually contained.
-function reflectOffBoundary(i, pos, vel, origin, maxRange, restitution) {
-    var dx = pos[i].x - origin.x;
-    var dy = pos[i].y - origin.y;
-    var dist = Math.sqrt(dx * dx + dy * dy);
-    if (dist > maxRange && dist > 0.0001) {
-        var nx = dx / dist, ny = dy / dist;
-        pos[i].x = origin.x + nx * maxRange;
-        pos[i].y = origin.y + ny * maxRange;
-        var vDotN = vel[i].x * nx + vel[i].y * ny;
-        if (vDotN > 0) {
-            vel[i].x -= (1 + restitution) * vDotN * nx;
-            vel[i].y -= (1 + restitution) * vDotN * ny;
-        }
-    }
-}
-
-// PHASE 1 (burst/collide) + PHASE 2 (pull-home ease), per element.
-function runPhysicsSimulation(elements, finalPositions, radii, origin, launchTimes, params, rng) {
-    var n = elements.length;
-    var totalSteps = Math.floor(params.duration * SIM_FPS);
-    var dt = 1 / SIM_FPS;
-    var gravity = params.gravity, drag = params.drag, bounciness = params.bounciness;
-    var burstForce = params.burstForce;
-    var snapFrac = Math.max(0.05, Math.min(0.9, params.snapPct / 100));
-
-    // Mass proportional to on-screen area (radius^2) - bigger elements
-    // push smaller ones harder and get pushed less. This is what makes
-    // collisions feel like solid objects rather than equal-weight dots.
-    var mass = [];
-    for (var mi = 0; mi < n; mi++) mass.push(radii[mi] * radii[mi]);
-
-    // Arena size scales with how far the final layout spreads from the
-    // origin and with burst force, so faster bursts get more room.
-    var spreadMax = 0;
-    for (var si = 0; si < n; si++) {
-        var ddx = finalPositions[si].x - origin.x;
-        var ddy = finalPositions[si].y - origin.y;
-        var d = Math.sqrt(ddx * ddx + ddy * ddy);
-        if (d > spreadMax) spreadMax = d;
-    }
-    var arenaRange = spreadMax + burstForce * 0.25 + 100;
-
-    var pos = [], vel = [], launched = [], homing = [];
-    var launchStep = [], homeStartStep = [], homeAnchor = [], homeAnchorStep = [];
-    for (var i = 0; i < n; i++) {
-        pos.push({ x: origin.x, y: origin.y });
-        vel.push({ x: 0, y: 0 });
-        launched.push(false);
-        homing.push(false);
-        launchStep.push(-1);
-        homeStartStep.push(-1);
-        homeAnchor.push({ x: origin.x, y: origin.y });
-        homeAnchorStep.push(0);
-    }
-
-    var simData = [];
-    for (i = 0; i < n; i++) simData.push([]);
-
-    var cellSize = 0;
-    if (n > 30) {
-        var sumRadii = 0;
-        for (var ri = 0; ri < radii.length; ri++) sumRadii += radii[ri];
-        cellSize = (sumRadii / n) * 2.5;
-    }
-
-    for (var step = 0; step <= totalSteps; step++) {
-        var currentTime = step * dt;
-
-        // Launch pass
-        for (i = 0; i < n; i++) {
-            if (!launched[i] && currentTime >= launchTimes[i]) {
-                launched[i] = true;
-                launchStep[i] = step;
-
-                var jitterAngle = rng() * 2 * Math.PI;
-                var jitterMag = radii[i] * 0.15;
-                pos[i].x = origin.x + Math.cos(jitterAngle) * jitterMag;
-                pos[i].y = origin.y + Math.sin(jitterAngle) * jitterMag;
-
-                var launchAngle = rng() * 2 * Math.PI;
-                var launchSpeed = burstForce * (0.55 + 0.45 * rng());
-                vel[i].x = Math.cos(launchAngle) * launchSpeed;
-                vel[i].y = Math.sin(launchAngle) * launchSpeed;
-
-                var windowLen = Math.max(0, totalSteps - step);
-                homeStartStep[i] = step + Math.floor(windowLen * (1 - snapFrac));
-                if (homeStartStep[i] > totalSteps) homeStartStep[i] = totalSteps;
-            }
-        }
-
-        // Phase transition + integration
-        for (i = 0; i < n; i++) {
-            if (!launched[i]) continue;
-            if (!homing[i] && step >= homeStartStep[i]) {
-                homing[i] = true;
-                homeAnchor[i] = { x: pos[i].x, y: pos[i].y };
-                homeAnchorStep[i] = step;
-            }
-            if (!homing[i]) {
-                vel[i].y += gravity * dt;
-                vel[i].x *= (1 - drag * dt);
-                vel[i].y *= (1 - drag * dt);
-                pos[i].x += vel[i].x * dt;
-                pos[i].y += vel[i].y * dt;
-                reflectOffBoundary(i, pos, vel, origin, arenaRange, bounciness);
-            } else {
-                var denom = totalSteps - homeAnchorStep[i];
-                var t = denom <= 0 ? 1 : (step - homeAnchorStep[i]) / denom;
-                if (t > 1) t = 1;
-                var e = easeOutCubic(t);
-                pos[i].x = homeAnchor[i].x + (finalPositions[i].x - homeAnchor[i].x) * e;
-                pos[i].y = homeAnchor[i].y + (finalPositions[i].y - homeAnchor[i].y) * e;
-            }
-        }
-
-        // Collision resolution - only among elements still in the
-        // free-collide phase. Once an element is homing, it neither
-        // pushes nor gets pushed.
-        var active = [];
-        for (i = 0; i < n; i++) {
-            if (launched[i] && !homing[i]) active.push(i);
-        }
-
-        if (active.length > 30 && cellSize > 0) {
-            var grid = {};
-            for (var ai = 0; ai < active.length; ai++) {
-                var idx = active[ai];
-                var cx = Math.floor(pos[idx].x / cellSize);
-                var cy = Math.floor(pos[idx].y / cellSize);
-                var key = cx + "," + cy;
-                if (!grid[key]) grid[key] = [];
-                grid[key].push(idx);
-            }
-            var checked = {};
-            for (var key2 in grid) {
-                var parts = key2.split(",");
-                var cx0 = parseInt(parts[0], 10);
-                var cy0 = parseInt(parts[1], 10);
-                for (var dxOff = -1; dxOff <= 1; dxOff++) {
-                    for (var dyOff = -1; dyOff <= 1; dyOff++) {
-                        var nKey = (cx0 + dxOff) + "," + (cy0 + dyOff);
-                        if (!grid[nKey]) continue;
-                        var listA = grid[key2], listB = grid[nKey];
-                        for (var ia = 0; ia < listA.length; ia++) {
-                            for (var ib = 0; ib < listB.length; ib++) {
-                                var iA = listA[ia], iB = listB[ib];
-                                if (iA >= iB) continue;
-                                var pairKey = iA + "," + iB;
-                                if (checked[pairKey]) continue;
-                                checked[pairKey] = true;
-                                resolveCollision(iA, iB);
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
-            for (var ax = 0; ax < active.length - 1; ax++) {
-                for (var ay = ax + 1; ay < active.length; ay++) {
-                    resolveCollision(active[ax], active[ay]);
-                }
-            }
-        }
-
-        // Re-contain after collisions
-        for (i = 0; i < n; i++) {
-            if (launched[i] && !homing[i]) {
-                reflectOffBoundary(i, pos, vel, origin, arenaRange, bounciness);
-            }
-        }
-
-        for (i = 0; i < n; i++) {
-            simData[i].push({ x: pos[i].x, y: pos[i].y });
-        }
-    }
-
-    // Guarantee exact rest on the final couple of frames.
-    for (i = 0; i < n; i++) {
-        for (var s2 = Math.max(0, totalSteps - 2); s2 <= totalSteps; s2++) {
-            simData[i][s2] = { x: finalPositions[i].x, y: finalPositions[i].y };
-        }
-    }
-
-    return simData;
-
-    // Mass-weighted impulse + positional correction - real rigid-body
-    // collision response instead of the old equal-mass approximation.
-    function resolveCollision(i, j) {
-        var dx2 = pos[j].x - pos[i].x;
-        var dy2 = pos[j].y - pos[i].y;
-        var dist2 = Math.sqrt(dx2 * dx2 + dy2 * dy2);
-        var minDist = radii[i] + radii[j];
-        if (dist2 >= minDist) return;
-
-        var invMassI = 1 / mass[i];
-        var invMassJ = 1 / mass[j];
-        var totalInvMass = invMassI + invMassJ;
-
-        if (dist2 <= 0.0001) {
-            var jitterAngle = ((i * 12.9898 + j * 78.233) % (Math.PI * 2));
-            var jx = Math.cos(jitterAngle), jy = Math.sin(jitterAngle);
-            pos[i].x -= jx * 0.5 * (invMassI / totalInvMass) * 2;
-            pos[i].y -= jy * 0.5 * (invMassI / totalInvMass) * 2;
-            pos[j].x += jx * 0.5 * (invMassJ / totalInvMass) * 2;
-            pos[j].y += jy * 0.5 * (invMassJ / totalInvMass) * 2;
-            return;
-        }
-
-        var overlap = minDist - dist2;
-        var nx = dx2 / dist2, ny = dy2 / dist2;
-        var corrI = overlap * (invMassI / totalInvMass);
-        var corrJ = overlap * (invMassJ / totalInvMass);
-        pos[i].x -= nx * corrI; pos[i].y -= ny * corrI;
-        pos[j].x += nx * corrJ; pos[j].y += ny * corrJ;
-
-        var relVel = (vel[i].x - vel[j].x) * nx + (vel[i].y - vel[j].y) * ny;
-        if (relVel < 0) {
-            var impulse = -(1 + bounciness) * relVel / totalInvMass;
-            vel[i].x += impulse * invMassI * nx; vel[i].y += impulse * invMassI * ny;
-            vel[j].x -= impulse * invMassJ * nx; vel[j].y -= impulse * invMassJ * ny;
-        }
-    }
-}
-
-// ------------------------------------------------------------
-// Animator helpers
-// ------------------------------------------------------------
-// Range by character index (Units: Index); falls back to percentages.
-function setRange(sel, el, totalLen) {
-    try {
-        sel.property("ADBE Text Range Advanced").property("ADBE Text Range Units").setValue(2);
-        sel.property("ADBE Text Index Start").setValue(el.startChar);
-        sel.property("ADBE Text Index End").setValue(el.endChar + 1);
-        return;
-    } catch (e) {}
-    getProp(sel, ["ADBE Text Percent Start"], "start").setValue((el.startChar / totalLen) * 100);
-    getProp(sel, ["ADBE Text Percent End"], "end").setValue(((el.endChar + 1) / totalLen) * 100);
-}
-
-// ------------------------------------------------------------
-// (helpers continue)
-// ------------------------------------------------------------
-function removeOldAnimators(textLayer) {
-    var textGroup = getProp(textLayer, ["ADBE Text Properties"], "text");
-    var anims = getProp(textGroup, ["ADBE Text Animators"], "animators");
-    for (var i = anims.numProperties; i >= 1; i--) {
-        var anim = anims.property(i);
-        if (anim.name && (anim.name.indexOf("Physics_") === 0 || anim.name.indexOf("FadeIn_") === 0)) {
-            anim.remove();
-        }
-    }
-}
-
-function applyPositionAnimators(textLayer, elements, finalPositions, simData, params, totalLen) {
-    var totalSteps = simData[0].length;
-
-    var textGroup = getProp(textLayer, ["ADBE Text Properties"], "text");
-    var animsGroup = getProp(textGroup, ["ADBE Text Animators"], "animators");
-
-    for (var i = 0; i < elements.length; i++) {
-        var anim = animsGroup.addProperty("ADBE Text Animator");
-        anim.name = "Physics_" + i;
-
-        var selectorsGroup = getProp(anim, ["ADBE Text Selectors"], "selectors");
-        var sel = selectorsGroup.addProperty("ADBE Text Selector");
-        setRange(sel, elements[i], totalLen);
-
-        var animPropsGroup = getProp(anim, ["ADBE Text Animator Properties"], "properties");
-        var posProp = null;
-        try { posProp = animPropsGroup.addProperty("ADBE Text Position 3D"); }
-        catch (e1) { posProp = animPropsGroup.addProperty("ADBE Text Position"); }
-
-        var posIs3D = posProp.value && posProp.value.length === 3;
-
-        for (var step = 0; step < totalSteps; step++) {
-            var time = step / SIM_FPS;
-            var offsetX = simData[i][step].x - finalPositions[i].x;
-            var offsetY = simData[i][step].y - finalPositions[i].y;
-            posProp.setValueAtTime(time, posIs3D ? [offsetX, offsetY, 0] : [offsetX, offsetY]);
-        }
-
-        for (var k = 1; k <= posProp.numKeys; k++) {
-            posProp.setInterpolationTypeAtKey(k, KeyframeInterpolationType.LINEAR, KeyframeInterpolationType.LINEAR);
-        }
-    }
-}
-
-function applyFadeInAnimators(textLayer, elements, launchTimes, totalLen) {
-    var textGroup = getProp(textLayer, ["ADBE Text Properties"], "text");
-    var animsGroup = getProp(textGroup, ["ADBE Text Animators"], "animators");
-
-    for (var i = 0; i < elements.length; i++) {
-        var anim = animsGroup.addProperty("ADBE Text Animator");
-        anim.name = "FadeIn_" + i;
-
-        var selectorsGroup = getProp(anim, ["ADBE Text Selectors"], "selectors");
-        var sel = selectorsGroup.addProperty("ADBE Text Selector");
-        setRange(sel, elements[i], totalLen);
-
-        var animPropsGroup = getProp(anim, ["ADBE Text Animator Properties"], "properties");
-        var opProp = animPropsGroup.addProperty("ADBE Text Opacity");
-        var tStart = Math.max(0, launchTimes[i] - 0.05);
-        var tEnd = launchTimes[i];
-        opProp.setValueAtTime(tStart, 0);
-        opProp.setValueAtTime(tEnd, 100);
-
-        for (var k = 1; k <= opProp.numKeys; k++) {
-            opProp.setInterpolationTypeAtKey(k, KeyframeInterpolationType.LINEAR, KeyframeInterpolationType.LINEAR);
-        }
-    }
-}
-
-// ------------------------------------------------------------
-// LAUNCH
-// ------------------------------------------------------------
 buildUI();
 })(this);

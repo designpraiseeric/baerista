@@ -215,18 +215,18 @@
     {
       "id": "bouncer",
       "name": "Bouncer",
-      "version": "1.0.3",
+      "version": "2.0.0",
       "tier": "free",
       "kind": "scriptui-panel",
       "files": [
         {
           "path": "tools/bouncer/Bouncer.jsx",
           "installAs": "ScriptUI Panels/Bouncer.jsx",
-          "sha256": "33a9a320b3ba1141fa697a06e1e451804e43178cbe082f3c37c0b25f7f1f32f5"
+          "sha256": "de716f233461942cdc24a77374d73a890dd71eff670c9203c835a96906b3edca"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/bouncer",
-      "changelog": "Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day."
+      "changelog": "Rebuilt. One curve for Live and Bake: starts at rest, overshoots by exactly the Overshoot you set, makes the Bounces you set and lands on your keyframe with no jumps. Live now works with Easy Ease keys. Curve preview, per-axis stagger, Rebound style."
     },
     {
       "id": "precompkit",
@@ -327,18 +327,18 @@
     {
       "id": "textjam",
       "name": "TextJam",
-      "version": "3.1.2",
+      "version": "4.0.0",
       "tier": "free",
       "kind": "scriptui-panel",
       "files": [
         {
           "path": "tools/textjam/TextJam.jsx",
           "installAs": "ScriptUI Panels/TextJam.jsx",
-          "sha256": "46173473de03a66d924da96a16459a95d27bb2901acab3298741bbc535fe872e"
+          "sha256": "c4a2cf759059d80bec85353b0dece2c855df57d8117eed55dd6825acc5e8edbc"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/textjam",
-      "changelog": "Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day."
+      "changelog": "Rebuilt. A real burst that fans out, spins and collides, then glides home with its momentum and lands exactly. Keys start at the layer's in-point (or the playhead), one animator per piece, far fewer keyframes. Settings saved on the layer."
     },
     {
       "id": "slicer",

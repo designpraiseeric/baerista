@@ -39,9 +39,9 @@ PAGES = {
   "bouncer": {
     "name": "Bouncer", "tag": "Motion",
     "lede": "Overshoot and bounce for any keyframed property — live with sliders, or baked into keyframes.",
-    "what": "Live mode adds an inertial bounce to the selected properties, with Amplitude, Frequency and Decay sliders in Effect Controls, so you can keep animating. Bake mode replaces the motion between selected keyframes with a damped-spring curve made of real keyframes that always lands on your end key.",
-    "steps": ["Select the keyframed properties.", "Choose Live or Bake and set the feel.", "Apply. In Live mode, keep tweaking in Effect Controls."],
-    "feats": [["Elastic or bounce", "Overshoot past the end, or rebound off it."], ["Per-axis control", "Bounce only X, only Y, or all of them."], ["Exact landings", "Baked curves finish on your keyframe, every time."], ["Removable", "One click takes the expression and sliders back off."]],
+    "what": "Set how far it overshoots and how many times it bounces, and watch the curve. Live adds an expression with sliders in Effect Controls, so you can keep animating; Bake writes the same curve as keyframes. Either way the move starts at rest, overshoots by exactly what you set and lands on your keyframe with no jumps, even on Easy Ease keys.",
+    "steps": ["Select the keyframed properties.", "Set Overshoot and Bounces; the preview shows the move.", "Apply Live, or select two keys and Bake."],
+    "feats": [["Exact feel", "Overshoot is the first peak, Bounces is the count — no guessing."], ["Works with Easy Ease", "Every move springs into its end key, whatever its easing."], ["Elastic or rebound", "Pass through the end, or bounce back off it, and stagger the axes."], ["Removable", "One click takes the expression and sliders back off."]],
     "dur": 6,
   },
   "precompkit": {
@@ -95,9 +95,9 @@ PAGES = {
   "textjam": {
     "name": "TextJam", "tag": "Type",
     "lede": "Letters, words or lines burst out, collide like solid objects, and settle into place.",
-    "what": "TextJam simulates the burst — mass, gravity, drag and real collisions — then bakes it into text animators, so playback is instant. Its settings live as sliders on the layer: adjust them, click Read layer, and bake again.",
-    "steps": ["Select a text layer.", "Choose Letter, Word or Line and set the feel.", "Apply & Bake. Adjust and re-bake any time."],
-    "feats": [["Real collisions", "Bigger pieces push smaller ones harder."], ["Lands exactly", "Every piece finishes in its real position."], ["Repeatable", "A random seed gives the same burst each time."], ["Editable", "Settings stay on the layer as sliders."]],
+    "what": "TextJam fans the pieces out with lift and spin, lets them collide with real mass and gravity, then glides each one home on its own momentum to land exactly where you typed it. It bakes everything into one text animator per piece, from the layer's in-point or the playhead, so playback is instant and the settings stay on the layer.",
+    "steps": ["Select a text layer.", "Choose Letter, Word or Line and set the feel.", "Apply & Bake. Read layer brings the settings back any time."],
+    "feats": [["Real collisions", "Bigger pieces push smaller ones harder, and glancing hits spin."], ["Lands exactly", "Every piece finishes at rest, upright, in its real position."], ["Repeatable", "A seed gives the same burst each time, or roll a new one."], ["Light", "One animator per piece and only the keyframes the motion needs."]],
     "dur": 6,
   },
   "slicer": {
