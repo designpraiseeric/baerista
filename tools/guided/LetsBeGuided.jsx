@@ -445,9 +445,8 @@
     var HAS_ORIENT_ENUM = (typeof GuideOrientationType !== "undefined");
     var HAS_POS_ENUM    = (typeof GuidePositionType !== "undefined");
     var HAS_OPTIONS     = (typeof GuideOptions !== "undefined");
-    // ASSUMPTION to verify on a pinned guide: its position is still measured from the top/left edge.
-    // If AE measures pinned guides from the bottom/right instead, set this to true.
-    var PINNED_FROM_FAR_EDGE = false;
+    // A pinned guide's position is measured from the bottom (H) or right (V) edge (checked on AE 27.0).
+    var PINNED_FROM_FAR_EDGE = true;
 
     function readGuide(comp, i) {
         var g = null;
@@ -737,8 +736,12 @@
     function readGuideFile(file) {
         file.encoding = "UTF-8";
         file.open("r");
-        var data = J.parse(file.read());
+        var text = file.read();
         file.close();
+        var data;
+        try { data = J.parse(text); } catch (e) { data = null; }
+        if (!data || !(data instanceof Array || data.guides instanceof Array))
+            throw new Error("\"" + displayName(file) + "\" is damaged or isn't a guide file.");
         var src = null, list = data, out = [];
         if (data && data.guides) {
             list = data.guides;
@@ -768,7 +771,7 @@
         }
 
         // Find how the source comp and this comp are nested, either way round.
-        var M = null, via = "";
+        var M = null, via = "", flat = false;
         if ((mode === "auto" || mode === "match") && srcComp && srcComp !== comp) {
             var path = findPath(srcComp, comp, 0);
             if (path) {                                    // source contains this comp: source → this = inverse
@@ -778,12 +781,15 @@
                 M = pathMatrix(comp, path, warn);
                 via = pathLabel(comp, path) + " at " + timeStr(comp);
             }
+            if (path && (!M || Math.abs(M[0]*M[3] - M[1]*M[2]) < 1e-9)) { M = null; flat = true; }
         }
         if (mode === "match" && !M) {
+            if (flat) throw new Error("A layer between these comps is scaled to 0% at the playhead, so there's no point to match. Move the playhead, or use Scale to fit.");
             if (!srcComp) throw new Error("Match through nesting needs the comp these guides came from, and this file doesn't point to one in this project (it may be from 1.x or another project). Re-export from the source comp, or use Scale to fit.");
             if (srcComp === comp) mode = "exact";
             else throw new Error("\"" + srcComp.name + "\" and \"" + comp.name + "\" aren't nested in each other, so there's no point to match. Use Scale to fit.");
         }
+        if (mode === "auto" && flat) warn.push("A layer between these comps is scaled to 0% at the playhead, so the guides were scaled to fit instead of matched.");
         if (mode === "auto") mode = M ? "match" : ((srcW !== comp.width || srcH !== comp.height) ? "fit" : "exact");
 
         if (mode === "exact" || mode === "fit") {
@@ -791,8 +797,11 @@
             for (i = 0; i < file.guides.length; i++) {
                 var g = file.guides[i];
                 // A percentage guide already fits any size; keep it a percentage when the build supports it.
+                var s = g.h ? sy : sx;
                 if (g.pct && HAS_POS_ENUM && mode === "fit") list.push({ h: g.h, value: g.raw, pct: true, pinned: g.pinned, color: g.color });
-                else list.push({ h: g.h, value: g.px * (g.h ? sy : sx), pct: false, pinned: g.pinned, color: g.color });
+                // A pinned guide keeps its distance from the far edge (scaled with the comp in Scale to fit).
+                else if (g.pinned && HAS_OPTIONS) list.push({ h: g.h, value: ((g.h ? srcH : srcW) - g.px) * s, pct: false, pinned: true, color: g.color });
+                else list.push({ h: g.h, value: g.px * s, pct: false, pinned: false, color: g.color });
             }
             return { list: list, warn: warn, note: mode === "fit" ? ("scaled from " + srcW + "×" + srcH) : "same pixels" };
         }
@@ -908,7 +917,7 @@
             doImport(comp, f, mode, writeMode);
             last = { file: f, mode: mode };
         } catch (e) {
-            alert("Import failed: " + (e.message || e.toString()) + (e.line ? (" (line " + e.line + ")") : ""));
+            alert("Import failed: " + (e.message || e.toString()));
         }
     };
 
@@ -1106,7 +1115,8 @@
         removeAllGuidesFromComp(comp);
         for (var i = 0; i < list.length; i++) {
             var g = list[i];
-            addGuideSafe(comp, g.h, g.pct ? g.raw : g.px, g);
+            var far = (g.h ? comp.height : comp.width) - g.px;   // pinned guides are set by distance from the far edge
+            addGuideSafe(comp, g.h, g.pct ? g.raw : (g.pinned && HAS_OPTIONS ? far : g.px), g);
         }
     }
 

@@ -70,10 +70,10 @@ PAGES = {
   },
   "guided": {
     "name": "Let's Be Guided", "tag": "Layout",
-    "lede": "Save a comp's guides and bring them into any other comp — scaled to fit if the size is different.",
-    "what": "Export the guides from a comp into a small file next to your project, rename it, and import it into other comps, merging with or replacing what's there. Guides made at one size can be scaled to another.",
-    "steps": ["Open a comp with guides and click Export.", "Open another comp and pick the guide file.", "Import — merge or overwrite, scaled if needed."],
-    "feats": [["Merge or overwrite", "Add to existing guides or replace them."], ["Scale to fit", "1920×1080 guides onto a square comp, for example."], ["Named presets", "Rename guide files to keep them straight."], ["Tidy up", "Clear guide files or a comp's guides in one click."]],
+    "lede": "Save a comp's guides and bring them into any other comp — scaled to fit, or matched through precomps so a point lands exactly where it sits in the parent.",
+    "what": "Export a comp's guides to a small file and import them anywhere. In a precomp, Match through nesting works out every layer's position, scale, rotation and parent between the comps at the playhead, so a guide point lands on the same spot you see in the parent, however deep. It also makes guides for you (grids, thirds, safe zones, crop frames, layer edges) and tidies them up. Works with After Effects 2027's percentage and pinned guides.",
+    "steps": ["Open a comp with guides and click Export.", "Open another comp or a precomp and pick the guide file.", "Import — matched through nesting, scaled to fit, or at the same pixels."],
+    "feats": [["Match through nesting", "Points land on the same spot in precomps, any depth; Re-sync follows the playhead."], ["Make guides", "Column grids, thirds, golden ratio, safe zones, 9:16 / 4:5 / 1:1 frames, layer edges."], ["Many comps at once", "Apply one guide file to every selected comp."], ["Tidy and bake", "Remove duplicates, round, mirror, nudge, or bake guides into a guide layer."]],
     "dur": 6,
   },
   "footlogwork": {

@@ -286,7 +286,7 @@
         {
           "path": "tools/guided/LetsBeGuided.jsx",
           "installAs": "ScriptUI Panels/LetsBeGuided.jsx",
-          "sha256": "e878cc4b9a2926c32a81e9fe4411be8904bd48777e387a05a6995f1a045d17fc"
+          "sha256": "3dcf6ba03f7cbcc06859c30eff91705d3e19406af8ed3512ad40fa23ba22a40f"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/letsbeguided",
