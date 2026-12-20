@@ -2,7 +2,7 @@
   "schema": 1,
   "bar": {
     "name": "Baerista",
-    "version": "0.4.2",
+    "version": "0.4.3",
     "dir": "cep/Baerista",
     "extensionId": "com.designpraise.baerista.panel",
     "site": "https://designpraiseeric.pages.dev/",
@@ -175,7 +175,7 @@
         "sha256": "b93407436779f88b2cc59a918a485b009ea00625df6815dad31873c8b9305918"
       }
     ],
-    "changelog": "The DesignPraise logo now opens the main site. Also in 0.4: Mae Way, your off-menu \u2014 add your own scripts and ScriptUI panels with your own icons, shown only while Mae Way is on; export your setup to one file.",
+    "changelog": "Updating now works even when Baerista was installed for all users (it updates into your own extensions folder; restart After Effects once). Also in 0.4: Mae Way, your off-menu, and the logo opens the main site.",
     "gumroad": "https://designpraiseeric.gumroad.com/l/baerista"
   },
   "tools": [
@@ -581,6 +581,187 @@
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockdocs",
       "changelog": "Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day."
+    },
+    {
+      "id": "baerista-fix",
+      "name": "Baerista 0.4.3 update",
+      "version": "0.4.3",
+      "kind": "cep",
+      "tier": "free",
+      "hidden": true,
+      "dir": "cep/Baerista",
+      "extensionId": "com.designpraise.baerista.panel",
+      "icon": "https://designpraiseeric.pages.dev/img/icons/baerista.svg",
+      "changelog": "Can't update Baerista from its footer? Install this, then restart After Effects once. It brings Mae Way and fixes updating.",
+      "files": [
+        {
+          "path": "cep/Baerista/index.html",
+          "installAs": "CEP/Baerista/index.html",
+          "sha256": "fae07f6fbbbd17b694a7450c3bd75b29f0a1cc226f7e95484ed519f0dcc139e5"
+        },
+        {
+          "path": "cep/Baerista/CSXS/manifest.xml",
+          "installAs": "CEP/Baerista/CSXS/manifest.xml",
+          "sha256": "18f900e0965731cf96e761ef860e719df9359dc58daf829e46748732f05198f6"
+        },
+        {
+          "path": "cep/Baerista/css/bar.css",
+          "installAs": "CEP/Baerista/css/bar.css",
+          "sha256": "2ed65272d0c23e5aa60295ac8e9dd7e0853bdc5121946cdcdb46e83bd08d0080"
+        },
+        {
+          "path": "cep/Baerista/css/maeway.css",
+          "installAs": "CEP/Baerista/css/maeway.css",
+          "sha256": "7076da8bfc2c99dbf7fef8f3346abc45a40385dfdecda686f70ce31c9212a3dd"
+        },
+        {
+          "path": "cep/Baerista/dp/dp-brand.css",
+          "installAs": "CEP/Baerista/dp/dp-brand.css",
+          "sha256": "1a9212c730467ba5f600695ce49348f7c4cac339bf0b498b9bf0c068eb18f241"
+        },
+        {
+          "path": "cep/Baerista/dp/dp-brand.js",
+          "installAs": "CEP/Baerista/dp/dp-brand.js",
+          "sha256": "30626138a3dcdef6474c099b721e061607a299efcff39f8327ebca9a9b24ed83"
+        },
+        {
+          "path": "cep/Baerista/dp/dp-season.js",
+          "installAs": "CEP/Baerista/dp/dp-season.js",
+          "sha256": "fef0431e802a8cf80ddc47582160ad1fe69fc9dfa4555cacc9421d0bdba90a3e"
+        },
+        {
+          "path": "cep/Baerista/dp/fonts/DesignPraiseSans.woff2",
+          "installAs": "CEP/Baerista/dp/fonts/DesignPraiseSans.woff2",
+          "sha256": "2217561b61b32021fd71203925f5966cb81fe02a8907a6790b4c930e047d3a91"
+        },
+        {
+          "path": "cep/Baerista/dp/fonts/GoogleSansCode.woff2",
+          "installAs": "CEP/Baerista/dp/fonts/GoogleSansCode.woff2",
+          "sha256": "98eee6fe6dc8f6341f80caf9c7e72a5241dd78188d403a12bc6aeb23a3e8c1a3"
+        },
+        {
+          "path": "cep/Baerista/host/host.jsx",
+          "installAs": "CEP/Baerista/host/host.jsx",
+          "sha256": "17d84e9a7ea8871fa310af3bce0cb5d0069ec4787210e325a3d0360158217cf5"
+        },
+        {
+          "path": "cep/Baerista/img/mark.svg",
+          "installAs": "CEP/Baerista/img/mark.svg",
+          "sha256": "68b04fa194cdb12921473b374e29125d2f96308d98d6057d9a8b046dd1239d91"
+        },
+        {
+          "path": "cep/Baerista/img/wordmark.svg",
+          "installAs": "CEP/Baerista/img/wordmark.svg",
+          "sha256": "356f009f005adebe9fae4a0914a06b57f5adb8da114a24e893298d5a8782a63f"
+        },
+        {
+          "path": "cep/Baerista/img/icons/aline.svg",
+          "installAs": "CEP/Baerista/img/icons/aline.svg",
+          "sha256": "c71a1d2473f0b4cc8daf3d849d55e00a5b0b222241ed308faf0ead1789595b66"
+        },
+        {
+          "path": "cep/Baerista/img/icons/auff.svg",
+          "installAs": "CEP/Baerista/img/icons/auff.svg",
+          "sha256": "9db16c7e162683c1166dc9ff4f0df9d683b7c43af4d20a46293f0fec83b195fb"
+        },
+        {
+          "path": "cep/Baerista/img/icons/baerista.svg",
+          "installAs": "CEP/Baerista/img/icons/baerista.svg",
+          "sha256": "e646e644b905816b552260645e10cf8980b39f8fb6d3db1eb9f4741937ba472b"
+        },
+        {
+          "path": "cep/Baerista/img/icons/bouncer.svg",
+          "installAs": "CEP/Baerista/img/icons/bouncer.svg",
+          "sha256": "b4c91f1828c1c3763bdd0d435f5af3affe168f7f55ca31cfa1d5f87e62201191"
+        },
+        {
+          "path": "cep/Baerista/img/icons/compensate.svg",
+          "installAs": "CEP/Baerista/img/icons/compensate.svg",
+          "sha256": "06242f47e977848ef614bde9bcb4bd34319b14dee94386be31b8f2d4af1b2bfc"
+        },
+        {
+          "path": "cep/Baerista/img/icons/compyle.svg",
+          "installAs": "CEP/Baerista/img/icons/compyle.svg",
+          "sha256": "880c6d5e5e2ed8217c721943635aa13cb1b461b649055904cd3fcf695a6dbcfa"
+        },
+        {
+          "path": "cep/Baerista/img/icons/dockdocs.svg",
+          "installAs": "CEP/Baerista/img/icons/dockdocs.svg",
+          "sha256": "53de96e11b8996acd0fa3c5d52dd786577f5dfaaac07206852a52dd0b06a2393"
+        },
+        {
+          "path": "cep/Baerista/img/icons/dockview.svg",
+          "installAs": "CEP/Baerista/img/icons/dockview.svg",
+          "sha256": "1c2f0971e5fb2dced2a0f96b6e2960881e4ad6b0f069c979fde4545640c2b12c"
+        },
+        {
+          "path": "cep/Baerista/img/icons/footlogwork.svg",
+          "installAs": "CEP/Baerista/img/icons/footlogwork.svg",
+          "sha256": "580c3266f9e141f32e5ec80ea74743f6296d287f3e904b6d9ca1c8b027dbf284"
+        },
+        {
+          "path": "cep/Baerista/img/icons/guided.svg",
+          "installAs": "CEP/Baerista/img/icons/guided.svg",
+          "sha256": "6e9ca78cff5ebf33d6c4dab7c5860a001a05acd2961d37096a44f9681191baf2"
+        },
+        {
+          "path": "cep/Baerista/img/icons/notable.svg",
+          "installAs": "CEP/Baerista/img/icons/notable.svg",
+          "sha256": "a1086dfc8a208e026dc5488bdfc61eac5454284a79803ec690e82d21fff315d0"
+        },
+        {
+          "path": "cep/Baerista/img/icons/precompkit.svg",
+          "installAs": "CEP/Baerista/img/icons/precompkit.svg",
+          "sha256": "3a2c6463005f65019788b99fb12a7488a37d851257099f3e63b612c08fd85a52"
+        },
+        {
+          "path": "cep/Baerista/img/icons/propup.svg",
+          "installAs": "CEP/Baerista/img/icons/propup.svg",
+          "sha256": "e6ea726e6a027e5c4f165dfc72f1935aeb64cd699682b01a76cc2bd84e877242"
+        },
+        {
+          "path": "cep/Baerista/img/icons/slicer.svg",
+          "installAs": "CEP/Baerista/img/icons/slicer.svg",
+          "sha256": "5b56eda06ea32e2148deab5590eb509601660147106e21011d35294d3c2dfa96"
+        },
+        {
+          "path": "cep/Baerista/img/icons/textjam.svg",
+          "installAs": "CEP/Baerista/img/icons/textjam.svg",
+          "sha256": "e30cfd21710a6f650faea6eeda4ca3069b9c7c782fed275c7128178762313a44"
+        },
+        {
+          "path": "cep/Baerista/js/CSInterface.js",
+          "installAs": "CEP/Baerista/js/CSInterface.js",
+          "sha256": "3c45400984772b88cdf4604b4763a29219f8071fdedb9a1fa19d997349003783"
+        },
+        {
+          "path": "cep/Baerista/js/bar.js",
+          "installAs": "CEP/Baerista/js/bar.js",
+          "sha256": "67a95db6e4071989ad7974f36a77f33d6d11ba3cd41a7899d6f1e5497e13d94c"
+        },
+        {
+          "path": "cep/Baerista/js/maeway-art.js",
+          "installAs": "CEP/Baerista/js/maeway-art.js",
+          "sha256": "2d8d5f08ce521ef6cd300c08111b183cb4c1a986cf7e21a08a2e25b14bb712e9"
+        },
+        {
+          "path": "cep/Baerista/js/maeway.js",
+          "installAs": "CEP/Baerista/js/maeway.js",
+          "sha256": "1b1ee4d53a310a604b78d99ad592330f64a47f31eef8525123ff3feb752989df"
+        },
+        {
+          "path": "cep/_signed/Baerista/mac/signatures.xml",
+          "installAs": "CEP/Baerista/META-INF/signatures.xml",
+          "platform": "mac",
+          "sha256": "1dab0e0ab6f9a410cd42f38a2f48b3ea4aac2daf07949cb569dcba34de68f66e"
+        },
+        {
+          "path": "cep/_signed/Baerista/win/signatures.xml",
+          "installAs": "CEP/Baerista/META-INF/signatures.xml",
+          "platform": "win",
+          "sha256": "b93407436779f88b2cc59a918a485b009ea00625df6815dad31873c8b9305918"
+        }
+      ]
     }
   ]
 }
