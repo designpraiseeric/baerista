@@ -384,6 +384,7 @@
           "sha256": "4dc5c5f47618472f50c339f3e114b804927a900eb124f9786dcfa4f7df42d5a7"
         }
       ],
+      "gumroad": "https://designpraiseeric.gumroad.com/l/sinew",
       "changelog": "New: one-click biped and quadruped Auto-Rig, face rig with lip sync, stretch and foreshortening, 360\u00b0 turnarounds, vehicles (wheels, suspension, propellers, bicycles), foot roll, fingers, bend chains, overlap, breathing, contact shadows and pose breakdowns."
     },
     {
