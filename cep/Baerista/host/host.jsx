@@ -28,3 +28,18 @@ function baerista_launch(menuName, path) {
     try { $.evalFile(f); return "floating"; }
     catch (e2) { return "error:" + e2.toString(); }
 }
+
+// Mae Way: runs one of the user's own scripts. A panel opens docked when After Effects lists it
+// in the Window menu (it lives in ScriptUI Panels); otherwise it runs from where it is.
+function baerista_runUser(path, menuName) {
+    try {
+        if (menuName) {
+            var id = app.findMenuCommandId(menuName);
+            if (id) { app.executeCommand(id); return "docked"; }
+        }
+    } catch (e) {}
+    var f = File(path);
+    if (!f.exists) return "missing";
+    try { $.evalFile(f); return "ran"; }
+    catch (e2) { return "error:" + e2.toString() + (e2.line ? " (line " + e2.line + ")" : ""); }
+}

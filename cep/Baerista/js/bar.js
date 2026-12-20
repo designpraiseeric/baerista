@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var BAR_VERSION = "0.3.3";
+  var BAR_VERSION = "0.4.0";
   var ICON_BASE = "https://designpraiseeric.pages.dev/img/icons/";
   var REPO_RAW = "https://raw.githubusercontent.com/designpraiseeric/baerista/main/";
   var SITE = "https://designpraiseeric.pages.dev/soon";
@@ -223,7 +223,11 @@
   function render() {
     var grid = $("grid");
     grid.innerHTML = "";
-    if (!registry) { grid.innerHTML = '<p class="meta">Couldn\'t reach the tool list. Check your connection.</p>'; return; }
+    if (!registry) {
+      grid.innerHTML = '<p class="meta">Couldn\'t reach the tool list. Check your connection.</p>';
+      if (window.MaeWay) { try { MaeWay.decorate(grid); } catch (e) {} }
+      return;
+    }
 
     var updates = [];
     registry.tools.forEach(function (tool, i) {
@@ -268,6 +272,7 @@
       });
       grid.appendChild(tile);
     });
+    if (window.MaeWay) { try { MaeWay.decorate(grid); } catch (e) { toast("Mae Way: " + e.message, 5000); } }
 
     var pill = $("status");
     pill.classList.toggle("has-updates", updates.length > 0);
@@ -300,6 +305,13 @@
   inlineSVG("mark.svg", "mark");
   inlineSVG("wordmark.svg", "wordmark");
   if (window.DPSeasonUI) { try { DPSeasonUI.mount(document.querySelector(".foot")); } catch (e) {} }
+  if (window.MaeWay) {
+    try {
+      var markSVG = ""; try { markSVG = fs.readFileSync(path.join(SELF_DIR, "img", "mark.svg"), "utf8"); } catch (e) {}
+      MaeWay.init({ fs: fs, path: path, HOME: HOME, BAR_VERSION: BAR_VERSION, toast: toast, evalHost: evalHost, openURL: openURL, markSVG: markSVG, render: function () { render(); } });
+      MaeWay.mountNews(document.querySelector(".foot"));
+    } catch (e) { toast("Mae Way couldn't start: " + e.message, 5000); }
+  }
   evalHost("baerista_panelsFolder").then(function (p) { panelsFolder = p || ""; });
 
   function refresh() {

@@ -4,15 +4,22 @@
   <meta charset="utf-8">
   <title>Baerista</title>
   <link rel="stylesheet" href="css/bar.css">
+  <link rel="stylesheet" href="css/maeway.css">
 </head>
 <body>
   <header class="top">
     <span class="mark" id="mark" aria-hidden="true"></span>
     <h1>Baerista</h1>
     <span class="pill" id="status">Checking…</span>
+    <button class="mw" id="mw" role="switch" aria-checked="false" aria-describedby="mwTip">Mae Way <span class="knob"></span></button>
     <button class="icon" id="theme" title="Theme: auto">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v3M12 20v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1 12h3M20 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
     </button>
+    <div class="mw-tip" id="mwTip" role="tooltip">
+      <b><svg class="bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18h16M6 18a6 6 0 0 1 12 0M12 9V7M10 7h4"/></svg>Mae Way: your off-menu order</b>
+      Add your own scripts and tools. They're only served while Mae Way is on, and bar updates never touch them.
+      <small>Switch off any time: your tools stay saved, just tucked away. Right-click one of yours to edit it.</small>
+    </div>
   </header>
 
   <div class="banner" id="banner" hidden>
@@ -44,6 +51,8 @@
 
   <script src="js/CSInterface.js"></script>
   <script src="dp/dp-season.js"></script>
+  <script src="js/maeway-art.js"></script>
+  <script src="js/maeway.js"></script>
   <script src="js/bar.js"></script>
 </body>
 </html>

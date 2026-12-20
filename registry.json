@@ -10,17 +10,22 @@
       {
         "path": "cep/Baerista/index.html",
         "installAs": "SELF/index.html",
-        "sha256": "2c42a0b8766efa5838e4b7d67d1d1c341d966b66df7c175fcf103bfece0a407d"
+        "sha256": "fae07f6fbbbd17b694a7450c3bd75b29f0a1cc226f7e95484ed519f0dcc139e5"
       },
       {
         "path": "cep/Baerista/CSXS/manifest.xml",
         "installAs": "SELF/CSXS/manifest.xml",
-        "sha256": "52425ae1e1e837c8698995dd6731c364c187bc0e8ab8b97bf490dc84416d6da3"
+        "sha256": "116c4f788b98036be33b3000334c706b319321f2a47754473a9b1e4feaaf1e91"
       },
       {
         "path": "cep/Baerista/css/bar.css",
         "installAs": "SELF/css/bar.css",
         "sha256": "2ed65272d0c23e5aa60295ac8e9dd7e0853bdc5121946cdcdb46e83bd08d0080"
+      },
+      {
+        "path": "cep/Baerista/css/maeway.css",
+        "installAs": "SELF/css/maeway.css",
+        "sha256": "5fc62cab359dca7bfc8ba94cc11af1baea9fa6d3027cad21650c63c303b36e7f"
       },
       {
         "path": "cep/Baerista/dp/dp-brand.css",
@@ -50,7 +55,7 @@
       {
         "path": "cep/Baerista/host/host.jsx",
         "installAs": "SELF/host/host.jsx",
-        "sha256": "74496f438eb3c48f3f5662718fa9010ef189f4d9772f3f4a9b084ce9932f574b"
+        "sha256": "17d84e9a7ea8871fa310af3bce0cb5d0069ec4787210e325a3d0360158217cf5"
       },
       {
         "path": "cep/Baerista/img/mark.svg",
@@ -145,7 +150,17 @@
       {
         "path": "cep/Baerista/js/bar.js",
         "installAs": "SELF/js/bar.js",
-        "sha256": "9a973ef40cf3acd3343f3ba412d779452512fd3e9aceefa999ea549c219857c6"
+        "sha256": "18b3a53f0cd8220bf53b02f2357adaa8d6943dc8af7b9ec9200ce02fa46638a1"
+      },
+      {
+        "path": "cep/Baerista/js/maeway-art.js",
+        "installAs": "SELF/js/maeway-art.js",
+        "sha256": "2d8d5f08ce521ef6cd300c08111b183cb4c1a986cf7e21a08a2e25b14bb712e9"
+      },
+      {
+        "path": "cep/Baerista/js/maeway.js",
+        "installAs": "SELF/js/maeway.js",
+        "sha256": "f8f8580f11c99756a642a433e6fe78b06a73df0d4d2fa1f2e2deff8ed0cbf5a1"
       },
       {
         "path": "cep/_signed/Baerista/mac/signatures.xml",
