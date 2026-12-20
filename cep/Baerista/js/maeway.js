@@ -16,7 +16,7 @@
     title: "New: Mae Way, your off-menu",
     strip: "New: Mae Way",
     body: "Add your own scripts and ScriptUI panels to Baerista. They live in Mae Way, your off-menu: switch it on in the top bar and they're served right under the DesignPraise tools. Switch it off and they tuck away, saved.",
-    points: ["Pick any .jsx or .jsxbin, name it, give it an icon (or bring your own).", "Bar updates never touch your tools.", "Right-click one of your tiles to edit or remove it."]
+    points: ["Pick any .jsx or .jsxbin, name it, give it an icon (or bring your own).", "Bar updates never touch your tools.", "Right-click one of your tiles to edit or remove it.", "Settings › Export packs your tools into one file for another computer or a friend."]
   };
 
   // ── store ───────────────────────────────────────────────────────
@@ -190,11 +190,13 @@
 
   function openSettings() {
     var s = sheet(
-      '<h2>Mae Way settings</h2><p class="hint">How your splash greets you.</p>' +
+      '<h2>Mae Way settings</h2><p class="hint">Your splash, and moving your tools between computers.</p>' +
       '<label class="f">Emoji skin tone</label><div class="mw-tones" id="mwTones" role="radiogroup" aria-label="Emoji skin tone"></div>' +
       '<div class="mw-prev"><span id="mwPrevArt"></span><span id="mwPrevTxt"></span></div>' +
       '<div class="mw-sw"><div>Quiet splash<small>Shorter, and the emoji holds still.</small></div><button class="mw-chk" id="mwQuiet" role="switch" aria-label="Quiet splash"></button></div>' +
       '<div class="mw-sw"><div>Show a splash<small>Off: Mae Way switches on silently.</small></div><button class="mw-chk" id="mwShow" role="switch" aria-label="Show a splash"></button></div>' +
+      '<label class="f">Your setup</label><div class="mw-setup"><button class="ghost" id="mwExport">Export…</button><button class="ghost" id="mwImportSet">Import…</button></div>' +
+      '<p class="mw-note">Export packs your tools, their scripts and icons into one .maeway file for another computer or a friend.</p>' +
       '<div class="row-btns"><button class="ghost" id="mwPreview">Preview a splash</button><button class="solid" id="mwDone">Done</button></div>');
     function draw() {
       var t = applyTone();
@@ -211,6 +213,11 @@
     $("mwQuiet").addEventListener("click", function () { store.quiet = !store.quiet; save(); draw(); });
     $("mwShow").addEventListener("click", function () { store.splash = !store.splash; save(); draw(); });
     $("mwPreview").addEventListener("click", function () { closeSheet(); play(nextLine()); save(); });
+    $("mwExport").addEventListener("click", exportSetup);
+    $("mwImportSet").addEventListener("click", function () {
+      var p = pickFile("Import a Mae Way setup", ["maeway", "json"]);
+      if (p) confirmImport(p);
+    });
     $("mwDone").addEventListener("click", closeSheet);
   }
 
@@ -303,7 +310,7 @@
   // ── what's new (once per bar version) ───────────────────────────
   function mountNews(footer) {
     var v = WHATS_NEW.version;
-    if (!footer || store.seen[v] || ctx.BAR_VERSION !== v) return;
+    if (!footer || store.seen[v]) return;     // shown once, to anyone on 0.4.0 or later
     var season = document.querySelector(".dp-season"), more = document.querySelector(".dp-season-more");
     if (season) season.hidden = true;
     var strip = document.createElement("div");
@@ -328,6 +335,80 @@
     strip.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
   }
 
+  // ── export / import a setup (.maeway = JSON with each tool's script and icon inside) ──
+  var B64 = function (p) { return ctx.fs.readFileSync(p).toString("base64"); };
+  function exportSetup() {
+    if (!store.items.length) { ctx.toast("Add a tool first: there's nothing to export yet."); return; }
+    var out;
+    try {
+      var r = window.cep.fs.showSaveDialogEx("Export your Mae Way setup", "", ["maeway"], "My Mae Way.maeway");
+      out = r && r.data;
+    } catch (e) { out = ""; }
+    if (!out) return;
+    if (!/\.maeway$/i.test(out)) out += ".maeway";
+    var tools = [], skipped = [];
+    store.items.forEach(function (it) {
+      if (!exists(it.file)) { skipped.push(it.name); return; }
+      var t = { name: it.name, kind: it.kind, fileName: ctx.path.basename(it.file), script: B64(it.file), ico: { t: it.ico ? it.ico.t : "none" } };
+      if (it.ico && it.ico.t === "lib") { t.ico.k = it.ico.k; t.ico.c = it.ico.c; }
+      if (it.ico && it.ico.t === "img") { if (exists(it.ico.file)) { t.ico.ext = ctx.path.extname(it.ico.file).toLowerCase(); t.ico.data = B64(it.ico.file); } else t.ico = { t: "none" }; }
+      tools.push(t);
+    });
+    try {
+      ctx.fs.writeFileSync(out, JSON.stringify({ format: "maeway", version: 1, bar: ctx.BAR_VERSION, exported: new Date().toISOString(), tools: tools }, null, 1));
+      ctx.toast("Exported " + tools.length + " tool" + (tools.length === 1 ? "" : "s") + " to " + ctx.path.basename(out) + (skipped.length ? ". Skipped (file missing): " + skipped.join(", ") : "."), 6000);
+    } catch (e) { ctx.toast("Couldn't export: " + e.message, 5000); }
+  }
+  function readSetup(p) {
+    var d = JSON.parse(ctx.fs.readFileSync(p, "utf8"));
+    if (!d || d.format !== "maeway" || !Array.isArray(d.tools)) throw new Error("that isn't a Mae Way setup file");
+    return d;
+  }
+  function confirmImport(p) {
+    var d;
+    try { d = readSetup(p); } catch (e) { ctx.toast("Couldn't import: " + e.message, 5000); return; }
+    var names = d.tools.map(function (t) { return esc(t.name); });
+    sheet("<h2>Import " + d.tools.length + " tool" + (d.tools.length === 1 ? "" : "s") + "?</h2>" +
+      '<p class="hint">From ' + esc(ctx.path.basename(p)) + ": " + names.join(", ") + ".</p>" +
+      '<div class="mw-trust">These scripts will run with full After Effects access when you click them. Only import setups from people you trust.</div>' +
+      '<div class="row-btns"><button class="ghost" id="mwImpNo">Cancel</button><button class="solid" id="mwImpYes">Import</button></div>');
+    $("mwImpNo").addEventListener("click", closeSheet);
+    $("mwImpYes").addEventListener("click", function () {
+      var n = importSetup(d);
+      closeSheet(); ctx.render();
+      ctx.toast(n.added + " tool" + (n.added === 1 ? "" : "s") + " added to your off-menu" + (n.same ? " (" + n.same + " you already had)" : "") + ".", 5000);
+    });
+  }
+  function importSetup(d) {
+    var dir = ctx.path.join(ctx.HOME, "maeway", "scripts"), added = 0, same = 0;
+    ctx.fs.mkdirSync(dir, { recursive: true });
+    d.tools.forEach(function (t) {
+      var safe = String(t.fileName || "script.jsx").replace(/[\\\/:*?"<>|]/g, "_");
+      if (!/\.(jsx|jsxbin|js)$/i.test(safe)) safe += ".jsx";
+      var buf = Buffer.from(t.script || "", "base64");
+      var dup = store.items.some(function (x) {
+        if (x.name !== t.name || !exists(x.file)) return false;
+        try { return ctx.fs.readFileSync(x.file).toString("base64") === buf.toString("base64"); } catch (e) { return false; }
+      });
+      if (dup) { same++; return; }
+      var id = uid(), dest = ctx.path.join(dir, id + "-" + safe);
+      ctx.fs.writeFileSync(dest, buf);
+      var ico = { t: "none" };
+      if (t.ico && t.ico.t === "lib" && A.IC[t.ico.k]) ico = { t: "lib", k: t.ico.k, c: t.ico.c || A.TINTS[0] };
+      if (t.ico && t.ico.t === "img" && t.ico.data) {
+        ctx.fs.mkdirSync(iconDir, { recursive: true });
+        var ext = /^\.(svg|png)$/.test(t.ico.ext) ? t.ico.ext : ".png";
+        var ip = ctx.path.join(iconDir, id + ext);
+        ctx.fs.writeFileSync(ip, Buffer.from(t.ico.data, "base64"));
+        ico = { t: "img", file: ip };
+      }
+      store.items.push({ id: id, name: String(t.name || safe).slice(0, 24), file: dest, kind: t.kind === "panel" ? "panel" : "run", ico: ico });
+      added++;
+    });
+    save();
+    return { added: added, same: same };
+  }
+
   // ── init ────────────────────────────────────────────────────────
   function init(c) {
     ctx = c;
@@ -347,5 +428,5 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeSheet(); hideSplash(); } });
   }
 
-  window.MaeWay = { init: init, decorate: decorate, mountNews: mountNews, play: play, nextLine: nextLine, _state: function () { return store; }, _setOn: setOn };
+  window.MaeWay = { init: init, decorate: decorate, mountNews: mountNews, play: play, nextLine: nextLine, _state: function () { return store; }, _setOn: setOn, _import: function (p) { return importSetup(readSetup(p)); } };
 })();

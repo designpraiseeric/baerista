@@ -26,6 +26,7 @@
     extname: function (p) { var m = /\.[^.\/]*$/.exec(p); return m ? m[0] : ""; }
   };
   var mods = { fs: fs, path: path, os: { homedir: function () { return HOMEDIR; } }, crypto: { createHash: function () { return { update: function () { return { digest: function () { return ""; } }; } }; } } };
+  window.Buffer = { from: function (d, enc) { return B(enc === "base64" ? decodeURIComponent(escape(atob(d))) : String(d)); } };
   window.cep_node = { require: function (n) { return mods[n]; } };
   window.process = { platform: "darwin", env: {} };
   window.__calls = [];
@@ -46,7 +47,7 @@
   };
   window.cep = {
     util: { openURLInDefaultBrowser: function (u) { window.__calls.push("open:" + u); } },
-    fs: { showOpenDialogEx: function () { var p = window.__dialog.shift(); return { err: 0, data: p ? [p] : [] }; } }
+    fs: { showOpenDialogEx: function () { var p = window.__dialog.shift(); return { err: 0, data: p ? [p] : [] }; }, showSaveDialogEx: function () { return { err: 0, data: window.__dialog.shift() || "" }; } }
   };
   window.__FILES = FILES;
 })();
