@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var BAR_VERSION = "0.4.4";
+  var BAR_VERSION = "0.4.5";
   var ICON_BASE = "https://designpraiseeric.pages.dev/img/icons/";
   var REPO_RAW = "https://raw.githubusercontent.com/designpraiseeric/baerista/main/";
   var SITE = "https://designpraiseeric.pages.dev/";
@@ -327,7 +327,12 @@
       MaeWay.mountNews(document.querySelector(".foot"));
     } catch (e) { toast("Mae Way couldn't start: " + e.message, 5000); }
   }
-  evalHost("baerista_panelsFolder").then(function (p) { panelsFolder = p || ""; });
+  // Load this copy's host.jsx again: After Effects keeps the host script from when the panel first
+  // started, so after a self-update the new host functions would otherwise wait for a restart.
+  var hostFile = path.join(SELF_DIR, "host", "host.jsx").replace(/\\/g, "/");
+  new Promise(function (resolve) { cs.evalScript("$.evalFile(" + JSON.stringify(hostFile) + ")", resolve); })
+    .then(function () { return evalHost("baerista_panelsFolder"); })
+    .then(function (p) { panelsFolder = p || ""; });
 
   function refresh() {
     return loadRegistry().then(function (res) {

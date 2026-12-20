@@ -233,7 +233,7 @@
   function saveFile(title, name) {
     return ctx.evalHost("baerista_saveFile", [title, name]).then(function (p) {
       if (p && p !== "undefined" && p.indexOf("EvalScript error") !== 0) return p;
-      try { var r = window.cep.fs.showSaveDialogEx(title, "", ["maeway"], name); return (r && r.data) || ""; }
+      try { var r = window.cep.fs.showSaveDialogEx(title, "", ["maeway"], name + ".maeway"); return (r && r.data) || ""; }
       catch (e) { return ""; }
     });
   }
@@ -354,7 +354,7 @@
   var B64 = function (p) { return ctx.fs.readFileSync(p).toString("base64"); };
   function exportSetup() {
     if (!store.items.length) { ctx.toast("Add a tool first: there's nothing to export yet."); return; }
-    saveFile("Export your Mae Way setup", "My Mae Way.maeway").then(function (out) { writeExport(out); });
+    saveFile("Export your Mae Way setup", "My Mae Way").then(function (out) { writeExport(out); });
   }
   function writeExport(out) {
     if (!out) return;
