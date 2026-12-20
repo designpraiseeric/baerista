@@ -8,10 +8,10 @@
   function persist() { sessionStorage.setItem("mockfs", JSON.stringify(FILES)); }
   function norm(p) { return String(p).replace(/\/+/g, "/"); }
   function err(code, p) { var e = new Error(code + ": " + p); e.code = code; return e; }
-  function B(str) { return { _s: str, toString: function (enc) { return enc === "base64" ? btoa(unescape(encodeURIComponent(str))) : str; } }; }
+  function B(str) { if (str && str.byteLength !== undefined && !(typeof str === "string")) { str = new TextDecoder().decode(str); } return { _s: str, toString: function (enc) { return enc === "base64" ? btoa(unescape(encodeURIComponent(str))) : str; } }; }
   var fs = {
     readFileSync: function (p, enc) { p = norm(p); if (!(p in FILES)) throw err("ENOENT", p); return enc ? FILES[p] : B(FILES[p]); },
-    writeFileSync: function (p, d) { FILES[norm(p)] = typeof d === "string" ? d : (d && d._s) || String(d); persist(); },
+    writeFileSync: function (p, d) { if (window.__readonly && norm(p).indexOf(window.__readonly) === 0) throw err("EACCES", p); FILES[norm(p)] = typeof d === "string" ? d : (d && d._s) || String(d); persist(); },
     mkdirSync: function () {},
     existsSync: function (p) { return norm(p) in FILES; },
     statSync: function (p) { p = norm(p); if (!(p in FILES)) throw err("ENOENT", p); return { isFile: function () { return true; } }; },
@@ -25,8 +25,8 @@
     basename: function (p) { return norm(p).split("/").pop(); },
     extname: function (p) { var m = /\.[^.\/]*$/.exec(p); return m ? m[0] : ""; }
   };
-  var mods = { fs: fs, path: path, os: { homedir: function () { return HOMEDIR; } }, crypto: { createHash: function () { return { update: function () { return { digest: function () { return ""; } }; } }; } } };
-  window.Buffer = { from: function (d, enc) { return B(enc === "base64" ? decodeURIComponent(escape(atob(d))) : String(d)); } };
+  var mods = { fs: fs, path: path, os: { homedir: function () { return HOMEDIR; } }, crypto: { createHash: function () { return { update: function () { return { digest: function () { return window.__shaOK || ""; } }; } }; } } };
+  window.Buffer = { from: function (d, enc) { if (d instanceof ArrayBuffer) return B(new TextDecoder().decode(d)); return B(enc === "base64" ? decodeURIComponent(escape(atob(d))) : String(d)); } };
   window.cep_node = { require: function (n) { return mods[n]; } };
   window.process = { platform: "darwin", env: {} };
   window.__calls = [];

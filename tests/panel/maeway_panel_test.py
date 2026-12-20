@@ -28,9 +28,19 @@ async def main():
         cx = await b.new_context(viewport={"width": 300, "height": 520}, device_scale_factor=2, reduced_motion="no-preference")
         await cx.add_init_script(INIT)
         offline = {"on": False}
+        barbump = {"on": False}
         async def reg(route):
-            if offline["on"]: await route.fulfill(status=404, body="")
-            else: await route.fulfill(status=200, content_type="application/json", body=open(ROOT + "/registry.json").read())
+            url = route.request.url.split("?")[0]
+            rel = url.split("/main/", 1)[-1]
+            if offline["on"]: await route.fulfill(status=404, body=""); return
+            if rel == "registry.json":
+                r = json.load(open(ROOT + "/registry.json"))
+                if barbump["on"]:
+                    r["bar"]["version"] = "9.9.9"
+                    for f in r["bar"]["files"]: f.pop("sha256", None)
+                await route.fulfill(status=200, content_type="application/json", body=json.dumps(r))
+            else:
+                await route.fulfill(status=200, body=open(os.path.join(ROOT, rel), "rb").read())
         await cx.route("https://raw.githubusercontent.com/**", reg)
         await cx.route("https://designpraiseeric.pages.dev/**", lambda r: r.fulfill(status=404, body=""))
         pg = await cx.new_page()
@@ -41,7 +51,8 @@ async def main():
         async def shot(n): await pg.screenshot(path=f"{SHOTS}/{n}.png")
 
         await pg.goto("http://localhost:8766/index.html"); await pg.wait_for_timeout(900)
-        check("loads, 14 tools", await pg.locator(".tile").count() == 14, await pg.locator(".tile").count())
+        ntools = len([t for t in json.load(open(ROOT + "/registry.json"))["tools"] if not t.get("hidden")])
+        check("loads, every listed tool", await pg.locator(".tile").count() == ntools, (await pg.locator(".tile").count(), ntools))
         check("switch starts off", await pg.get_attribute("#mw", "aria-checked") == "false")
         check("no off-menu while off", await pg.locator(".offhead").count() == 0)
         check("what's new strip shows on 0.4.0", await pg.locator(".mw-new").count() == 1)
@@ -222,6 +233,18 @@ async def main():
         await pg.click("#wordmark"); await pg.wait_for_timeout(200)
         calls = await pg.evaluate("window.__calls")
         check("wordmark opens the main site", "open:https://designpraiseeric.pages.dev/" in calls, calls)
+        # self-update when the bar's own folder is read-only (system-wide install): goes to the user's folder
+        barbump["on"] = True
+        await pg.evaluate("window.__readonly='/ext/Baerista'")
+        await pg.reload(); await pg.wait_for_timeout(1200)
+        await pg.evaluate("window.__readonly='/ext/Baerista'")
+        await pg.click("#barver a"); await pg.wait_for_timeout(1500)
+        user = "/Users/test/Library/Application Support/Adobe/CEP/extensions/Baerista"
+        got = await pg.evaluate(f"Object.keys(window.__FILES).filter(k=>k.indexOf({json.dumps(user)})===0).length")
+        check("read-only install: update written to the user's extensions folder", got >= 30, got)
+        check("read-only install: says restart", "Restart After Effects" in await pg.inner_text("#toast"), await pg.inner_text("#toast"))
+        check("read-only install: own folder untouched", "9.9.9" not in await pg.evaluate("window.__FILES['/ext/Baerista/js/bar.js']||''"))
+        barbump["on"] = False
         check("no page errors", not errs, errs)
         await b.close()
     print(f"Mae Way panel tests: {passed} passed, {len(failed)} failed")

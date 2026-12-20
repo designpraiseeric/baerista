@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var BAR_VERSION = "0.4.2";
+  var BAR_VERSION = "0.4.3";
   var ICON_BASE = "https://designpraiseeric.pages.dev/img/icons/";
   var REPO_RAW = "https://raw.githubusercontent.com/designpraiseeric/baerista/main/";
   var SITE = "https://designpraiseeric.pages.dev/";
@@ -25,6 +25,14 @@
     ? path.join(process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"), "Adobe", "CEP", "extensions")
     : path.join(os.homedir(), "Library", "Application Support", "Adobe", "CEP", "extensions");
   var SELF_DIR = cs.getSystemPath(SystemPath.EXTENSION);
+  // A ZXP installer often puts the bar in the system-wide extensions folder, which the bar may not write to.
+  // Then its update goes into the user's own extensions folder instead: CEP loads whichever copy has the
+  // higher version, so the new one takes over at the next restart of After Effects.
+  var USER_COPY = path.join(CEP_EXT, "Baerista");
+  function canWrite(dir) {
+    try { var t = path.join(dir, ".baerista-write-test"); fs.writeFileSync(t, ""); fs.unlinkSync(t); return true; }
+    catch (e) { return false; }
+  }
 
   var $ = function (id) { return document.getElementById(id); };
   var state = readJSON(STATE_FILE, {});      // { id: { version, files: [localPath] } }
@@ -129,6 +137,8 @@
 
   function installTool(tool) {
     var written = [];
+    var selfDest = SELF_DIR, moved = false;
+    if (!tool.id && !canWrite(SELF_DIR)) { selfDest = USER_COPY; moved = true; }
     var docked = false;
     var plat = process.platform === "win32" ? "win" : "mac";
     var files = tool.files.filter(function (f) { return !f.platform || f.platform === plat; });
@@ -150,7 +160,7 @@
             var name = path.basename(as);
             var local;
             if (as.indexOf("CEP/") === 0) local = path.join(CEP_EXT, as.slice(4));          // panel extension
-            else if (as.indexOf("SELF/") === 0) local = path.join(SELF_DIR, as.slice(5));   // the bar itself
+            else if (as.indexOf("SELF/") === 0) local = path.join(selfDest, as.slice(5));   // the bar itself
             else local = path.join(TOOLS_DIR, name);                                       // ScriptUI script
             fs.mkdirSync(path.dirname(local), { recursive: true });
             fs.writeFileSync(local, buf);
@@ -162,7 +172,7 @@
           });
       });
     }, Promise.resolve()).then(function () {
-      if (!tool.id) return { docked: false, wasInstalled: true };      // the bar updating itself
+      if (!tool.id) return { docked: false, wasInstalled: true, moved: moved };      // the bar updating itself
       var wasInstalled = !!state[tool.id];
       state[tool.id] = { version: tool.version, files: written, docked: docked, at: new Date().toISOString() };
       writeJSON(STATE_FILE, state);
@@ -230,7 +240,7 @@
     }
 
     var updates = [];
-    registry.tools.forEach(function (tool, i) {
+    registry.tools.filter(function (t) { return !t.hidden; }).forEach(function (tool, i) {
       var st = statusOf(tool);
       if (st === "update") updates.push(tool);
       var have = state[tool.id];
@@ -294,7 +304,12 @@
         e.preventDefault();
         if (!registry.bar.files || !registry.bar.files.length) { openURL("https://github.com/designpraiseeric/baerista"); return; }
         toast("Updating Baerista…");
-        installTool(registry.bar).then(function () { location.reload(); })
+        installTool(registry.bar).then(function (res) {
+          if (res && res.moved) {
+            bv.textContent = "Baerista " + registry.bar.version + " installed · restart After Effects";
+            toast("Baerista " + registry.bar.version + " is installed. Restart After Effects once to switch to it.", 9000);
+          } else location.reload();
+        })
           .catch(function (err) { toast("Baerista update failed: " + err.message, 5000); });
       };
     }
