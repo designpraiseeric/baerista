@@ -7,9 +7,9 @@ PAGES = {
     "name": "Baerista",
     "tag": "Toolbar",
     "lede": "One panel for all my After Effects tools. Install once, open any tool from it, and get every update with one click.",
-    "what": "Baerista is a dockable panel that lists every DesignPraise tool. It installs the ones you choose, opens them, tells you when a new version is out, and updates them after checking each file. New tools appear in it as soon as they're released.",
+    "what": "Baerista is a dockable panel that lists every DesignPraise tool. It installs the ones you choose, opens them, tells you when a new version is out, and updates them after checking each file. New tools appear in it as soon as they're released. Switch on Mae Way and it serves your own scripts too.",
     "steps": ["Install Baerista and open it from Window › Extensions.", "Hover a tool and click Install. Scripts dock after one restart; panels open straight away.", "When a badge says “update”, click it. Baerista checks the download before replacing anything."],
-    "feats": [["Every tool in one place", "Scripts and panels, free and paid, listed with their versions."], ["One-click updates", "Each file is checked against its fingerprint before it's installed."], ["Day and night", "Follows After Effects' brightness, or pick one."], ["Updates itself", "New versions of the bar install from its own footer."]],
+    "feats": [["Every tool in one place", "Scripts and panels, free and paid, listed with their versions."], ["One-click updates", "Each file is checked against its fingerprint before it's installed."], ["Day and night", "Follows After Effects' brightness, or pick one."], ["Updates itself", "New versions of the bar install from its own footer."], ["Mae Way, your off-menu", "Add your own scripts and panels, with your own icons. They show only while Mae Way is on, and export to one file."]],
     "dur": 7,
   },
   "aline": {
