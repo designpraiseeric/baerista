@@ -15,7 +15,7 @@
       {
         "path": "cep/Baerista/CSXS/manifest.xml",
         "installAs": "SELF/CSXS/manifest.xml",
-        "sha256": "709f167d0fda2d106d035a07351ef7e9b43f6556e38d427863ad3089d654f4ec"
+        "sha256": "b17b2edee616977663c539f46f32d4f44083010fd79be269a1014d078b88a012"
       },
       {
         "path": "cep/Baerista/css/bar.css",
@@ -35,7 +35,7 @@
       {
         "path": "cep/Baerista/dp/dp-brand.js",
         "installAs": "SELF/dp/dp-brand.js",
-        "sha256": "dadddbcb3c7e3d63c6f7db029809b550c455eaa1eabe297af8fa1f85264a88b3"
+        "sha256": "30626138a3dcdef6474c099b721e061607a299efcff39f8327ebca9a9b24ed83"
       },
       {
         "path": "cep/Baerista/dp/dp-season.js",
@@ -150,7 +150,7 @@
       {
         "path": "cep/Baerista/js/bar.js",
         "installAs": "SELF/js/bar.js",
-        "sha256": "7ca247959da3a48f2815cc62f9104faaa3736fed8801392f908012929e82ad0a"
+        "sha256": "bc576fcffce7458f1a9a4393340fea7f9ab471a992174aa6bb91b7d51485743e"
       },
       {
         "path": "cep/Baerista/js/maeway-art.js",
@@ -166,13 +166,13 @@
         "path": "cep/_signed/Baerista/mac/signatures.xml",
         "installAs": "SELF/META-INF/signatures.xml",
         "platform": "mac",
-        "sha256": "b9f4d8e78b9bc46e1d4e82f356f2224de4cf14d8d6e6d9931893da1a30b89196"
+        "sha256": "fc0ea34f6acd02814b25dff13fbb8535d587e370a9dac258a2705d3fcb7d3e1f"
       },
       {
         "path": "cep/_signed/Baerista/win/signatures.xml",
         "installAs": "SELF/META-INF/signatures.xml",
         "platform": "win",
-        "sha256": "693768c79a7d6b15a1d36560ffe678c9bb92d7bc89a948aff89f28a09eeb3a23"
+        "sha256": "7ec5c6d05cc815f1fc926880f9f49f2dfb6fe7d537aa9e5f4caeb1264fc1e70a"
       }
     ],
     "changelog": "New: Mae Way, your off-menu. Add your own scripts and ScriptUI panels with your own icons; they show only while Mae Way is on, and bar updates never touch them. Each switch-on greets you with one of 18 animated splash lines. Export your setup to one file and import it on another computer.",
@@ -398,7 +398,7 @@
         {
           "path": "cep/DockView/CSXS/manifest.xml",
           "installAs": "CEP/DockView/CSXS/manifest.xml",
-          "sha256": "ce1e66035fddee0cf87d56c5e1bb9e761f5341e564017e44aaecfe77bbe36f0e"
+          "sha256": "87989ddcc66d94d677fc60da9a1f2f548f6c3bf3279a5bbfe9b2f632cb8ae40e"
         },
         {
           "path": "cep/DockView/client/index.html",
@@ -438,7 +438,7 @@
         {
           "path": "cep/DockView/dp/dp-brand.js",
           "installAs": "CEP/DockView/dp/dp-brand.js",
-          "sha256": "dadddbcb3c7e3d63c6f7db029809b550c455eaa1eabe297af8fa1f85264a88b3"
+          "sha256": "30626138a3dcdef6474c099b721e061607a299efcff39f8327ebca9a9b24ed83"
         },
         {
           "path": "cep/DockView/dp/dp-season.js",
@@ -464,13 +464,13 @@
           "path": "cep/_signed/DockView/mac/signatures.xml",
           "installAs": "CEP/DockView/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "1ee89d97bf0289d160a73b59d5c1a968656ae2ee4be907e5fcd73096237d184f"
+          "sha256": "7044f14e3f61445f8e5f751caf7deb8fcaa2bc0fa039eef99d5a759011af3c74"
         },
         {
           "path": "cep/_signed/DockView/win/signatures.xml",
           "installAs": "CEP/DockView/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "ff58e1ca1f3dba883ba2ff90547f7640c1d4a7f4a103c002a81db31b8bf56265"
+          "sha256": "ea398c5501146852c50717da2ca909443c1ae0ab98c689568d04cc5cc2849182"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockview",
@@ -493,7 +493,7 @@
         {
           "path": "cep/DockDocs/CSXS/manifest.xml",
           "installAs": "CEP/DockDocs/CSXS/manifest.xml",
-          "sha256": "b96bf06dcb0335ee4f2305ee4e81b550cf371708c2ff00b54d4e29ab089ec826"
+          "sha256": "413e4359381e99928af4f110bab4e374fd63463dfbb9ed37e3612c8196b303b2"
         },
         {
           "path": "cep/DockDocs/css/style.css",
@@ -508,7 +508,7 @@
         {
           "path": "cep/DockDocs/dp/dp-brand.js",
           "installAs": "CEP/DockDocs/dp/dp-brand.js",
-          "sha256": "dadddbcb3c7e3d63c6f7db029809b550c455eaa1eabe297af8fa1f85264a88b3"
+          "sha256": "30626138a3dcdef6474c099b721e061607a299efcff39f8327ebca9a9b24ed83"
         },
         {
           "path": "cep/DockDocs/dp/dp-season.js",
@@ -569,13 +569,13 @@
           "path": "cep/_signed/DockDocs/mac/signatures.xml",
           "installAs": "CEP/DockDocs/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "95c466d5ebbbbadee9e5c498a78ac7d3ff62345398f9288081c828b192714d56"
+          "sha256": "4784ffa395b0792ec06807251901bd7d23b4ecf7610f31dc47999628fa6e3616"
         },
         {
           "path": "cep/_signed/DockDocs/win/signatures.xml",
           "installAs": "CEP/DockDocs/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "2faafa1fcca33aafa75c2b0efcc96ecaa711d7d489955ecfd803e628b69fef8f"
+          "sha256": "3d1bb4104b125d1cab42ccd53eb4172fc458c129db0d05684cd704a19da1d9d5"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockdocs",
