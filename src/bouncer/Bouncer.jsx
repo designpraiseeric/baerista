@@ -16,7 +16,7 @@
 
 (function (thisObj) {
     var TOOL = "Bouncer";
-    var VERSION = "2.0.0";
+    var VERSION = "2.0.1";
     var SETTINGS = "DesignPraise_Bouncer";
     var TAG = "// Baerista · Bouncer";
 

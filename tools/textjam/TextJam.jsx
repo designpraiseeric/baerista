@@ -22,7 +22,7 @@
  */
 
 (function (thisObj) {
-var TOOL = "TextJam", VERSION = "4.1.0";
+var TOOL = "TextJam", VERSION = "4.1.1";
 var SETTINGS = "DesignPraise_TextJam";
 var ANIM_PREFIX = "TextJam ";
 
@@ -30,7 +30,7 @@ var ANIM_PREFIX = "TextJam ";
     var DP = (function () {
         var REGISTRY = "https://raw.githubusercontent.com/designpraiseeric/baerista/main/registry.json";
         var RAW_BASE = "https://raw.githubusercontent.com/designpraiseeric/baerista/main/";
-        var SITE = "https://designpraiseeric.pages.dev/soon";
+        var SITE = "https://designpraiseeric.pages.dev/";
         var ART_BASE = "https://designpraiseeric.pages.dev/img/seasons/icon/";
         var SECTION = "DesignPraise_Updates";
         var CHECK_EVERY_HOURS = 12;

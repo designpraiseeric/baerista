@@ -5,7 +5,7 @@
     "version": "0.4.1",
     "dir": "cep/Baerista",
     "extensionId": "com.designpraise.baerista.panel",
-    "site": "https://designpraiseeric.pages.dev/soon",
+    "site": "https://designpraiseeric.pages.dev/",
     "files": [
       {
         "path": "cep/Baerista/index.html",
@@ -182,194 +182,194 @@
     {
       "id": "aline",
       "name": "Aline",
-      "version": "2.1.3",
+      "version": "2.1.4",
       "tier": "free",
       "kind": "scriptui-panel",
       "files": [
         {
           "path": "tools/aline/Aline.jsx",
           "installAs": "ScriptUI Panels/Aline.jsx",
-          "sha256": "eb421cda55fb4a9d48388caefcecc37a195c43e57009e7347a9b31a14d3a7d33"
+          "sha256": "2289975c66e156895f37552bc94717f85bdd1cebf0e6f87054cb673ffb153945"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/wlaaw",
-      "changelog": "Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day."
+      "changelog": "The DesignPraise logo now opens the main site instead of the old coming-soon page."
     },
     {
       "id": "compensate",
       "name": "Compensate",
-      "version": "3.0.2",
+      "version": "3.0.3",
       "tier": "free",
       "kind": "scriptui-panel",
       "files": [
         {
           "path": "tools/compensate/Compensate.jsx",
           "installAs": "ScriptUI Panels/Compensate.jsx",
-          "sha256": "be72779d2a4984fefbc877c7ea82444848c274ec3e3416df1a59b279691ae251"
+          "sha256": "85198b49d5b91db5d1c0caafd391b48d57f0cb13bb8a6d266df25d4a00e60fc2"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/compensate",
-      "changelog": "Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day."
+      "changelog": "The DesignPraise logo now opens the main site instead of the old coming-soon page."
     },
     {
       "id": "notable",
       "name": "Notable",
-      "version": "2.0.2",
+      "version": "2.0.3",
       "tier": "free",
       "kind": "scriptui-panel",
       "files": [
         {
           "path": "tools/notable/Notable.jsx",
           "installAs": "ScriptUI Panels/Notable.jsx",
-          "sha256": "a57995f6dce8aeef175463475159bb3140116084f9421ea5f0a76237e9df004a"
+          "sha256": "980a71c050bd782ff37d02c6b979f1adcc3f474258d635a2d95326186fcedebb"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/notable",
-      "changelog": "Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day."
+      "changelog": "The DesignPraise logo now opens the main site instead of the old coming-soon page."
     },
     {
       "id": "bouncer",
       "name": "Bouncer",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "tier": "free",
       "kind": "scriptui-panel",
       "files": [
         {
           "path": "tools/bouncer/Bouncer.jsx",
           "installAs": "ScriptUI Panels/Bouncer.jsx",
-          "sha256": "de716f233461942cdc24a77374d73a890dd71eff670c9203c835a96906b3edca"
+          "sha256": "961bf1da1a1bb315897e08e50a5efb7397b27dbafcc2931bcb911236dc7b6143"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/bouncer",
-      "changelog": "Rebuilt. One curve for Live and Bake: starts at rest, overshoots by exactly the Overshoot you set, makes the Bounces you set and lands on your keyframe with no jumps. Live now works with Easy Ease keys. Curve preview, per-axis stagger, Rebound style."
+      "changelog": "The DesignPraise logo now opens the main site instead of the old coming-soon page."
     },
     {
       "id": "precompkit",
       "name": "Precomp Kit",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "tier": "free",
       "kind": "scriptui-panel",
       "files": [
         {
           "path": "tools/precompkit/PrecompKit.jsx",
           "installAs": "ScriptUI Panels/PrecompKit.jsx",
-          "sha256": "b995c1871b680cb39516d377651e2b4578b6a098ec1a6788c1ee5559facfdc74"
+          "sha256": "2862d99a7303ffc91372b70741e9c13157e2b14dc300144fd7579cf82fbc2940"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/precompkit",
-      "changelog": "Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day."
+      "changelog": "The DesignPraise logo now opens the main site instead of the old coming-soon page."
     },
     {
       "id": "auff",
       "name": "Auff",
-      "version": "2.0.2",
+      "version": "2.0.3",
       "tier": "free",
       "kind": "scriptui-panel",
       "files": [
         {
           "path": "tools/auff/Auff.jsx",
           "installAs": "ScriptUI Panels/Auff.jsx",
-          "sha256": "3502841e1e4ebd9efa96a5baf35c2a1f1bb8ae05efe18e07196a0fbb65b28759"
+          "sha256": "528c759d688342fdd0d9e8b36d23c28b66c13408e0bb9f42c4b6849fd35aa3bc"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/auff",
-      "changelog": "Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day."
+      "changelog": "The DesignPraise logo now opens the main site instead of the old coming-soon page."
     },
     {
       "id": "compyle",
       "name": "Compyle",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "tier": "free",
       "kind": "scriptui-panel",
       "files": [
         {
           "path": "tools/compyle/Compyle.jsx",
           "installAs": "ScriptUI Panels/Compyle.jsx",
-          "sha256": "060fabb5da336108c656d6047d3d8c6142d5a8ea350540b5109be5c48ff86b7e"
+          "sha256": "58f8138778aceddf1ed25df894a75651cea6d9bf7b7c861d4b508fa74646d622"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/compyle",
-      "changelog": "Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day."
+      "changelog": "The DesignPraise logo now opens the main site instead of the old coming-soon page."
     },
     {
       "id": "guided",
       "name": "Let's Be Guided",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "tier": "free",
       "kind": "scriptui-panel",
       "files": [
         {
           "path": "tools/guided/LetsBeGuided.jsx",
           "installAs": "ScriptUI Panels/LetsBeGuided.jsx",
-          "sha256": "3dcf6ba03f7cbcc06859c30eff91705d3e19406af8ed3512ad40fa23ba22a40f"
+          "sha256": "ea38cab74b386f9ab33e92c999ed312549241881d5639e12460b074792d585b8"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/letsbeguided",
-      "changelog": "Fixed guides importing the wrong way round on After Effects 26.5 and newer, plus percentage and pinned guides. New: Match through nesting (guide points land on the same spot in precomps and parents, any depth, at the playhead) with Re-sync, guide generators (grids, thirds, golden ratio, safe zones, crop frames), guides from selected layers, import to many comps at once, tidy tools and bake to guide layer."
+      "changelog": "The DesignPraise logo now opens the main site instead of the old coming-soon page."
     },
     {
       "id": "footlogwork",
       "name": "FootLogWork",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "tier": "free",
       "kind": "scriptui-panel",
       "files": [
         {
           "path": "tools/footlogwork/FootLogWork.jsx",
           "installAs": "ScriptUI Panels/FootLogWork.jsx",
-          "sha256": "7e7b8596f1760fc14c557fe810eb48417b5dbb15b372644ef505871bfcca2984"
+          "sha256": "7a75a9326ad9d1ca9c34368c068db7b56ec8983eea70f3884e05712b0053f4b0"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/footlogwork",
-      "changelog": "Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day."
+      "changelog": "The DesignPraise logo now opens the main site instead of the old coming-soon page."
     },
     {
       "id": "propup",
       "name": "Prop Up",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "tier": "free",
       "kind": "scriptui-panel",
       "files": [
         {
           "path": "tools/propup/PropUp.jsx",
           "installAs": "ScriptUI Panels/PropUp.jsx",
-          "sha256": "02aca26d3cb5f93401252a1cf8083fb49f0710da2259ca0aa27f9524eb4531b1"
+          "sha256": "0f0b3f9df21c9c204575526a967b6afd55d0c1e536ea5aac94a5dc952e91e61f"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/propup",
-      "changelog": "Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day."
+      "changelog": "The DesignPraise logo now opens the main site instead of the old coming-soon page."
     },
     {
       "id": "textjam",
       "name": "TextJam",
-      "version": "4.1.0",
+      "version": "4.1.1",
       "tier": "free",
       "kind": "scriptui-panel",
       "files": [
         {
           "path": "tools/textjam/TextJam.jsx",
           "installAs": "ScriptUI Panels/TextJam.jsx",
-          "sha256": "7879cddd3321c380ee7296af373e3c43c45034128149fdd246ccb7b62bbf90ef"
+          "sha256": "4dd5b924f361b7721146d894bb677aa36b740486861b6c59400b4cfe06a53b06"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/textjam",
-      "changelog": "Colliders: any layers' outlines (bounds, masks, shape paths or a track matte) become obstacles or containers the pieces hit, and they can move and push. Shape layers and any other layers jam too: pieces can be shape groups, the groups inside them, or whole layers, across several selected layers at once. New Launch from the layout (pieces start where they are) and Ending: Stay where they fall (pure physics, they come to rest on floors, shelves and each other). Parented, rotated and scaled layers now work, Keep in frame included; 3D text is jammed as if flat. Text pieces now collide at the height of their glyphs, so stacked words rest on each other instead of overlapping."
+      "changelog": "The DesignPraise logo now opens the main site instead of the old coming-soon page."
     },
     {
       "id": "slicer",
       "name": "Slicer",
-      "version": "2.0.2",
+      "version": "2.0.3",
       "tier": "free",
       "kind": "scriptui-panel",
       "files": [
         {
           "path": "tools/slicer/Slicer.jsx",
           "installAs": "ScriptUI Panels/Slicer.jsx",
-          "sha256": "9e848155e846c011bc5e223a7e32a63489b5e0f180ecc4794466afa5634c79d7"
+          "sha256": "88b64f5e119b219ed8f9b1260e4857562dc15782c0a585faeb0e0aa9308d649d"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/slicer",
-      "changelog": "Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day."
+      "changelog": "The DesignPraise logo now opens the main site instead of the old coming-soon page."
     },
     {
       "id": "sinew",

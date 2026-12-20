@@ -22,7 +22,7 @@
  */
 
 (function (thisObj) {
-var TOOL = "TextJam", VERSION = "4.1.0";
+var TOOL = "TextJam", VERSION = "4.1.1";
 var SETTINGS = "DesignPraise_TextJam";
 var ANIM_PREFIX = "TextJam ";
 

@@ -16,7 +16,7 @@
 
 (function(thisObj) {
     var scriptName = "Let's Be Guided";
-    var VERSION = "2.0.0";
+    var VERSION = "2.0.1";
 
 //@@DP_CORE@@
 

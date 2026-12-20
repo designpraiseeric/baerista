@@ -1,5 +1,5 @@
 (function(panel) {
-    var TOOL = "Compyle", VERSION = "1.1.2";
+    var TOOL = "Compyle", VERSION = "1.1.3";
 
 //@@DP_CORE@@
     // ========== ES3 Polyfill for Array.indexOf ==========

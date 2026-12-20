@@ -3,7 +3,7 @@
  *        then load CSInterface.js and dp/dp-brand.js. Sets data-theme on <html> from AE's panel colour. */
 (function () {
   "use strict";
-  var SITE = "https://designpraiseeric.pages.dev/soon";
+  var SITE = "https://designpraiseeric.pages.dev/";
   var REGISTRY = "https://raw.githubusercontent.com/designpraiseeric/baerista/main/registry.json";
   var BAR_ID = "com.designpraise.baerista.panel";
   var WORDMARK = "@@WORDMARK@@";

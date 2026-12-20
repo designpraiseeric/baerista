@@ -8,7 +8,7 @@
     var DP = (function () {
         var REGISTRY = "https://raw.githubusercontent.com/designpraiseeric/baerista/main/registry.json";
         var RAW_BASE = "https://raw.githubusercontent.com/designpraiseeric/baerista/main/";
-        var SITE = "https://designpraiseeric.pages.dev/soon";
+        var SITE = "https://designpraiseeric.pages.dev/";
         var ART_BASE = "https://designpraiseeric.pages.dev/img/seasons/icon/";
         var SECTION = "DesignPraise_Updates";
         var CHECK_EVERY_HOURS = 12;
@@ -1507,7 +1507,7 @@
         } return str;
     }
 
-    DP.footer(win, { id: "aline", name: "Aline", version: "2.1.3" });
+    DP.footer(win, { id: "aline", name: "Aline", version: "2.1.4" });
 
     if (win instanceof Window) { win.center(); win.show(); } else { win.layout.layout(true); }
 
