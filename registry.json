@@ -2,7 +2,7 @@
   "schema": 1,
   "bar": {
     "name": "Baerista",
-    "version": "0.3.3",
+    "version": "0.4.0",
     "dir": "cep/Baerista",
     "extensionId": "com.designpraise.baerista.panel",
     "site": "https://designpraiseeric.pages.dev/soon",
@@ -175,7 +175,7 @@
         "sha256": "9eff7d72a64eb06dbeba4cdca3e99ed6311af1718e88c4f3ff9a8c544cdd72fa"
       }
     ],
-    "changelog": "Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day.",
+    "changelog": "New: Mae Way, your off-menu. Add your own scripts and ScriptUI panels with your own icons; they show only while Mae Way is on, and bar updates never touch them. Each switch-on greets you with one of 18 animated splash lines.",
     "gumroad": "https://designpraiseeric.gumroad.com/l/baerista"
   },
   "tools": [
