@@ -93,6 +93,7 @@ async def main():
         check("add sheet opens", await pg.locator("#mwModal").count() == 1)
         check("add disabled before a file", await pg.is_disabled("#mwSave"))
         await pg.click("#mwFile"); await pg.wait_for_timeout(200)
+        check("file picker uses After Effects' own dialog", any(c.startswith("baerista_pickFile(") for c in await pg.evaluate("window.__calls")))
         check("name filled from file", await pg.input_value("#mwName") == "Layer renamer", await pg.input_value("#mwName"))
         await pg.fill("#mwQ", "rend"); await pg.wait_for_timeout(100)
         check("icon search filters", await pg.locator("#mwIcons .mw-ib[data-k]").count() == 2, await pg.locator("#mwIcons .mw-ib[data-k]").count())

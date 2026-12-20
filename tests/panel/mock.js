@@ -39,6 +39,7 @@
       var r = "";
       var m = /^baerista_runUser\((".*?"),/.exec(s);
       if (m) r = (JSON.parse(m[1]) in FILES) ? "ran" : "missing";
+      if (/^baerista_(pickFile|saveFile)\(/.test(s)) { r = window.__dialog.shift() || ""; window.__hostDialogs = (window.__hostDialogs || 0) + 1; }
       if (cb) setTimeout(function () { cb(r); }, 0);
     },
     addEventListener: function () {}, removeEventListener: function () {}, dispatchEvent: function () {},

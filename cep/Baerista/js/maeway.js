@@ -215,17 +215,27 @@
     $("mwPreview").addEventListener("click", function () { closeSheet(); play(nextLine()); save(); });
     $("mwExport").addEventListener("click", exportSetup);
     $("mwImportSet").addEventListener("click", function () {
-      var p = pickFile("Import a Mae Way setup", ["maeway", "json"]);
-      if (p) confirmImport(p);
+      pickFile("Import a Mae Way setup", ["maeway", "json"]).then(function (p) { if (p) confirmImport(p); });
     });
     $("mwDone").addEventListener("click", closeSheet);
   }
 
+  // After Effects' own Open dialog (through host.jsx); the panel's dialog is the fallback.
   function pickFile(title, types) {
-    try {
-      var r = window.cep.fs.showOpenDialogEx(false, false, title, "", types);
-      return r && r.data && r.data[0] ? r.data[0] : "";
-    } catch (e) { return ""; }
+    return ctx.evalHost("baerista_pickFile", [title, types.join(",")]).then(function (p) {
+      if (p && p !== "undefined" && p.indexOf("EvalScript error") !== 0) return p;
+      try {
+        var r = window.cep.fs.showOpenDialogEx(false, false, title, "", types);
+        return r && r.data && r.data[0] ? r.data[0] : "";
+      } catch (e) { return ""; }
+    });
+  }
+  function saveFile(title, name) {
+    return ctx.evalHost("baerista_saveFile", [title, name]).then(function (p) {
+      if (p && p !== "undefined" && p.indexOf("EvalScript error") !== 0) return p;
+      try { var r = window.cep.fs.showSaveDialogEx(title, "", ["maeway"], name); return (r && r.data) || ""; }
+      catch (e) { return ""; }
+    });
   }
   function niceName(p) {
     return ctx.path.basename(p).replace(/\.(jsxbin|jsx|js)$/i, "").replace(/[_-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, function (c) { return c.toUpperCase(); }).slice(0, 24);
@@ -266,27 +276,32 @@
     }
     fileLabel(); valid(); drawIcons();
     $("mwFile").addEventListener("click", function () {
-      var p = pickFile("Choose a script or ScriptUI panel", ["jsx", "jsxbin", "js"]);
+      pickFile("Choose a script or ScriptUI panel", ["jsx", "jsxbin", "js"]).then(function (p) {
       if (!p) return;
       d.file = p;
       if (!$("mwName").value.trim()) $("mwName").value = niceName(p);
       if (/ScriptUI Panels/i.test(p)) $("mwKind").value = "panel";
       fileLabel(); valid(); if (d.ico.t === "none") drawIcons();
+      });
     });
     $("mwName").addEventListener("input", function () { valid(); if (d.ico.t === "none") drawIcons(); });
     $("mwQ").addEventListener("input", drawIcons);
     $("mwIcons").addEventListener("click", function (e) {
       var b = e.target.closest(".mw-ib"); if (!b) return;
       if (b.id === "mwImport") {
-        var p = pickFile("Choose an icon (SVG or PNG)", ["svg", "png"]);
-        if (!p) return;
-        try {
-          ctx.fs.mkdirSync(iconDir, { recursive: true });
-          var dest = ctx.path.join(iconDir, d.id + ctx.path.extname(p).toLowerCase());
-          ctx.fs.copyFileSync(p, dest);
-          d.ico = { t: "img", file: dest };
-        } catch (err) { ctx.toast("Couldn't use that icon: " + err.message); return; }
-      } else d.ico = b.dataset.k ? { t: "lib", k: b.dataset.k, c: tint } : { t: "none" };
+        pickFile("Choose an icon (SVG or PNG)", ["svg", "png"]).then(function (p) {
+          if (!p) return;
+          try {
+            ctx.fs.mkdirSync(iconDir, { recursive: true });
+            var dest = ctx.path.join(iconDir, d.id + ctx.path.extname(p).toLowerCase());
+            ctx.fs.copyFileSync(p, dest);
+            d.ico = { t: "img", file: dest };
+          } catch (err) { ctx.toast("Couldn't use that icon: " + err.message); return; }
+          drawIcons();
+        });
+        return;
+      }
+      d.ico = b.dataset.k ? { t: "lib", k: b.dataset.k, c: tint } : { t: "none" };
       drawIcons();
     });
     $("mwTints").addEventListener("click", function (e) { var b = e.target.closest(".mw-tint"); if (!b) return; tint = b.dataset.c; if (d.ico.t === "lib") d.ico.c = tint; drawIcons(); });
@@ -339,11 +354,9 @@
   var B64 = function (p) { return ctx.fs.readFileSync(p).toString("base64"); };
   function exportSetup() {
     if (!store.items.length) { ctx.toast("Add a tool first: there's nothing to export yet."); return; }
-    var out;
-    try {
-      var r = window.cep.fs.showSaveDialogEx("Export your Mae Way setup", "", ["maeway"], "My Mae Way.maeway");
-      out = r && r.data;
-    } catch (e) { out = ""; }
+    saveFile("Export your Mae Way setup", "My Mae Way.maeway").then(function (out) { writeExport(out); });
+  }
+  function writeExport(out) {
     if (!out) return;
     if (!/\.maeway$/i.test(out)) out += ".maeway";
     var tools = [], skipped = [];

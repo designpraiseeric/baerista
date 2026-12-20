@@ -43,3 +43,24 @@ function baerista_runUser(path, menuName) {
     try { $.evalFile(f); return "ran"; }
     catch (e2) { return "error:" + e2.toString() + (e2.line ? " (line " + e2.line + ")" : ""); }
 }
+
+// Mae Way file dialogs. After Effects' own dialogs, since the panel's dialog does not show in every AE version.
+function baerista_pickFile(prompt, exts) {
+    var list = String(exts || "").split(",");
+    var filter = function (f) {
+        if (f instanceof Folder) return true;
+        if (!list.length || !list[0]) return true;
+        var n = String(f.name).toLowerCase();
+        for (var i = 0; i < list.length; i++) {
+            var e = "." + list[i].toLowerCase();
+            if (n.length >= e.length && n.substring(n.length - e.length) === e) return true;
+        }
+        return false;
+    };
+    var f = File.openDialog(prompt, $.os.indexOf("Windows") >= 0 ? null : filter, false);
+    return f ? f.fsName : "";
+}
+function baerista_saveFile(prompt, defaultName) {
+    var f = new File(Folder.desktop.fsName + "/" + defaultName).saveDlg(prompt);
+    return f ? f.fsName : "";
+}
