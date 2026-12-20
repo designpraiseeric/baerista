@@ -338,7 +338,7 @@
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/textjam",
-      "changelog": "Rebuilt. A real burst that fans out, spins and collides, then glides home with its momentum and lands exactly. Keys start at the layer's in-point (or the playhead), one animator per piece, far fewer keyframes. Settings saved on the layer."
+      "changelog": "Rebuilt. A real burst that fans out, spins and collides, then glides home with its momentum and lands exactly. Keys start at the layer's in-point (or the playhead), one animator per piece, far fewer keyframes. Keep in frame bounces pieces off the comp edges so nothing flies out of shot. Settings saved on the layer."
     },
     {
       "id": "slicer",
