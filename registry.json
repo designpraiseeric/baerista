@@ -15,7 +15,7 @@
       {
         "path": "cep/Baerista/CSXS/manifest.xml",
         "installAs": "SELF/CSXS/manifest.xml",
-        "sha256": "b17b2edee616977663c539f46f32d4f44083010fd79be269a1014d078b88a012"
+        "sha256": "18f900e0965731cf96e761ef860e719df9359dc58daf829e46748732f05198f6"
       },
       {
         "path": "cep/Baerista/css/bar.css",
@@ -150,7 +150,7 @@
       {
         "path": "cep/Baerista/js/bar.js",
         "installAs": "SELF/js/bar.js",
-        "sha256": "bc576fcffce7458f1a9a4393340fea7f9ab471a992174aa6bb91b7d51485743e"
+        "sha256": "67a95db6e4071989ad7974f36a77f33d6d11ba3cd41a7899d6f1e5497e13d94c"
       },
       {
         "path": "cep/Baerista/js/maeway-art.js",
@@ -166,13 +166,13 @@
         "path": "cep/_signed/Baerista/mac/signatures.xml",
         "installAs": "SELF/META-INF/signatures.xml",
         "platform": "mac",
-        "sha256": "fc0ea34f6acd02814b25dff13fbb8535d587e370a9dac258a2705d3fcb7d3e1f"
+        "sha256": "1dab0e0ab6f9a410cd42f38a2f48b3ea4aac2daf07949cb569dcba34de68f66e"
       },
       {
         "path": "cep/_signed/Baerista/win/signatures.xml",
         "installAs": "SELF/META-INF/signatures.xml",
         "platform": "win",
-        "sha256": "7ec5c6d05cc815f1fc926880f9f49f2dfb6fe7d537aa9e5f4caeb1264fc1e70a"
+        "sha256": "b93407436779f88b2cc59a918a485b009ea00625df6815dad31873c8b9305918"
       }
     ],
     "changelog": "The DesignPraise logo now opens the main site. Also in 0.4: Mae Way, your off-menu \u2014 add your own scripts and ScriptUI panels with your own icons, shown only while Mae Way is on; export your setup to one file.",
@@ -465,13 +465,13 @@
           "path": "cep/_signed/DockView/mac/signatures.xml",
           "installAs": "CEP/DockView/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "7044f14e3f61445f8e5f751caf7deb8fcaa2bc0fa039eef99d5a759011af3c74"
+          "sha256": "34c38ff1749a0f5800c294b38aef4e052995603275c05c5be54d1a7c5092019f"
         },
         {
           "path": "cep/_signed/DockView/win/signatures.xml",
           "installAs": "CEP/DockView/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "ea398c5501146852c50717da2ca909443c1ae0ab98c689568d04cc5cc2849182"
+          "sha256": "0e69aa42a305f3a4369e450e2f125f046c45505611875f95a52d0206ece5fcd5"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockview",
@@ -570,13 +570,13 @@
           "path": "cep/_signed/DockDocs/mac/signatures.xml",
           "installAs": "CEP/DockDocs/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "4784ffa395b0792ec06807251901bd7d23b4ecf7610f31dc47999628fa6e3616"
+          "sha256": "6d6f33bd7e195f3385dbb8c37ec04a14889e39ef54203e0611d6287fcdfae695"
         },
         {
           "path": "cep/_signed/DockDocs/win/signatures.xml",
           "installAs": "CEP/DockDocs/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "3d1bb4104b125d1cab42ccd53eb4172fc458c129db0d05684cd704a19da1d9d5"
+          "sha256": "584cb332921e370a6800583cf00d64249860a451f962d5c2edf767c8ceb5921a"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockdocs",
