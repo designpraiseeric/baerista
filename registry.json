@@ -15,7 +15,7 @@
       {
         "path": "cep/Baerista/CSXS/manifest.xml",
         "installAs": "SELF/CSXS/manifest.xml",
-        "sha256": "116c4f788b98036be33b3000334c706b319321f2a47754473a9b1e4feaaf1e91"
+        "sha256": "709f167d0fda2d106d035a07351ef7e9b43f6556e38d427863ad3089d654f4ec"
       },
       {
         "path": "cep/Baerista/css/bar.css",
@@ -25,7 +25,7 @@
       {
         "path": "cep/Baerista/css/maeway.css",
         "installAs": "SELF/css/maeway.css",
-        "sha256": "e4ca64d2b9237787e2bc9f650399da65aa459d6577398c05cb269ced35fd600c"
+        "sha256": "7076da8bfc2c99dbf7fef8f3346abc45a40385dfdecda686f70ce31c9212a3dd"
       },
       {
         "path": "cep/Baerista/dp/dp-brand.css",
@@ -150,7 +150,7 @@
       {
         "path": "cep/Baerista/js/bar.js",
         "installAs": "SELF/js/bar.js",
-        "sha256": "18b3a53f0cd8220bf53b02f2357adaa8d6943dc8af7b9ec9200ce02fa46638a1"
+        "sha256": "7ca247959da3a48f2815cc62f9104faaa3736fed8801392f908012929e82ad0a"
       },
       {
         "path": "cep/Baerista/js/maeway-art.js",
@@ -160,19 +160,19 @@
       {
         "path": "cep/Baerista/js/maeway.js",
         "installAs": "SELF/js/maeway.js",
-        "sha256": "6472543c63b0e36b1b717fcdc362063a2d39b62f1ee4d88c7970a7bcbfb4cdd0"
+        "sha256": "1b1ee4d53a310a604b78d99ad592330f64a47f31eef8525123ff3feb752989df"
       },
       {
         "path": "cep/_signed/Baerista/mac/signatures.xml",
         "installAs": "SELF/META-INF/signatures.xml",
         "platform": "mac",
-        "sha256": "6ab8ac7d8f5e2e8586bf9df1ad83d659e406344c35cc8eed9aa7fedc39761644"
+        "sha256": "b9f4d8e78b9bc46e1d4e82f356f2224de4cf14d8d6e6d9931893da1a30b89196"
       },
       {
         "path": "cep/_signed/Baerista/win/signatures.xml",
         "installAs": "SELF/META-INF/signatures.xml",
         "platform": "win",
-        "sha256": "9eff7d72a64eb06dbeba4cdca3e99ed6311af1718e88c4f3ff9a8c544cdd72fa"
+        "sha256": "693768c79a7d6b15a1d36560ffe678c9bb92d7bc89a948aff89f28a09eeb3a23"
       }
     ],
     "changelog": "New: Mae Way, your off-menu. Add your own scripts and ScriptUI panels with your own icons; they show only while Mae Way is on, and bar updates never touch them. Each switch-on greets you with one of 18 animated splash lines.",
@@ -449,13 +449,13 @@
           "path": "cep/_signed/DockView/mac/signatures.xml",
           "installAs": "CEP/DockView/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "95ec4212165879c03c3b32b95dcda194d69ded546613cf3b822b19d5ed7f8e4a"
+          "sha256": "1ee89d97bf0289d160a73b59d5c1a968656ae2ee4be907e5fcd73096237d184f"
         },
         {
           "path": "cep/_signed/DockView/win/signatures.xml",
           "installAs": "CEP/DockView/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "b88f9a071c166d782c840bc83c43567d12f11583d21008237f765e18d67faba4"
+          "sha256": "ff58e1ca1f3dba883ba2ff90547f7640c1d4a7f4a103c002a81db31b8bf56265"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockview",
@@ -554,13 +554,13 @@
           "path": "cep/_signed/DockDocs/mac/signatures.xml",
           "installAs": "CEP/DockDocs/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "4319ead2241631694f99c5c613411fa5b1ad325ca12e2dba3913103c8c1677ca"
+          "sha256": "95c466d5ebbbbadee9e5c498a78ac7d3ff62345398f9288081c828b192714d56"
         },
         {
           "path": "cep/_signed/DockDocs/win/signatures.xml",
           "installAs": "CEP/DockDocs/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "f496b5fd7106335e17961c07728abc32b97d0738df21010fd00c6a22983fd5fa"
+          "sha256": "2faafa1fcca33aafa75c2b0efcc96ecaa711d7d489955ecfd803e628b69fef8f"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockdocs",
