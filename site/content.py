@@ -94,10 +94,10 @@ PAGES = {
   },
   "textjam": {
     "name": "TextJam", "tag": "Type",
-    "lede": "Letters, words or lines burst out, collide like solid objects, and settle into place.",
-    "what": "TextJam fans the pieces out with lift and spin, lets them collide with real mass and gravity, then glides each one home on its own momentum to land exactly where you typed it. It bakes everything into one text animator per piece, from the layer's in-point or the playhead, so playback is instant and the settings stay on the layer.",
-    "steps": ["Select a text layer.", "Choose Letter, Word or Line and set the feel.", "Apply & Bake. Read layer brings the settings back any time."],
-    "feats": [["Real collisions", "Bigger pieces push smaller ones harder, and glancing hits spin."], ["Lands exactly", "Every piece finishes at rest, upright, in its real position."], ["Repeatable", "A seed gives the same burst each time, or roll a new one."], ["Light", "One animator per piece and only the keyframes the motion needs."]],
+    "lede": "Letters, words, shapes or whole layers burst out, collide like solid objects, and settle into place — or fall and stay where they land.",
+    "what": "TextJam turns text, shape groups or whole layers into pieces that collide with real mass and gravity. Burst them from a point or let them drop from where they sit, then glide each one home to land exactly, or let them fall and come to rest on the floor, on each other, or on any layer you choose as a collider: its bounds, masks, shape paths or track matte, as an obstacle or a container, even while it moves. Everything is baked to keyframes from the layer's in-point or the playhead, so playback is instant and the settings stay on the layer.",
+    "steps": ["Select text, shape or other layers.", "Choose what a piece is, how it launches and how it ends. Add collider layers if you want.", "Apply & Bake. Read layer brings the settings back any time."],
+    "feats": [["Colliders", "Any layer's bounds, masks, shape paths or matte become walls, shelves or bowls. Moving ones push."], ["Any layer", "Letters, words, lines, shape groups, groups inside groups, or whole layers, in one simulation."], ["Land or stay", "Land exactly where you typed it, or let gravity have the last word."], ["Repeatable", "A seed gives the same result each time; one animator or one set of keys per piece."]],
     "dur": 6,
   },
   "slicer": {
