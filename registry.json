@@ -2,7 +2,7 @@
   "schema": 1,
   "bar": {
     "name": "Baerista",
-    "version": "0.4.3",
+    "version": "0.4.4",
     "dir": "cep/Baerista",
     "extensionId": "com.designpraise.baerista.panel",
     "site": "https://designpraiseeric.pages.dev/",
@@ -175,7 +175,7 @@
         "sha256": "9894e849866505377e2174ea1e670aef0b1fadef48867ef9728ad89b8bb49632"
       }
     ],
-    "changelog": "Updating now works even when Baerista was installed for all users (it updates into your own extensions folder; restart After Effects once). Also in 0.4: Mae Way, your off-menu, and the logo opens the main site.",
+    "changelog": "Mae Way's file pickers now use After Effects' own dialogs. 0.4.3: updating works even when Baerista was installed for all users. Also in 0.4: Mae Way, your off-menu, and the logo opens the main site.",
     "gumroad": "https://designpraiseeric.gumroad.com/l/baerista"
   },
   "tools": [
@@ -584,8 +584,8 @@
     },
     {
       "id": "baerista-fix",
-      "name": "Baerista 0.4.3 update",
-      "version": "0.4.3",
+      "name": "Baerista 0.4.4 update",
+      "version": "0.4.4",
       "kind": "cep",
       "tier": "free",
       "hidden": true,
