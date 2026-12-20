@@ -2,7 +2,7 @@
   "schema": 1,
   "bar": {
     "name": "Baerista",
-    "version": "0.4.0",
+    "version": "0.4.1",
     "dir": "cep/Baerista",
     "extensionId": "com.designpraise.baerista.panel",
     "site": "https://designpraiseeric.pages.dev/soon",
@@ -175,7 +175,7 @@
         "sha256": "693768c79a7d6b15a1d36560ffe678c9bb92d7bc89a948aff89f28a09eeb3a23"
       }
     ],
-    "changelog": "New: Mae Way, your off-menu. Add your own scripts and ScriptUI panels with your own icons; they show only while Mae Way is on, and bar updates never touch them. Each switch-on greets you with one of 18 animated splash lines.",
+    "changelog": "New: Mae Way, your off-menu. Add your own scripts and ScriptUI panels with your own icons; they show only while Mae Way is on, and bar updates never touch them. Each switch-on greets you with one of 18 animated splash lines. Export your setup to one file and import it on another computer.",
     "gumroad": "https://designpraiseeric.gumroad.com/l/baerista"
   },
   "tools": [
