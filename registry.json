@@ -15,7 +15,7 @@
       {
         "path": "cep/Baerista/CSXS/manifest.xml",
         "installAs": "SELF/CSXS/manifest.xml",
-        "sha256": "d1743d90132db8cff8beab4e143f7032b73a5e446cd749242e39a386f52aa4ed"
+        "sha256": "c31de0f4fd33f0a7aad62eb9d172ea45f4b4f4d95dac21e5480d4654a7c92b45"
       },
       {
         "path": "cep/Baerista/css/bar.css",
@@ -150,7 +150,7 @@
       {
         "path": "cep/Baerista/js/bar.js",
         "installAs": "SELF/js/bar.js",
-        "sha256": "0118474f23733aa7821eaf91f57cd74bf7d22f878eee8367193e316d81569bd3"
+        "sha256": "c22d0c5d66b7ab795dc19aa68bf04423653275199a5ac8d8aeac34c9dc2d3a3f"
       },
       {
         "path": "cep/Baerista/js/maeway-art.js",
@@ -160,19 +160,19 @@
       {
         "path": "cep/Baerista/js/maeway.js",
         "installAs": "SELF/js/maeway.js",
-        "sha256": "f994c1e894e22f462f15f73ab8176ded2674488607e5a501d26c682db70a1d3e"
+        "sha256": "d69d0a31f1de69fad35b600f63f8688cd2f49897197cc602a2352a257ee32d90"
       },
       {
         "path": "cep/_signed/Baerista/mac/signatures.xml",
         "installAs": "SELF/META-INF/signatures.xml",
         "platform": "mac",
-        "sha256": "b6fa15547f29d7a941992c7b0d2a7d6e55b83f57d9a88f894037239ba94216d9"
+        "sha256": "ee5958085460e05b5dfdcb712b2c3c3f4550a11112a8d55393470d59a8b0adbe"
       },
       {
         "path": "cep/_signed/Baerista/win/signatures.xml",
         "installAs": "SELF/META-INF/signatures.xml",
         "platform": "win",
-        "sha256": "9894e849866505377e2174ea1e670aef0b1fadef48867ef9728ad89b8bb49632"
+        "sha256": "630884fc2abb04d808b07d4fe78fa163a90f285232629d0e6c7c16956f7b787a"
       }
     ],
     "changelog": "Mae Way's file pickers now use After Effects' own dialogs. 0.4.3: updating works even when Baerista was installed for all users. Also in 0.4: Mae Way, your off-menu, and the logo opens the main site.",
@@ -465,13 +465,13 @@
           "path": "cep/_signed/DockView/mac/signatures.xml",
           "installAs": "CEP/DockView/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "67a085bd85102bba3b8f800fced593e47c9b8cab70cf417ad14c09c7f2949534"
+          "sha256": "f4e8e5196f8c546db5bc948070e00f0dd0be22f1e33006888f6c3383cee9278d"
         },
         {
           "path": "cep/_signed/DockView/win/signatures.xml",
           "installAs": "CEP/DockView/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "031da940b6b964a12bec5a78633415894667dbefea6d7d55188e05d48fc91001"
+          "sha256": "c01bd6f11db8435960bac7cee0c1fe64defdaf8826a1520cd331cd128d88da65"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockview",
@@ -570,13 +570,13 @@
           "path": "cep/_signed/DockDocs/mac/signatures.xml",
           "installAs": "CEP/DockDocs/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "fdb22bf286fcaf583e45af03c74c01c84bdacb2ee356f7a7ba6cd62d0f8d89c8"
+          "sha256": "ebb7872cf8d2577550816b04334044355d726b740c5b652dde7a578e34bad3bd"
         },
         {
           "path": "cep/_signed/DockDocs/win/signatures.xml",
           "installAs": "CEP/DockDocs/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "f11db304a49a1f25d5bf1198d71eaf1cd8d9a6c481670786b451f44d424fcf60"
+          "sha256": "7f81c4ae53dc319d6288e4a25216223803f772d25b1bb3605f66ef4a20ced019"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockdocs",
@@ -602,7 +602,7 @@
         {
           "path": "cep/Baerista/CSXS/manifest.xml",
           "installAs": "CEP/Baerista/CSXS/manifest.xml",
-          "sha256": "d1743d90132db8cff8beab4e143f7032b73a5e446cd749242e39a386f52aa4ed"
+          "sha256": "c31de0f4fd33f0a7aad62eb9d172ea45f4b4f4d95dac21e5480d4654a7c92b45"
         },
         {
           "path": "cep/Baerista/css/bar.css",
@@ -737,7 +737,7 @@
         {
           "path": "cep/Baerista/js/bar.js",
           "installAs": "CEP/Baerista/js/bar.js",
-          "sha256": "0118474f23733aa7821eaf91f57cd74bf7d22f878eee8367193e316d81569bd3"
+          "sha256": "c22d0c5d66b7ab795dc19aa68bf04423653275199a5ac8d8aeac34c9dc2d3a3f"
         },
         {
           "path": "cep/Baerista/js/maeway-art.js",
@@ -747,19 +747,19 @@
         {
           "path": "cep/Baerista/js/maeway.js",
           "installAs": "CEP/Baerista/js/maeway.js",
-          "sha256": "f994c1e894e22f462f15f73ab8176ded2674488607e5a501d26c682db70a1d3e"
+          "sha256": "d69d0a31f1de69fad35b600f63f8688cd2f49897197cc602a2352a257ee32d90"
         },
         {
           "path": "cep/_signed/Baerista/mac/signatures.xml",
           "installAs": "CEP/Baerista/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "b6fa15547f29d7a941992c7b0d2a7d6e55b83f57d9a88f894037239ba94216d9"
+          "sha256": "ee5958085460e05b5dfdcb712b2c3c3f4550a11112a8d55393470d59a8b0adbe"
         },
         {
           "path": "cep/_signed/Baerista/win/signatures.xml",
           "installAs": "CEP/Baerista/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "9894e849866505377e2174ea1e670aef0b1fadef48867ef9728ad89b8bb49632"
+          "sha256": "630884fc2abb04d808b07d4fe78fa163a90f285232629d0e6c7c16956f7b787a"
         }
       ]
     }
