@@ -327,18 +327,18 @@
     {
       "id": "textjam",
       "name": "TextJam",
-      "version": "4.0.0",
+      "version": "4.1.0",
       "tier": "free",
       "kind": "scriptui-panel",
       "files": [
         {
           "path": "tools/textjam/TextJam.jsx",
           "installAs": "ScriptUI Panels/TextJam.jsx",
-          "sha256": "c4a2cf759059d80bec85353b0dece2c855df57d8117eed55dd6825acc5e8edbc"
+          "sha256": "7879cddd3321c380ee7296af373e3c43c45034128149fdd246ccb7b62bbf90ef"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/textjam",
-      "changelog": "Rebuilt. A real burst that fans out, spins and collides, then glides home with its momentum and lands exactly. Keys start at the layer's in-point (or the playhead), one animator per piece, far fewer keyframes. Keep in frame bounces pieces off the comp edges so nothing flies out of shot. Settings saved on the layer."
+      "changelog": "Colliders: any layers' outlines (bounds, masks, shape paths or a track matte) become obstacles or containers the pieces hit, and they can move and push. Shape layers and any other layers jam too: pieces can be shape groups, the groups inside them, or whole layers, across several selected layers at once. New Launch from the layout (pieces start where they are) and Ending: Stay where they fall (pure physics, they come to rest on floors, shelves and each other). Parented, rotated and scaled layers now work, Keep in frame included; 3D text is jammed as if flat. Text pieces now collide at the height of their glyphs, so stacked words rest on each other instead of overlapping."
     },
     {
       "id": "slicer",

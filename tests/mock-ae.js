@@ -9,11 +9,18 @@ const PropertyValueType = { NO_VALUE: 6412, ThreeD_SPATIAL: 6413, ThreeD: 6414, 
 const PropertyType = { PROPERTY: 6812, INDEXED_GROUP: 6813, NAMED_GROUP: 6814 };
 const KeyframeInterpolationType = { LINEAR: 6612, BEZIER: 6613, HOLD: 6614 };
 const ParagraphJustification = { LEFT_JUSTIFY: 7413, RIGHT_JUSTIFY: 7414, CENTER_JUSTIFY: 7415 };
+const MaskMode = { NONE: 6812, ADD: 6813, SUBTRACT: 6814, INTERSECT: 6815, LIGHTEN: 6816, DARKEN: 6817, DIFFERENCE: 6818 };
+const TrackMatteType = { NO_TRACK_MATTE: 5012, ALPHA: 5013, ALPHA_INVERTED: 5014, LUMA: 5015, LUMA_INVERTED: 5016 };
 
 const W = { " ": .278, A: .722, B: .722, C: .722, D: .722, E: .667, F: .611, G: .778, H: .722, I: .278, J: .556, K: .722, L: .611, M: .833, N: .722, O: .778, P: .667, Q: .778, R: .722, S: .667, T: .611, U: .722, V: .667, W: .944, X: .667, Y: .667, Z: .611, "'": .238, ",": .278, ".": .278 };
 function charW(c) { return W[c] !== undefined ? W[c] : (W[c.toUpperCase()] !== undefined ? W[c.toUpperCase()] * 0.85 : 0.55); }
 
-function clone(v) { return Array.isArray(v) ? v.slice() : (v && v.__doc ? v.copy() : v); }
+function clone(v) {
+  if (Array.isArray(v)) return v.slice();
+  if (v && v.__doc) return v.copy();
+  if (v && v.vertices) return new Shape({ vertices: v.vertices.map(q => q.slice()), inTangents: v.inTangents.map(q => q.slice()), outTangents: v.outTangents.map(q => q.slice()), closed: v.closed });
+  return v;
+}
 
 class TextDocument {
   constructor(text) { this.__doc = true; this.text = text; this.fontSize = 100; this.justification = ParagraphJustification.LEFT_JUSTIFY; this.fillColor = [1, 1, 1]; this.font = "ArialMT"; this.boxText = false; }
@@ -88,6 +95,10 @@ class Property extends PropBase {
         const easedOut = a.outEase && a.outEase[0] && a.outEase[0].speed === 0, easedIn = b.inEase && b.inEase[0] && b.inEase[0].speed === 0;
         if (easedOut && easedIn) u = u * u * (3 - 2 * u); else if (easedIn) u = 1 - (1 - u) * (1 - u); else if (easedOut) u = u * u;
         if (a.value && a.value.__doc) return clone(a.value);
+        if (a.value && a.value.vertices) {   // mask and path shapes interpolate vertex by vertex
+          const L = (x, y) => x.map((q, k) => [q[0] + (y[k][0] - q[0]) * u, q[1] + (y[k][1] - q[1]) * u]);
+          return new Shape({ vertices: L(a.value.vertices, b.value.vertices), inTangents: L(a.value.inTangents, b.value.inTangents), outTangents: L(a.value.outTangents, b.value.outTangents), closed: a.value.closed });
+        }
         return Array.isArray(a.value) ? a.value.map((x, d) => x + (b.value[d] - x) * u) : a.value + (b.value - a.value) * u;
       }
     }
@@ -159,6 +170,8 @@ class Layer extends PropertyGroup {
     tr._add(new Property("Opacity", "ADBE Opacity", PropertyValueType.OneD, 100));
     tr._add(new Property("Anchor Point", "ADBE Anchor Point", PropertyValueType.ThreeD_SPATIAL, [0, 0, 0]));
     const fx = this._add(new PropertyGroup("Effects", "ADBE Effect Parade", PropertyType.INDEXED_GROUP)); fx._factory = effectFactory;
+    const mp = this._add(new PropertyGroup("Masks", "ADBE Mask Parade", PropertyType.INDEXED_GROUP)); mp._factory = maskFactory;
+    this.parent = null; this.hasTrackMatte = false; this.trackMatteLayer = null; this.trackMatteType = TrackMatteType.NO_TRACK_MATTE;
   }
   get index() { return this.comp._layers.indexOf(this) + 1; }
   get inPoint() { return this._in; } set inPoint(v) { this._in = v; }
@@ -166,7 +179,9 @@ class Layer extends PropertyGroup {
   get startTime() { return this._st; } set startTime(v) { const d = v - this._st; this._st = v; this._in += d; this._out += d; }
   remove() { this.comp._layers.splice(this.comp._layers.indexOf(this), 1); this._removed = true; }
 }
-class AVLayer extends Layer {}
+class AVLayer extends Layer {
+  sourceRectAtTime() { const sz = this.source || { width: 100, height: 100 }; return { left: 0, top: 0, width: sz.width, height: sz.height }; }
+}
 class TextLayer extends AVLayer {
   constructor(comp, text) {
     super(comp, text.replace(/[\r\n]+/g, " ").slice(0, 30));
@@ -210,7 +225,72 @@ class TextLayer extends AVLayer {
     return { left, top: -fsz * 0.8, width: right - left, height: lineH * lines.length };
   }
 }
-class ShapeLayer extends AVLayer {}
+class ShapeLayer extends AVLayer {
+  constructor(comp, name) {
+    super(comp, name || "Shape Layer");
+    this.matchName = "ADBE Vector Layer";
+    const root = this._add(new PropertyGroup("Contents", "ADBE Root Vectors Group", PropertyType.INDEXED_GROUP)); root._factory = vectorFactory;
+  }
+  // Bounds of every enabled path, rectangle and ellipse, through group transforms (layer space).
+  sourceRectAtTime(t) {
+    let l = 1e9, tp = 1e9, r = -1e9, b = -1e9;
+    const walk = (g, m) => {
+      for (const p of g._props) {
+        if (p.enabled === false) continue;
+        let pts = [];
+        if (p.matchName === "ADBE Vector Group") { walk(p.property("ADBE Vectors Group"), mmul(m, groupM(p, t))); continue; }
+        if (p.matchName === "ADBE Vector Shape - Rect") { const sz = p.property("ADBE Vector Rect Size").valueAtTime(t), ps = p.property("ADBE Vector Rect Position").valueAtTime(t); pts = [[ps[0] - sz[0] / 2, ps[1] - sz[1] / 2], [ps[0] + sz[0] / 2, ps[1] - sz[1] / 2], [ps[0] + sz[0] / 2, ps[1] + sz[1] / 2], [ps[0] - sz[0] / 2, ps[1] + sz[1] / 2]]; }
+        else if (p.matchName === "ADBE Vector Shape - Ellipse") { const sz = p.property("ADBE Vector Ellipse Size").valueAtTime(t), ps = p.property("ADBE Vector Ellipse Position").valueAtTime(t); for (let k = 0; k < 64; k++) { const a = k / 64 * Math.PI * 2; pts.push([ps[0] + Math.cos(a) * sz[0] / 2, ps[1] + Math.sin(a) * sz[1] / 2]); } }
+        else if (p.matchName === "ADBE Vector Shape - Group") pts = p.property("ADBE Vector Shape").valueAtTime(t).vertices;
+        for (const q of pts) { const w = mapp(m, q[0], q[1]); l = Math.min(l, w[0]); r = Math.max(r, w[0]); tp = Math.min(tp, w[1]); b = Math.max(b, w[1]); }
+      }
+    };
+    walk(this.property("ADBE Root Vectors Group"), [1, 0, 0, 1, 0, 0]);
+    if (l > r) return { left: 0, top: 0, width: 0, height: 0 };
+    return { left: l, top: tp, width: r - l, height: b - tp };
+  }
+}
+// 2D matrices for the mock's own bounds (same convention as the tool: [a, b, c, d, e, f])
+function mmul(m, n) { return [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]]; }
+function mapp(m, x, y) { return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; }
+function trs(px, py, rot, sx, sy, ax, ay) { const r = rot * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), a = c * sx, b = s * sx, cc = -s * sy, d = c * sy; return [a, b, cc, d, px - (a * ax + cc * ay), py - (b * ax + d * ay)]; }
+function groupM(g, t) { const tr = g.property("ADBE Vector Transform Group"), p = tr.property("ADBE Vector Position").valueAtTime(t), a = tr.property("ADBE Vector Anchor").valueAtTime(t), sc = tr.property("ADBE Vector Scale").valueAtTime(t), r = tr.property("ADBE Vector Rotation").valueAtTime(t); return trs(p[0], p[1], r, sc[0] / 100, sc[1] / 100, a[0], a[1]); }
+class Shape { constructor(o) { o = o || {}; this.vertices = o.vertices || []; this.inTangents = o.inTangents || this.vertices.map(() => [0, 0]); this.outTangents = o.outTangents || this.vertices.map(() => [0, 0]); this.closed = o.closed !== false; } }
+function vectorFactory(m) {
+  let g = null;
+  if (m === "ADBE Vector Group") {
+    g = new PropertyGroup("Group", m, PropertyType.NAMED_GROUP);
+    const v = g._add(new PropertyGroup("Contents", "ADBE Vectors Group", PropertyType.INDEXED_GROUP)); v._factory = vectorFactory;
+    const tr = g._add(new PropertyGroup("Transform", "ADBE Vector Transform Group"));
+    tr._add(new Property("Anchor Point", "ADBE Vector Anchor", PropertyValueType.TwoD_SPATIAL, [0, 0]));
+    tr._add(new Property("Position", "ADBE Vector Position", PropertyValueType.TwoD_SPATIAL, [0, 0]));
+    tr._add(new Property("Scale", "ADBE Vector Scale", PropertyValueType.TwoD, [100, 100]));
+    tr._add(new Property("Rotation", "ADBE Vector Rotation", PropertyValueType.OneD, 0));
+  } else if (m === "ADBE Vector Shape - Rect") {
+    g = new PropertyGroup("Rectangle Path 1", m, PropertyType.NAMED_GROUP);
+    g._add(new Property("Size", "ADBE Vector Rect Size", PropertyValueType.TwoD, [100, 100]));
+    g._add(new Property("Position", "ADBE Vector Rect Position", PropertyValueType.TwoD_SPATIAL, [0, 0]));
+    g._add(new Property("Roundness", "ADBE Vector Rect Roundness", PropertyValueType.OneD, 0));
+  } else if (m === "ADBE Vector Shape - Ellipse") {
+    g = new PropertyGroup("Ellipse Path 1", m, PropertyType.NAMED_GROUP);
+    g._add(new Property("Size", "ADBE Vector Ellipse Size", PropertyValueType.TwoD, [100, 100]));
+    g._add(new Property("Position", "ADBE Vector Ellipse Position", PropertyValueType.TwoD_SPATIAL, [0, 0]));
+  } else if (m === "ADBE Vector Shape - Group") {
+    g = new PropertyGroup("Path 1", m, PropertyType.NAMED_GROUP);
+    g._add(new Property("Path", "ADBE Vector Shape", PropertyValueType.SHAPE, new Shape()));
+  } else if (m === "ADBE Vector Graphic - Fill") {
+    g = new PropertyGroup("Fill 1", m, PropertyType.NAMED_GROUP);
+  }
+  if (g) g.enabled = true;
+  return g;
+}
+function maskFactory(m) {
+  if (m !== "ADBE Mask Atom") return null;
+  const g = new PropertyGroup("Mask 1", m, PropertyType.NAMED_GROUP);
+  g._add(new Property("Mask Path", "ADBE Mask Shape", PropertyValueType.SHAPE, new Shape()));
+  g.maskMode = MaskMode.ADD; g.inverted = false; g.enabled = true;
+  return g;
+}
 
 class CompItem {
   constructor(name, w, h, dur, fps) {
@@ -219,7 +299,9 @@ class CompItem {
     const self = this;
     this.layers = {
       addText(s) { const L = new TextLayer(self, s || ""); self._layers.unshift(L); return L; },
-      addSolid(color, name) { const L = new AVLayer(self, name); self._layers.unshift(L); return L; }
+      addSolid(color, name, w, h) { const L = new AVLayer(self, name); L.source = { width: w || self.width, height: h || self.height }; L.property("ADBE Transform Group").property("ADBE Anchor Point")._value = [L.source.width / 2, L.source.height / 2, 0]; self._layers.unshift(L); return L; },
+      addShape() { const L = new ShapeLayer(self); self._layers.unshift(L); return L; },
+      addNull() { const L = new AVLayer(self, "Null 1"); L.source = { width: 100, height: 100 }; self._layers.unshift(L); return L; }
     };
   }
   layer(i) { return this._layers[i - 1]; }
@@ -247,10 +329,12 @@ class Control {
   }
   add(type, bounds, a, b, c) {
     let ctl;
+    if (this.items && type === "item") { const it = { text: String(bounds), index: this.items.length }; this.items.push(it); return it; }   // list items
     if (type === "dropdownlist" || type === "listbox") {
       ctl = new Control(type, ""); ctl.items = (a || []).map((t, i) => ({ text: String(t), index: i }));
       let sel = null;
       Object.defineProperty(ctl, "selection", { get() { return sel; }, set(v) { sel = v === null ? null : (typeof v === "number" ? ctl.items[v] || null : v); if (ctl.onChange && ctl.__live) ctl.onChange(); } });
+      ctl.removeAll = function () { ctl.items = []; sel = null; };
     } else if (type === "slider") { ctl = new Control(type, ""); ctl.value = a; ctl.minvalue = b; ctl.maxvalue = c; }
     else if (type === "checkbox" || type === "radiobutton") { ctl = new Control(type, a); ctl.value = false; }
     else if (type === "iconbutton") { ctl = new Control(type, ""); }
@@ -271,7 +355,7 @@ function install(opts) {
   const settings = {}, log = [];
   let undoDepth = 0, undoGroups = 0, undoUnbalanced = 0;
   const g = globalThis;
-  Object.assign(g, { PropertyValueType, PropertyType, KeyframeInterpolationType, ParagraphJustification, CompItem, TextLayer, AVLayer, ShapeLayer, Window, Panel, TextDocument });
+  Object.assign(g, { PropertyValueType, PropertyType, KeyframeInterpolationType, ParagraphJustification, CompItem, TextLayer, AVLayer, ShapeLayer, Window, Panel, TextDocument, Shape, MaskMode, TrackMatteType });
   g.KeyframeEase = function (speed, influence) { this.speed = speed; this.influence = influence; };
   g.ScriptUI = { newFont() { return {}; }, newImage() { return {}; } };
   g.system = { callSystem() { return ""; } };
@@ -302,4 +386,4 @@ function kids(c, out) { out = out || []; (c.children || []).forEach(k => { out.p
 function find(win, type, re) { return kids(win).find(c => c.type === type && re.test(c.text || "")) || null; }
 function findAll(win, type) { return kids(win).filter(c => c.type === type); }
 
-module.exports = { install, loadTool, find, findAll, kids, CompItem, TextDocument, KeyframeInterpolationType, ParagraphJustification, PropertyValueType, charW };
+module.exports = { install, loadTool, find, findAll, kids, CompItem, TextDocument, KeyframeInterpolationType, ParagraphJustification, PropertyValueType, charW, Shape, MaskMode, TrackMatteType, mmul, mapp, trs, groupM };
