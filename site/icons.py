@@ -20,6 +20,8 @@ G['propup']=('volt',lambda a: s('M17 16h8a4 4 0 0 1 0 8h-8a4 4 0 0 1 0-8z',W,3.4
 G['auff']=('magenta',lambda a: s('M13 27h7l9-8v26l-9-8h-7z')+s('M37 26.5a8 8 0 0 1 0 11',W,3.6)+s('M42.5 21.5a15 15 0 0 1 0 21',W,3.6)+s('M33 18L51 46',a,4.2))
 G['compyle']=('azure',lambda a: s('M32 14l18 9-18 9-18-9z',a)+s('M14 32l18 9 18-9')+s('M14 41l18 9 18-9'))
 G['footlogwork']=('amber',lambda a: s('M32 13A19 19 0 0 0 32 51')+s('M32 13A19 19 0 0 1 32 51',a)+s('M22.5 40.5C25 31 30 26.5 41.5 24.5',W,3.6))
+G['sinew']=('azure',lambda a: s('M12 45L25 21')+s('M25 21L44 35')+dot(12,45,3.6,W)+dot(25,21,4.4,W)+f'<circle cx="44" cy="35" r="8.5" fill="none" stroke="{a}" stroke-width="3.8"/>'+dot(44,35,3.4,a))
+# sinew's icon is served from the site until the next bar release bundles it (adding it to the bar needs re-signing)
 ORDER=['baerista','aline','compensate','bouncer','textjam','slicer','notable','precompkit','dockview','dockdocs','guided','propup','auff','compyle','footlogwork']
 DEFS='<defs><linearGradient id="tg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7a1cff"/><stop offset="1" stop-color="#4a05b8"/></linearGradient></defs>'
 def tile(k,size=None):
@@ -37,7 +39,7 @@ if __name__=='__main__':
         open(f'svg/{k}.svg','w').write(tile(k))
         subprocess.run(['rsvg-convert','-w','256',f'svg/{k}.svg','-o',f'svg/{k}.png'])
     from PIL import Image
-    sh=Image.new('RGB',(5*300,3*300),(14,8,32))
+    sh=Image.new('RGB',(5*300,((len(ORDER)+4)//5)*300),(14,8,32))
     for i,k in enumerate(ORDER):
         im=Image.open(f'svg/{k}.png').convert('RGBA'); sh.paste(im,((i%5)*300+22,(i//5)*300+22),im)
     sh.save('/tmp/icons.png')

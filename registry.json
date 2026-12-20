@@ -372,6 +372,21 @@
       "changelog": "Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day."
     },
     {
+      "id": "sinew",
+      "name": "Sinew",
+      "version": "1.1.0",
+      "tier": "free",
+      "kind": "scriptui-panel",
+      "files": [
+        {
+          "path": "tools/sinew/Sinew.jsx",
+          "installAs": "ScriptUI Panels/Sinew.jsx",
+          "sha256": "8bbbb94bc0ef06417bdbbe4aa7bfcbe07675ed0e85784de0ade3626040b7ece1"
+        }
+      ],
+      "changelog": "New: one-click biped and quadruped Auto-Rig, face rig with lip sync, stretch and foreshortening, 360\u00b0 turnarounds, vehicles (wheels, suspension, propellers, bicycles), foot roll, fingers, bend chains, overlap, breathing, contact shadows and pose breakdowns."
+    },
+    {
       "id": "dockview",
       "name": "DockView",
       "version": "2.0.2",

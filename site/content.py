@@ -108,6 +108,14 @@ PAGES = {
     "feats": [["Follows the animation", "Crossings are tracked across the layer's life."], ["Masks too", "Mask segments become shape layers that follow the mask."], ["Stays linked", "Segments follow edits to the original path."], ["Original kept", "Turned off, not deleted."]],
     "dur": 6,
   },
+  "sinew": {
+    "name": "Sinew", "tag": "Rigging",
+    "lede": "Character, face and vehicle rigging that sets itself up from your layer names.",
+    "what": "Name your layers the plain way (Hips, Torso, L Upper Arm, L Hand, FL Paw, Tail 1) and Auto-Rig builds a biped or a four-legged rig in one click: IK limbs with soft reach, a body control and a root. The face rig turns the head with one joystick, and the eyes follow a target. The brows, mouth shapes, blinks and lip sync from your dialogue run from sliders. Limbs stretch and foreshorten, and characters turn around with depth parallax and drawing swaps. Wheels roll the exact distance they travel, chassis bounce on a spring, propellers spin by RPM, and bicycle pedals stay level. Foot roll, fingers, bend chains, overlap, breathing, contact shadows, walk cycles and pose breakdowns are all there too, and every rig keeps your pose when you remove it.",
+    "steps": ["Name your layers the way you'd describe them.", "Select them and click Auto-Rig (or Face Rig, Wheels, Bicycle…).", "Animate the rings and sliders. Remove Rig keeps the pose."],
+    "feats": [["One-click characters", "Bipeds and quadrupeds from layer names, tails included."], ["Faces that turn", "Joystick head turn, eye target, blinks and lip sync."], ["Depth tricks", "Stretch, foreshorten and 360° turnarounds."], ["Vehicles", "Wheels, suspension, propellers and bicycle cranks."]],
+    "dur": 7,
+  },
   "dockview": {
     "name": "DockView", "tag": "Panel",
     "lede": "A browser docked inside After Effects — drop in a review link and keep it beside your comp.",
@@ -126,4 +134,4 @@ PAGES = {
   },
 }
 
-ORDER = ["baerista", "aline", "compensate", "bouncer", "textjam", "slicer", "notable", "precompkit", "dockview", "dockdocs", "guided", "propup", "auff", "compyle", "footlogwork"]
+ORDER = ["baerista", "aline", "compensate", "bouncer", "textjam", "slicer", "notable", "precompkit", "dockview", "dockdocs", "guided", "propup", "auff", "compyle", "footlogwork", "sinew"]
