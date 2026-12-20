@@ -25,7 +25,7 @@
       {
         "path": "cep/Baerista/css/maeway.css",
         "installAs": "SELF/css/maeway.css",
-        "sha256": "5fc62cab359dca7bfc8ba94cc11af1baea9fa6d3027cad21650c63c303b36e7f"
+        "sha256": "e4ca64d2b9237787e2bc9f650399da65aa459d6577398c05cb269ced35fd600c"
       },
       {
         "path": "cep/Baerista/dp/dp-brand.css",
@@ -160,19 +160,19 @@
       {
         "path": "cep/Baerista/js/maeway.js",
         "installAs": "SELF/js/maeway.js",
-        "sha256": "f8f8580f11c99756a642a433e6fe78b06a73df0d4d2fa1f2e2deff8ed0cbf5a1"
+        "sha256": "6472543c63b0e36b1b717fcdc362063a2d39b62f1ee4d88c7970a7bcbfb4cdd0"
       },
       {
         "path": "cep/_signed/Baerista/mac/signatures.xml",
         "installAs": "SELF/META-INF/signatures.xml",
         "platform": "mac",
-        "sha256": "1f474bb2bc75dc1d4f13153bbb181d699d2fc1a45ab1310ed642633f169ca407"
+        "sha256": "6ab8ac7d8f5e2e8586bf9df1ad83d659e406344c35cc8eed9aa7fedc39761644"
       },
       {
         "path": "cep/_signed/Baerista/win/signatures.xml",
         "installAs": "SELF/META-INF/signatures.xml",
         "platform": "win",
-        "sha256": "f135e3975c17cac43d67ad505b705cb5b99e4edcc97a812b2e06134d7b68da9c"
+        "sha256": "9eff7d72a64eb06dbeba4cdca3e99ed6311af1718e88c4f3ff9a8c544cdd72fa"
       }
     ],
     "changelog": "Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day.",
@@ -449,13 +449,13 @@
           "path": "cep/_signed/DockView/mac/signatures.xml",
           "installAs": "CEP/DockView/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "b997a5c57e19947474d397cd211f98961db195ea2a636b727b1aa7722e919e28"
+          "sha256": "95ec4212165879c03c3b32b95dcda194d69ded546613cf3b822b19d5ed7f8e4a"
         },
         {
           "path": "cep/_signed/DockView/win/signatures.xml",
           "installAs": "CEP/DockView/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "613b671585cdd8747b631260f26fb5ed851ac737f5738c4837821a6307718600"
+          "sha256": "b88f9a071c166d782c840bc83c43567d12f11583d21008237f765e18d67faba4"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockview",
@@ -554,13 +554,13 @@
           "path": "cep/_signed/DockDocs/mac/signatures.xml",
           "installAs": "CEP/DockDocs/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "bfaa0d0f2b4953f82aa79243aad7b741805a1a9f7ebbdbac78e3b18e0af25fbd"
+          "sha256": "4319ead2241631694f99c5c613411fa5b1ad325ca12e2dba3913103c8c1677ca"
         },
         {
           "path": "cep/_signed/DockDocs/win/signatures.xml",
           "installAs": "CEP/DockDocs/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "09f21a4244923ad92599d1dc8c02fc362b4f9d811c186453dfce599c365b74e6"
+          "sha256": "f496b5fd7106335e17961c07728abc32b97d0738df21010fd00c6a22983fd5fa"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockdocs",
