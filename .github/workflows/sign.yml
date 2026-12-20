@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['cep/Baerista/**', 'cep/DockView/**', 'cep/DockDocs/**']
+    paths: ['cep/Baerista/**', 'cep/DockView/**', 'cep/DockDocs/**', '.github/workflows/sign.yml']
 
 permissions:
   contents: write
@@ -55,7 +55,9 @@ jobs:
             if [ $ok = 0 ]; then echo "Signing without a timestamp"; $S -sign "$SRC" "$DST" cert.p12 "$CERT_PW"; fi
             $S -verify "$DST"
             mkdir -p "out/sig/$d/$P"
-            unzip -o -j "out/zxp/$d-$P.zxp" META-INF/signatures.xml -d "out/sig/$d/$P"
+            # unzip is no longer on the Windows runner; Python is on both.
+            if [ "$P" = win ]; then PY=python; else PY=python3; fi
+            $PY -c "import sys,zipfile; open(sys.argv[2],'wb').write(zipfile.ZipFile(sys.argv[1]).read('META-INF/signatures.xml'))" "out/zxp/$d-$P.zxp" "out/sig/$d/$P/signatures.xml"
           done
       - uses: actions/upload-artifact@v4
         with:
