@@ -35,6 +35,13 @@ Standalone scripts update themselves only when **Preferences → Scripting & Exp
 
 By DesignPraise (@designpraiseeric).
 
+## License
+
+- **Free tools, the bar and the panels:** [PolyForm Shield 1.0.0](LICENSE). Use them free for any work, client work included, and change them for yourself. Don't offer them, or anything built from them, as a product that competes with DesignPraise's tools. Versions published before 21 December 2026 were MIT-licensed, and copies of those versions stay MIT.
+- **Paid tools:** [DesignPraise Commercial Licence](LICENSE-COMMERCIAL.md). One licence per person, on up to 3 of their own computers.
+- **Names and logos:** [TRADEMARKS.md](TRADEMARKS.md).
+- **Other people's code and fonts:** [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
 ## Paid tools
 
 Paid tools never go in this repo. They live in the private repo `designpraiseeric-tools-paid`:

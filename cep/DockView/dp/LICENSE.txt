@@ -1,0 +1,11 @@
+Required Notice: Copyright (c) 2026 DivinePraise Eric, trading as DesignPraise (https://designpraiseeric.pages.dev)
+
+Licensor Line of Business: After Effects tools, scripts, panels, plugins and the Baerista toolbar (https://designpraiseeric.pages.dev/tools/)
+
+This panel is licensed under the PolyForm Shield License 1.0.0:
+https://polyformproject.org/licenses/shield/1.0.0
+You may use it free for any work, client work included, and change it for yourself.
+You may not offer it, or anything built from it, as a product that competes with DesignPraise's tools.
+
+Names and logos: https://designpraiseeric.pages.dev/license/#trademarks
+Third-party parts keep their own licences: https://designpraiseeric.pages.dev/license/#third-party

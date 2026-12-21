@@ -43,7 +43,7 @@ def build_cep(reg):
         season_js = b"\n".join(open(os.path.join(ROOT, *p), "rb").read() for p in
                                (("lib", "dp-seasons.js"), ("lib", "dp-seasons-art.js"), ("cep", "_shared", "dp-season-ui.js")))
         open(os.path.join(dp, "dp-season.js"), "wb").write(season_js)
-        for rel in ["dp-brand.css", "dp-brand.js", "fonts/DesignPraiseSans.woff2", "fonts/GoogleSansCode.woff2"]:
+        for rel in ["dp-brand.css", "dp-brand.js", "fonts/DesignPraiseSans.woff2", "fonts/GoogleSansCode.woff2", "LICENSE.txt"]:
             data = open(os.path.join(shared, rel), "rb").read()
             if rel == "dp-brand.js":
                 data = data.decode("utf-8").replace("@@WORDMARK@@", wordmark).encode("utf-8")
@@ -104,6 +104,12 @@ def build_plugins(reg):
         t["files"] = files
         print(f"built plugin {t['id']}  {t['version']}  {len(files)} files")
 
+# Every shipping ScriptUI tool carries its licence notice (PolyForm Shield needs the Required Notice line to travel with copies).
+TOOL_HEADER = ("// {name} by DesignPraise\n"
+               "// Required Notice: Copyright (c) 2026 DivinePraise Eric, trading as DesignPraise (https://designpraiseeric.pages.dev)\n"
+               "// Licensed under the PolyForm Shield License 1.0.0: https://polyformproject.org/licenses/shield/1.0.0\n"
+               "// Names and logos: https://designpraiseeric.pages.dev/license/\n\n")
+
 def main():
     core = build_core()
     reg_path = os.path.join(ROOT, "registry.json")
@@ -119,6 +125,7 @@ def main():
             if src.count("//@@DP_CORE@@") != 1:
                 sys.exit(f"{tool_id}/{name}: needs exactly one //@@DP_CORE@@ marker")
             out = src.replace("//@@DP_CORE@@", core)
+            out = TOOL_HEADER.format(name=by_id.get(tool_id, {}).get("name", tool_id)) + out
             os.makedirs(os.path.join(ROOT, "tools", tool_id), exist_ok=True)
             rel = f"tools/{tool_id}/{name}"
             with open(os.path.join(ROOT, rel), "w", encoding="utf-8", newline="\n") as f:
