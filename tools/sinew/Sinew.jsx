@@ -48,7 +48,7 @@
 
 (function sinewMain(thisObj) {
 
-    var VERSION = "1.2.0";
+    var VERSION = "1.2.1";
     var TAG = "SINEW";
 
     // ── DesignPraise core (brand mark + update check) ── injected by build.py; edit lib/dp-core.jsxinc ──
@@ -1744,7 +1744,7 @@
     var IS_WIN = $.os.indexOf("Windows") >= 0;
     function rhubarbPath(opt) {
         var c = [];
-        if (opt) c.push(opt);
+        if (opt) return new File(opt).exists ? new File(opt).fsName : "";   // an explicit path is used alone
         var saved = app.settings.haveSetting("Sinew", "rhubarb") ? app.settings.getSetting("Sinew", "rhubarb") : "";
         if (saved) c.push(saved);
         var base = Folder.userData.fsName + "/DesignPraise/Sinew/rhubarb/";

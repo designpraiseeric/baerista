@@ -408,7 +408,7 @@
     {
       "id": "sinew",
       "name": "Sinew",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "tier": "free",
       "kind": "scriptui-panel",
       "tag": "Character, face and vehicle rigs from your layer names",
@@ -417,11 +417,11 @@
         {
           "path": "tools/sinew/Sinew.jsx",
           "installAs": "ScriptUI Panels/Sinew.jsx",
-          "sha256": "503a0a5c67f1e3c98cf71fa377cb814aca76d095242cc90ed7a2b3da81abdb1d"
+          "sha256": "f22fd1dac1a6872461fe99a027e8278b9667efedf9a33d613d7d887c4ea87b2f"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/sinew",
-      "changelog": "New in 1.2: lip sync from speech sounds (Rhubarb or Papagayo cues → mouth shapes A–H, X), a Flight rig (nose follows the path, banks into turns, 3D roll and pitch, turbulence), and turnarounds that swap Front / 3/4 / Side / Back drawings with cross-fades and mirrored side views."
+      "changelog": "1.2.1: Lip Sync from Speech tested running Rhubarb on real dialogue. New in 1.2: lip sync from speech sounds (Rhubarb or Papagayo cues \u2192 mouth shapes A\u2013H, X), a Flight rig (nose follows the path, banks into turns, 3D roll and pitch, turbulence), and turnarounds that swap Front / 3/4 / Side / Back drawings with cross-fades and mirrored side views."
     },
     {
       "id": "sinewskin",
