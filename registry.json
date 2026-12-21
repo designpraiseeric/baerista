@@ -419,6 +419,50 @@
       "changelog": "New: one-click biped and quadruped Auto-Rig, face rig with lip sync, stretch and foreshortening, 360\u00b0 turnarounds, vehicles (wheels, suspension, propellers, bicycles), foot roll, fingers, bend chains, overlap, breathing, contact shadows and pose breakdowns."
     },
     {
+      "id": "sinewskin",
+      "name": "Sinew Skin",
+      "version": "1.2.0",
+      "tier": "free",
+      "kind": "plugin",
+      "hidden": true,
+      "folder": "Sinew",
+      "menu": "Sinew",
+      "files": [
+        {
+          "path": "plugins/sinewskin/mac/SinewSkin.plugin/Contents/Info.plist",
+          "installAs": "PLUGIN/Sinew/SinewSkin.plugin/Contents/Info.plist",
+          "platform": "mac",
+          "sha256": "780706a889e2baa40b0d0da909d11c5828d030b222c148af1464bad2ef6af0ae"
+        },
+        {
+          "path": "plugins/sinewskin/mac/SinewSkin.plugin/Contents/PkgInfo",
+          "installAs": "PLUGIN/Sinew/SinewSkin.plugin/Contents/PkgInfo",
+          "platform": "mac",
+          "sha256": "e13c5afd5f73acd972f0bc6472b86b8b0adf50bb82ed19a4680978469d45675a"
+        },
+        {
+          "path": "plugins/sinewskin/mac/SinewSkin.plugin/Contents/MacOS/SinewSkin",
+          "installAs": "PLUGIN/Sinew/SinewSkin.plugin/Contents/MacOS/SinewSkin",
+          "platform": "mac",
+          "sha256": "cb73bb0796121ccbb42b550a3030a747b7fc08ddbff1fbd440b1327522014c64",
+          "exec": true
+        },
+        {
+          "path": "plugins/sinewskin/mac/SinewSkin.plugin/Contents/Resources/SinewSkin.rsrc",
+          "installAs": "PLUGIN/Sinew/SinewSkin.plugin/Contents/Resources/SinewSkin.rsrc",
+          "platform": "mac",
+          "sha256": "814d28e54e41ac8675d3606d227fc118a4cba7812e1c499743dd4a13788ff247"
+        },
+        {
+          "path": "plugins/sinewskin/mac/SinewSkin.plugin/Contents/_CodeSignature/CodeResources",
+          "installAs": "PLUGIN/Sinew/SinewSkin.plugin/Contents/_CodeSignature/CodeResources",
+          "platform": "mac",
+          "sha256": "556264aad78e2d0fa06bc3e05f78c18c9b2c842422ac16191f84d6bdfa73f009"
+        }
+      ],
+      "changelog": "Bends a single drawing smoothly along 2 to 5 bones (no cutting into pieces), with elbows that keep their volume. GPU on Mac, 8/16/32-bit. New in 1.2: reaches targets closer than its tightest curl and out to full length. macOS for now; restart After Effects after installing."
+    },
+    {
       "id": "dockview",
       "name": "DockView",
       "version": "2.0.3",
