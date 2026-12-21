@@ -186,13 +186,13 @@
         "path": "cep/_signed/Baerista/mac/signatures.xml",
         "installAs": "SELF/META-INF/signatures.xml",
         "platform": "mac",
-        "sha256": "3fbd16c9b68075bd8b53af5a63c69c12d737574940461bea48d0e4f896011832"
+        "sha256": "3dc3d385e68004ccd2303d929d9e1b05eee31945615c4096d4bc597c1dd6de1e"
       },
       {
         "path": "cep/_signed/Baerista/win/signatures.xml",
         "installAs": "SELF/META-INF/signatures.xml",
         "platform": "win",
-        "sha256": "69eebdb7c3ae23d8c2c749d24a9dfd3086068116b374a36d415d06be220d6d4f"
+        "sha256": "d4487e6c2b332538dce08d513e01cd2cd96d1d32e1b39702899d9db2f2e3df1d"
       }
     ],
     "changelog": "New licence: free tools are under PolyForm Shield (use them for any work, client work included; no competing resale). 0.4.10: Rhubarb Lip Sync installs from the bar on Apple Silicon Macs, so Sinew can turn dialogue into mouth shapes by itself. 0.4.9: Sinew Skin, the native skinning effect, now installs from the bar on Mac (restart After Effects, then Effect \u203a Sinew). 0.4.8: updates always install the newest version. 0.4.7: hover over any tool to see what it does. In 0.4: Mae Way, your off-menu.",
@@ -680,13 +680,13 @@
           "path": "cep/_signed/DockView/mac/signatures.xml",
           "installAs": "CEP/DockView/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "56b2554baae9aeeb1fe5d47a8cc70a593eec79b53dfcbd9dcb3c8e4acc428c49"
+          "sha256": "478b84357aa31f54653648b0e099c3f04502b47262ccacef9e772f3984d4ff38"
         },
         {
           "path": "cep/_signed/DockView/win/signatures.xml",
           "installAs": "CEP/DockView/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "989b7676bcfeb879b99e4e2438d6902b6abbc12e753976cc41c0bca856cf5272"
+          "sha256": "438b8f7baeb18505a3bd8d1e8c6ecb3c4318998d1db5cfca481f07742b06282b"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockview",
@@ -792,13 +792,13 @@
           "path": "cep/_signed/DockDocs/mac/signatures.xml",
           "installAs": "CEP/DockDocs/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "ae2b0898311ac3231c336ca4931411e33b15d4599736df6964bf733a7122be98"
+          "sha256": "7288324f24eda72a8f271adea33bd8ff41ef449224fb8ae8a2b29338f8438e61"
         },
         {
           "path": "cep/_signed/DockDocs/win/signatures.xml",
           "installAs": "CEP/DockDocs/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "24a7116bea0400811d1cd94914b4ee2a8857a5c75d23d58c61ed185afb702356"
+          "sha256": "97a4f1dd93eb93d4fcf0aa37de22bf647aeb85e9fc5522b3ff51fb0d0fc56ab3"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockdocs",
@@ -995,13 +995,13 @@
           "path": "cep/_signed/Baerista/mac/signatures.xml",
           "installAs": "CEP/Baerista/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "3fbd16c9b68075bd8b53af5a63c69c12d737574940461bea48d0e4f896011832"
+          "sha256": "3dc3d385e68004ccd2303d929d9e1b05eee31945615c4096d4bc597c1dd6de1e"
         },
         {
           "path": "cep/_signed/Baerista/win/signatures.xml",
           "installAs": "CEP/Baerista/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "69eebdb7c3ae23d8c2c749d24a9dfd3086068116b374a36d415d06be220d6d4f"
+          "sha256": "d4487e6c2b332538dce08d513e01cd2cd96d1d32e1b39702899d9db2f2e3df1d"
         }
       ]
     }
