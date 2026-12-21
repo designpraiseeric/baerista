@@ -2,7 +2,7 @@
   "schema": 1,
   "bar": {
     "name": "Baerista",
-    "version": "0.4.8",
+    "version": "0.4.9",
     "dir": "cep/Baerista",
     "extensionId": "com.designpraise.baerista.panel",
     "site": "https://designpraiseeric.pages.dev/",
@@ -185,7 +185,7 @@
         "sha256": "0dd652b9b18cba81103555800afc47d366fa981a35da0abbf9d023b482049678"
       }
     ],
-    "changelog": "Updates always install the newest version, even if Baerista has been open for hours. 0.4.7: hover over any tool to see what it does. 0.4.6: Sinew gets its own icon. In 0.4: Mae Way, your off-menu.",
+    "changelog": "Sinew Skin, the native skinning effect, now installs from the bar on Mac (restart After Effects, then Effect › Sinew). 0.4.8: updates always install the newest version. 0.4.7: hover over any tool to see what it does. In 0.4: Mae Way, your off-menu.",
     "gumroad": "https://designpraiseeric.gumroad.com/l/baerista"
   },
   "tools": [
