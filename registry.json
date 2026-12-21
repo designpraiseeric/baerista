@@ -155,7 +155,7 @@
       {
         "path": "cep/Baerista/js/bar.js",
         "installAs": "SELF/js/bar.js",
-        "sha256": "caf8f86355e460a352f6c0007e5f9bb025a4a79cf9e56b836cee3f1ef2f090d1"
+        "sha256": "fca979d13587c4fea39dcc9493449211bcdff3b880d23804cc10df3658e85adb"
       },
       {
         "path": "cep/Baerista/js/maeway-art.js",
@@ -171,13 +171,13 @@
         "path": "cep/_signed/Baerista/mac/signatures.xml",
         "installAs": "SELF/META-INF/signatures.xml",
         "platform": "mac",
-        "sha256": "8f2f6f054e3c50645a0e31696ab28bb5ba5127bfe8f82369218aeb0df9c1a0da"
+        "sha256": "292b9f55a996caa9fd8e3aaabaf496b4319eb25618931625fd9417e71322197a"
       },
       {
         "path": "cep/_signed/Baerista/win/signatures.xml",
         "installAs": "SELF/META-INF/signatures.xml",
         "platform": "win",
-        "sha256": "71b98aabdd601e268fb7b9f125682085d602cf7c8155683202ef1f3d878a0371"
+        "sha256": "74756f71fbd08df0057dc3dbbbd6dc09a042f19c7d49627905d8ced92d12f96d"
       }
     ],
     "changelog": "Hover over any tool to see what it does. 0.4.6: Sinew gets its own icon. 0.4.5: updates take effect without restarting After Effects. In 0.4: Mae Way, your off-menu.",
@@ -498,13 +498,13 @@
           "path": "cep/_signed/DockView/mac/signatures.xml",
           "installAs": "CEP/DockView/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "bac7dd998ffc75507729770b87627918186dca548bf8c39956368c7972148e95"
+          "sha256": "89c176f8e1c042dc37f8d1c99a666a04ff96c095f99a0ce90b716a1915e8c476"
         },
         {
           "path": "cep/_signed/DockView/win/signatures.xml",
           "installAs": "CEP/DockView/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "9cb2ba5d7b6b964a716665463e6f34cbe820bef400a4d726be197b23eefea78a"
+          "sha256": "fab6236640fe596a540932daf6b9b3b20f525572ab73c416b18083900258f74b"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockview",
@@ -605,13 +605,13 @@
           "path": "cep/_signed/DockDocs/mac/signatures.xml",
           "installAs": "CEP/DockDocs/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "41972b1ecea3f48a879626fdf030372d180fe555ee8a6a98a77f6812b8f038e6"
+          "sha256": "a02127c89d63812a3a2cda64862f2c5b636021a7ab6deba5584abcc877ca9f7f"
         },
         {
           "path": "cep/_signed/DockDocs/win/signatures.xml",
           "installAs": "CEP/DockDocs/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "66fafb7d06c89f0214f474c4b0a72a939df581ee2ae2c0a75f8963c4a4cb7cdb"
+          "sha256": "4162296974346afa0ab9a6ea477043ac28726c73ba8c9083c5af124e8c982e49"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockdocs",
@@ -777,7 +777,7 @@
         {
           "path": "cep/Baerista/js/bar.js",
           "installAs": "CEP/Baerista/js/bar.js",
-          "sha256": "caf8f86355e460a352f6c0007e5f9bb025a4a79cf9e56b836cee3f1ef2f090d1"
+          "sha256": "fca979d13587c4fea39dcc9493449211bcdff3b880d23804cc10df3658e85adb"
         },
         {
           "path": "cep/Baerista/js/maeway-art.js",
@@ -793,13 +793,13 @@
           "path": "cep/_signed/Baerista/mac/signatures.xml",
           "installAs": "CEP/Baerista/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "8f2f6f054e3c50645a0e31696ab28bb5ba5127bfe8f82369218aeb0df9c1a0da"
+          "sha256": "292b9f55a996caa9fd8e3aaabaf496b4319eb25618931625fd9417e71322197a"
         },
         {
           "path": "cep/_signed/Baerista/win/signatures.xml",
           "installAs": "CEP/Baerista/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "71b98aabdd601e268fb7b9f125682085d602cf7c8155683202ef1f3d878a0371"
+          "sha256": "74756f71fbd08df0057dc3dbbbd6dc09a042f19c7d49627905d8ced92d12f96d"
         }
       ]
     }
