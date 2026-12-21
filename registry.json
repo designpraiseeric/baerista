@@ -2,7 +2,7 @@
   "schema": 1,
   "bar": {
     "name": "Baerista",
-    "version": "0.4.12",
+    "version": "0.4.13",
     "dir": "cep/Baerista",
     "extensionId": "com.designpraise.baerista.panel",
     "site": "https://designpraiseeric.pages.dev/",
@@ -195,7 +195,7 @@
         "sha256": "2bff89378264a0e3e37226f0bb1aac24dd28498a5ae8f9ee46f2d9cc59919ef0"
       }
     ],
-    "changelog": "New licence: free tools are under PolyForm Shield (use them for any work, client work included; no competing resale). 0.4.10: Rhubarb Lip Sync installs from the bar on Apple Silicon Macs, so Sinew can turn dialogue into mouth shapes by itself. 0.4.9: Sinew Skin, the native skinning effect, now installs from the bar on Mac (restart After Effects, then Effect \u203a Sinew). 0.4.8: updates always install the newest version. 0.4.7: hover over any tool to see what it does. In 0.4: Mae Way, your off-menu.",
+    "changelog": "0.4.13: panels dock again. Baerista now puts a dockable copy of each panel in your own ScriptUI Panels folder (no admin rights needed) and gives panels you already have one too: restart After Effects once and open them docked. New licence: free tools are under PolyForm Shield (use them for any work, client work included; no competing resale). 0.4.10: Rhubarb Lip Sync installs from the bar on Apple Silicon Macs, so Sinew can turn dialogue into mouth shapes by itself. 0.4.9: Sinew Skin, the native skinning effect, now installs from the bar on Mac (restart After Effects, then Effect \u203a Sinew). 0.4.8: updates always install the newest version. 0.4.7: hover over any tool to see what it does. In 0.4: Mae Way, your off-menu.",
     "gumroad": "https://designpraiseeric.gumroad.com/l/baerista"
   },
   "tools": [
@@ -238,7 +238,7 @@
     {
       "id": "notable",
       "name": "Notaeble",
-      "version": "3.0.2",
+      "version": "3.0.3",
       "tier": "free",
       "kind": "scriptui-panel",
       "tag": "Notes, checklists and sketches docked beside your comp",
@@ -261,7 +261,7 @@
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/notable",
-      "changelog": "3.0.2: the panel drags bigger and smaller freely and smoothly (no more fighting or flicker while you stretch it), and a test run can never again point an open panel at someone else's notes. 3.0.1: the text box, tick list and canvas now fill the panel at every size, nothing is cut off in short panels (the frame and brush rows tuck under Options), the Tabs layout redraws cleanly, and a floating Notaeble window always closes. Notable is now Notaeble. Lay it out as tabs, stacked, side by side or one section (or let it choose), with Note and Sketch also as their own dockable panels. A smoothness slider steadies the pen and sets how many points the shape gets. New: eraser, select, move and scale, redo, line/rectangle/ellipse, taper, comp-shaped frame with safe areas, trace a frame, Sketch to Comp as one layer, per stroke, per colour or as masks, animated on with Trim Paths; checklists, clickable timecodes, notes tied to a comp or project, search, pins, export and import, light and dark. Your notes come along.",
+      "changelog": "3.0.3: when the panel is short, the brush, frame and smoothness rows tuck under Options instead of being cut off, and it never stops you making it smaller; a floating Notaeble says when a restart will let it dock. 3.0.2: the panel drags bigger and smaller freely and smoothly (no more fighting or flicker while you stretch it), and a test run can never again point an open panel at someone else's notes. 3.0.1: the text box, tick list and canvas now fill the panel at every size, nothing is cut off in short panels (the frame and brush rows tuck under Options), the Tabs layout redraws cleanly, and a floating Notaeble window always closes. Notable is now Notaeble. Lay it out as tabs, stacked, side by side or one section (or let it choose), with Note and Sketch also as their own dockable panels. A smoothness slider steadies the pen and sets how many points the shape gets. New: eraser, select, move and scale, redo, line/rectangle/ellipse, taper, comp-shaped frame with safe areas, trace a frame, Sketch to Comp as one layer, per stroke, per colour or as masks, animated on with Trim Paths; checklists, clickable timecodes, notes tied to a comp or project, search, pins, export and import, light and dark. Your notes come along.",
       "removes": [
         "ScriptUI Panels/Notable.jsx"
       ]
