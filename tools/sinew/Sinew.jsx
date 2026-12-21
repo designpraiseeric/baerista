@@ -48,7 +48,7 @@
 
 (function sinewMain(thisObj) {
 
-    var VERSION = "1.2.1";
+    var VERSION = "1.2.2";
     var TAG = "SINEW";
 
     // ── DesignPraise core (brand mark + update check) ── injected by build.py; edit lib/dp-core.jsxinc ──
@@ -1813,7 +1813,7 @@
                 text = runRhubarb(exe, audio.source.file, opts.dialog ? new File(opts.dialog) : null, opts.phonetic); how = "Rhubarb";
             } else if (!$.global.SINEW_HEADLESS) {
                 var f = File.openDialog("Rhubarb isn't installed. Pick a mouth-cue file (Rhubarb TSV/JSON/XML/DAT or Papagayo MOHO .dat)");
-                if (!f) return "Lip sync cancelled. Install Rhubarb Lip Sync (free) into " + Folder.userData.fsName + "/DesignPraise/Sinew/rhubarb to run it from here.";
+                if (!f) return "Lip sync cancelled. To have Sinew listen to the audio itself, install \"Rhubarb Lip Sync\" from Baerista (one click on Mac), or put Rhubarb in " + Folder.userData.fsName + "/DesignPraise/Sinew/rhubarb.";
                 text = readText(f); how = "cue file";
             } else throw new Error("No Rhubarb found and no cue file given.");
         }

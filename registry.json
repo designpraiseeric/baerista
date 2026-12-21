@@ -2,7 +2,7 @@
   "schema": 1,
   "bar": {
     "name": "Baerista",
-    "version": "0.4.9",
+    "version": "0.4.10",
     "dir": "cep/Baerista",
     "extensionId": "com.designpraise.baerista.panel",
     "site": "https://designpraiseeric.pages.dev/",
@@ -190,7 +190,7 @@
         "sha256": "192ac003e01b08e272fea0e95294bbf6707836d561b066caa3c51ef9656a1968"
       }
     ],
-    "changelog": "Sinew Skin, the native skinning effect, now installs from the bar on Mac (restart After Effects, then Effect \u203a Sinew). 0.4.8: updates always install the newest version. 0.4.7: hover over any tool to see what it does. In 0.4: Mae Way, your off-menu.",
+    "changelog": "Rhubarb Lip Sync installs from the bar on Apple Silicon Macs, so Sinew can turn dialogue into mouth shapes by itself. 0.4.9: Sinew Skin, the native skinning effect, now installs from the bar on Mac (restart After Effects, then Effect \u203a Sinew). 0.4.8: updates always install the newest version. 0.4.7: hover over any tool to see what it does. In 0.4: Mae Way, your off-menu.",
     "gumroad": "https://designpraiseeric.gumroad.com/l/baerista"
   },
   "tools": [
@@ -413,7 +413,7 @@
     {
       "id": "sinew",
       "name": "Sinew",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "tier": "free",
       "kind": "scriptui-panel",
       "tag": "Character, face and vehicle rigs from your layer names",
@@ -422,11 +422,11 @@
         {
           "path": "tools/sinew/Sinew.jsx",
           "installAs": "ScriptUI Panels/Sinew.jsx",
-          "sha256": "f22fd1dac1a6872461fe99a027e8278b9667efedf9a33d613d7d887c4ea87b2f"
+          "sha256": "795a0014e7b86cb080ab2e9599a4af343cb6116804771103e887be4893f5bc38"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/sinew",
-      "changelog": "1.2.1: Lip Sync from Speech tested running Rhubarb on real dialogue. New in 1.2: lip sync from speech sounds (Rhubarb or Papagayo cues \u2192 mouth shapes A\u2013H, X), a Flight rig (nose follows the path, banks into turns, 3D roll and pitch, turbulence), and turnarounds that swap Front / 3/4 / Side / Back drawings with cross-fades and mirrored side views."
+      "changelog": "1.2.2: points to the one-click Rhubarb in Baerista. 1.2.1: Lip Sync from Speech tested running Rhubarb on real dialogue. New in 1.2: lip sync from speech sounds (Rhubarb or Papagayo cues \u2192 mouth shapes A\u2013H, X), a Flight rig (nose follows the path, banks into turns, 3D roll and pitch, turbulence), and turnarounds that swap Front / 3/4 / Side / Back drawings with cross-fades and mirrored side views."
     },
     {
       "id": "sinewskin",
@@ -471,6 +471,109 @@
         }
       ],
       "changelog": "Bends a single drawing smoothly along 2 to 5 bones (no cutting into pieces), with elbows that keep their volume. GPU on Mac, 8/16/32-bit. New in 1.2: reaches targets closer than its tightest curl and out to full length. macOS for now; restart After Effects after installing."
+    },
+    {
+      "id": "rhubarb",
+      "name": "Rhubarb Lip Sync",
+      "version": "1.14.0",
+      "tier": "free",
+      "kind": "addon",
+      "hidden": true,
+      "dataDir": "Sinew/rhubarb",
+      "execs": [
+        "rhubarb"
+      ],
+      "tag": "Hears dialogue and picks mouth shapes for Sinew",
+      "tip": "Daniel Wolf's free Rhubarb Lip Sync (MIT), built for Apple Silicon. Sinew's Lip Sync from Speech uses it to turn a dialogue layer into mouth shapes. About 85 MB.",
+      "after": "Sinew \u203a Face \u203a Lip Sync from Speech now listens to your dialogue itself.",
+      "changelog": "Rhubarb 1.14.0 built natively for Apple Silicon (the official Mac build needs Rosetta, which newer macOS no longer offers).",
+      "files": [
+        {
+          "path": "plugins/rhubarb/mac/LICENSE.md",
+          "installAs": "DATA/Sinew/rhubarb/LICENSE.md",
+          "platform": "mac",
+          "sha256": "c9a10d99959990ec6802c5e2d519fb23665affa7ba32abbdea5b251ee5f93af6"
+        },
+        {
+          "path": "plugins/rhubarb/mac/rhubarb",
+          "installAs": "DATA/Sinew/rhubarb/rhubarb",
+          "platform": "mac",
+          "sha256": "0fa1bc49ef46dbad09697b269eb237f79f9e5d76eb01ec026601dcde1474b5f3",
+          "exec": true
+        },
+        {
+          "path": "plugins/rhubarb/mac/res/sphinx/cmudict-en-us.dict",
+          "installAs": "DATA/Sinew/rhubarb/res/sphinx/cmudict-en-us.dict",
+          "platform": "mac",
+          "sha256": "9de99dd2a24b63c653c1c30ab39388d05185cae36d0875f15c319b4ad6dc43af"
+        },
+        {
+          "path": "plugins/rhubarb/mac/res/sphinx/en-us-phone.lm.bin",
+          "installAs": "DATA/Sinew/rhubarb/res/sphinx/en-us-phone.lm.bin",
+          "platform": "mac",
+          "sha256": "c57e0fa4191b096b1279cfe3a77927f52568fdecfc6624ddb5cec9527c763a54"
+        },
+        {
+          "path": "plugins/rhubarb/mac/res/sphinx/en-us.lm.bin",
+          "installAs": "DATA/Sinew/rhubarb/res/sphinx/en-us.lm.bin",
+          "platform": "mac",
+          "sha256": "db21d0642286677699e6dbc859d2e5395570222361999387ce60f6e1d01995d6"
+        },
+        {
+          "path": "plugins/rhubarb/mac/res/sphinx/acoustic-model/README",
+          "installAs": "DATA/Sinew/rhubarb/res/sphinx/acoustic-model/README",
+          "platform": "mac",
+          "sha256": "8b88de980568509c646d0527b8414beef136964391903b40996d32f737bf752e"
+        },
+        {
+          "path": "plugins/rhubarb/mac/res/sphinx/acoustic-model/feat.params",
+          "installAs": "DATA/Sinew/rhubarb/res/sphinx/acoustic-model/feat.params",
+          "platform": "mac",
+          "sha256": "9f4883ca1680270667565cec30a0b827081799617bb825ff6adace06f50c178f"
+        },
+        {
+          "path": "plugins/rhubarb/mac/res/sphinx/acoustic-model/feature_transform",
+          "installAs": "DATA/Sinew/rhubarb/res/sphinx/acoustic-model/feature_transform",
+          "platform": "mac",
+          "sha256": "05cd0ef213623137b6ac76d72922776c8a14f252e032c4a3f331d41760ef30cc"
+        },
+        {
+          "path": "plugins/rhubarb/mac/res/sphinx/acoustic-model/mdef",
+          "installAs": "DATA/Sinew/rhubarb/res/sphinx/acoustic-model/mdef",
+          "platform": "mac",
+          "sha256": "a100d7401e8d59ed597ea6083e0acca77e41637b7db6db66f43a0799a2eba840"
+        },
+        {
+          "path": "plugins/rhubarb/mac/res/sphinx/acoustic-model/means",
+          "installAs": "DATA/Sinew/rhubarb/res/sphinx/acoustic-model/means",
+          "platform": "mac",
+          "sha256": "10c8a3c1b0718bc786f4c82ba1824b22cd9cdc7ffb0589559c08c0189884f0f1"
+        },
+        {
+          "path": "plugins/rhubarb/mac/res/sphinx/acoustic-model/mixture_weights",
+          "installAs": "DATA/Sinew/rhubarb/res/sphinx/acoustic-model/mixture_weights",
+          "platform": "mac",
+          "sha256": "a756459b78bfaf85ad59215c77caaf03f9e58e91956975e33de7b8179d551c1f"
+        },
+        {
+          "path": "plugins/rhubarb/mac/res/sphinx/acoustic-model/noisedict",
+          "installAs": "DATA/Sinew/rhubarb/res/sphinx/acoustic-model/noisedict",
+          "platform": "mac",
+          "sha256": "394633701a17db97a512838a79de395020fc571e0537b0498b2179f727642a48"
+        },
+        {
+          "path": "plugins/rhubarb/mac/res/sphinx/acoustic-model/transition_matrices",
+          "installAs": "DATA/Sinew/rhubarb/res/sphinx/acoustic-model/transition_matrices",
+          "platform": "mac",
+          "sha256": "020e3a8998d12db0d02b620aed95ee1534676fd8e50afaad29d5b432f1e6f893"
+        },
+        {
+          "path": "plugins/rhubarb/mac/res/sphinx/acoustic-model/variances",
+          "installAs": "DATA/Sinew/rhubarb/res/sphinx/acoustic-model/variances",
+          "platform": "mac",
+          "sha256": "66bc86ddf763cf27d6194247cbf4f2e912d78789ced246811e7f323f1e8280da"
+        }
+      ]
     },
     {
       "id": "dockview",
