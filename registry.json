@@ -185,7 +185,7 @@
         "sha256": "0dd652b9b18cba81103555800afc47d366fa981a35da0abbf9d023b482049678"
       }
     ],
-    "changelog": "Sinew Skin, the native skinning effect, now installs from the bar on Mac (restart After Effects, then Effect › Sinew). 0.4.8: updates always install the newest version. 0.4.7: hover over any tool to see what it does. In 0.4: Mae Way, your off-menu.",
+    "changelog": "Sinew Skin, the native skinning effect, now installs from the bar on Mac (restart After Effects, then Effect \u203a Sinew). 0.4.8: updates always install the newest version. 0.4.7: hover over any tool to see what it does. In 0.4: Mae Way, your off-menu.",
     "gumroad": "https://designpraiseeric.gumroad.com/l/baerista"
   },
   "tools": [
@@ -408,7 +408,7 @@
     {
       "id": "sinew",
       "name": "Sinew",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "tier": "free",
       "kind": "scriptui-panel",
       "tag": "Character, face and vehicle rigs from your layer names",
@@ -417,7 +417,7 @@
         {
           "path": "tools/sinew/Sinew.jsx",
           "installAs": "ScriptUI Panels/Sinew.jsx",
-          "sha256": "4dc5c5f47618472f50c339f3e114b804927a900eb124f9786dcfa4f7df42d5a7"
+          "sha256": "503a0a5c67f1e3c98cf71fa377cb814aca76d095242cc90ed7a2b3da81abdb1d"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/sinew",

@@ -48,7 +48,7 @@
 
 (function sinewMain(thisObj) {
 
-    var VERSION = "1.1.0";
+    var VERSION = "1.2.0";
     var TAG = "SINEW";
 
 //@@DP_CORE@@
@@ -88,6 +88,9 @@
         curl: "Sinew Curl", spread: "Sinew Spread", wave: "Sinew Wave", wSpeed: "Sinew Wave Speed", wLen: "Sinew Wave Length",
         ovAmt: "Sinew Overlap", ovFreq: "Sinew Overlap Freq", ovDamp: "Sinew Overlap Damping",
         brAmt: "Sinew Breath", brRate: "Sinew Breaths/Min",
+        tBlend: "Sinew View Blend", tMirror: "Sinew Mirror Views", tVAngle: "Sinew View Angle", tVFrom: "Sinew View From", tVTo: "Sinew View To",
+        flyNose: "Sinew Nose Angle", flyFollow: "Sinew Follow", flyAhead: "Sinew Look Ahead", flyBank: "Sinew Bank", flyMax: "Sinew Max Bank",
+        flySquash: "Sinew Bank Squash", flyFlip: "Sinew Flip Left", flyTurb: "Sinew Turbulence", flyTurbF: "Sinew Turbulence Speed", flyOut: "Sinew Bank (out)",
         lipFloor: "Sinew Lip Floor", lipPeak: "Sinew Lip Peak", lipShapes: "Sinew Lip Shapes",
         shRange: "Sinew Shadow Lift Range",
         wRad: "Sinew Wheel Radius", wSlip: "Sinew Wheel Slip %",
@@ -391,6 +394,33 @@
             'i*' + fd].join("\n");
     };
 
+    // 1.2: view drawings — "Head Front / 3/4 / Side / Back" swap by angle, side views mirror for the other way
+    function viewOf(nm) {
+        var raw = " " + String(nm).toLowerCase().replace(/[_\-.]+/g, " ") + " ", v = null, m;
+        if ((m = raw.match(/ (back|rear) ?(3\/4|34|three ?quarters?|tq) /))) v = 135;
+        else if ((m = raw.match(/ (3\/4|34|three ?quarters?|tq) ?(back|rear) /))) v = 135;
+        else if ((m = raw.match(/ (3\/4|34|three ?quarters?|tq) /))) v = 45;
+        else if ((m = raw.match(/ (side|profile) /))) v = 90;
+        else if ((m = raw.match(/ (back|rear) /))) v = 180;
+        else if ((m = raw.match(/ (front) /))) v = 0;
+        if (v === null) return null;
+        var base = raw.replace(m[0], " ").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+        return { angle: v, base: base };
+    }
+    GEN.turnViewOpacity = function (turnName) {
+        return ['// Sinew turnaround (view drawing: shows near its own angle, cross-fades to the next)', turnHead(turnName),
+            'var a0 = Math.abs((((A + 180) % 360) + 360) % 360 - 180), lo = effect("Sinew View From")("Slider"), hi = effect("Sinew View To")("Slider");',
+            'var b = Math.max(0.001, tn.effect("Sinew View Blend")("Slider")/2);',
+            'var up = lo <= 0 ? 1 : clamp((a0 - lo + b)/(2*b), 0, 1), dn = hi >= 180 ? 1 : clamp((hi + b - a0)/(2*b), 0, 1);',
+            'value*Math.min(up, dn)'].join("\n");
+    };
+    GEN.turnViewScale = function (turnName) {
+        return ['// Sinew turnaround (view drawing: mirrors when turning the other way)', turnHead(turnName),
+            'var a0 = (((A + 180) % 360) + 360) % 360 - 180, va = effect("Sinew View Angle")("Slider");',
+            'var fl = (a0 < 0 && va > 0 && va < 180 && tn.effect("Sinew Mirror Views")("Checkbox") > 0) ? -1 : 1;',
+            '[value[0]*fl, value[1]]'].join("\n");
+    };
+
     // ---------------------------------------------------------------- 1.1: vehicles
     // Wheel: rolls by the distance its centre travels along the vehicle's forward axis (exact, reversible).
     GEN.wheel = function () {
@@ -528,10 +558,10 @@
     }
     var FORCED = null; // API passes layers explicitly (selection order is not guaranteed by scripting)
     function selList(c) { return FORCED || c.selectedLayers; }
-    function sel(c, min, max, what) {
+    function sel(c, min, max, what, ok3D) {
         var s = selList(c);
         if (s.length < min || s.length > max) throw new Error("Select " + what + ".");
-        for (var i = 0; i < s.length; i++) if (s[i].threeDLayer) throw new Error(s[i].name + " is 3D — Sinew rigs 2D layers.");
+        for (var i = 0; i < s.length; i++) if (s[i].threeDLayer && !ok3D) throw new Error(s[i].name + " is 3D — Sinew rigs 2D layers.");
         return s;
     }
     function TG(l) { return l.property("ADBE Transform Group"); }
@@ -1225,6 +1255,176 @@
         return "Lip sync: " + audio.name + " drives " + shapes + " mouth shape(s) (Mouth 1 = closed). Tune Sinew Lip Floor / Peak on " + face.name + ".";
     };
 
+    // ---------------------------------------------------------------- 1.2: lip sync from speech sounds
+    // Mouth shapes follow the sounds in the dialogue (Rhubarb shapes A–H, X), not just its loudness.
+    // Cues come from Rhubarb Lip Sync (run here if installed) or from a cue file it or Papagayo wrote.
+    var VIS = {
+        order: ["A", "B", "C", "D", "E", "F", "G", "H", "X"],
+        // when a shape isn't drawn, use the nearest one that is
+        fallback: { A: "AXB", B: "BCA", C: "CBD", D: "DCB", E: "ECFD", F: "FEBA", G: "GBA", H: "HCB", X: "XAB" },
+        preston: { ai: "D", a: "D", e: "C", o: "E", u: "F", etc: "B", fv: "G", l: "H", wq: "F", mbp: "A", rest: "X" },
+        words: {
+            X: /^(rest|idle|neutral|silence|sil|x)$/, A: /^(mbp|mb|closed|close|mmm|shut)$/,
+            B: /^(etc|consonants?|teeth|ee|ksn|cdg|s|t|k|clench(ed)?)$/, C: /^(eh|ae|open|i)$/,
+            D: /^(ai|aa|ah|wide)$/, E: /^(o|oh|round(ed)?|er)$/, F: /^(u|oo|uw|w|wq|ou|pucker(ed)?)$/,
+            G: /^(fv|f|v)$/, H: /^(l|th|tongue)$/
+        }
+    };
+    function mouthWords(nm) {
+        var s = String(nm).replace(/[_\-.]+/g, " ").replace(/\b(snw|mouth|mouths|lips?|jaw)\b/gi, " ").replace(/^\s+|\s+$/g, "");
+        return s.length ? s.split(/\s+/) : [];
+    }
+    function visemeLetters(names) {
+        var i, j, w, out = [], preston = false, any = false;
+        for (i = 0; i < names.length; i++) { w = mouthWords(names[i]); for (j = 0; j < w.length; j++) if (/^(ai|mbp|fv|wq|etc|rest|o|u)$/i.test(w[j])) preston = true; }
+        for (i = 0; i < names.length; i++) {
+            w = mouthWords(names[i]); var v = "";
+            for (j = 0; j < w.length && !v; j++) {
+                var t = w[j], tl = t.toLowerCase();
+                if (preston && VIS.preston[tl]) v = VIS.preston[tl];
+                else if (!preston && /^[a-hx]$/i.test(t)) v = t.toUpperCase();
+                else for (var k in VIS.words) if (VIS.words[k].test(tl)) { v = k; break; }
+            }
+            if (v) any = true;
+            out.push(v);
+        }
+        for (i = 0; i < out.length; i++) if (!out[i]) out[i] = any ? "" : (VIS.order[i] || "");
+        return out;
+    }
+    function visemeIndex(letters) {          // Rhubarb letter → 1-based mouth number
+        var map = {}, L, i, k;
+        for (k = 0; k < VIS.order.length; k++) {
+            L = VIS.order[k]; var ch = VIS.fallback[L], hit = 0;
+            for (i = 0; i < ch.length && !hit; i++) for (var m = 0; m < letters.length; m++) if (letters[m] === ch.charAt(i)) { hit = m + 1; break; }
+            map[L] = hit || 1;
+        }
+        return map;
+    }
+    function cueLetter(tok) {
+        var t = String(tok).replace(/^\s+|\s+$/g, "");
+        if (/^[A-HX]$/.test(t)) return t;
+        var p = VIS.preston[t.toLowerCase()]; return p || "";
+    }
+    function parseCues(text, fps) {
+        var s = String(text), cues = [], m, re;
+        if (/"mouthCues"/.test(s)) {
+            re = /"start"\s*:\s*([0-9.]+)[^}]*?"value"\s*:\s*"([A-Za-z]+)"/g;
+            while ((m = re.exec(s))) cues.push([+m[1], cueLetter(m[2])]);
+        } else if (/<mouthCue/.test(s)) {
+            re = /<mouthCue[^>]*start="([0-9.]+)"[^>]*>\s*([A-Za-z]+)\s*</g;
+            while ((m = re.exec(s))) cues.push([+m[1], cueLetter(m[2])]);
+        } else if (/^\s*MohoSwitch/i.test(s)) {
+            var lines = s.split(/\r\n|\r|\n/);
+            for (var i = 1; i < lines.length; i++) { m = lines[i].match(/^\s*([0-9]+)\s+(\S+)/); if (m) cues.push([(+m[1] - 1) / fps, cueLetter(m[2])]); }
+        } else {
+            var ls = s.split(/\r\n|\r|\n/);
+            for (var j = 0; j < ls.length; j++) { m = ls[j].match(/^\s*([0-9.]+)\s+([A-Za-z]+)\s*$/); if (m) cues.push([+m[1], cueLetter(m[2])]); }
+        }
+        var out = [];
+        for (var c = 0; c < cues.length; c++) if (cues[c][1]) out.push(cues[c]);
+        out.sort(function (a, b) { return a[0] - b[0]; });
+        if (!out.length) throw new Error("No mouth cues in that file. Use Rhubarb (TSV, JSON, XML or DAT) or a Papagayo MOHO export.");
+        return out;
+    }
+    var IS_WIN = $.os.indexOf("Windows") >= 0;
+    function rhubarbPath(opt) {
+        var c = [];
+        if (opt) c.push(opt);
+        var saved = app.settings.haveSetting("Sinew", "rhubarb") ? app.settings.getSetting("Sinew", "rhubarb") : "";
+        if (saved) c.push(saved);
+        var base = Folder.userData.fsName + "/DesignPraise/Sinew/rhubarb/";
+        c.push(base + (IS_WIN ? "rhubarb.exe" : "rhubarb"));
+        if (!IS_WIN) { c.push("/opt/homebrew/bin/rhubarb"); c.push("/usr/local/bin/rhubarb"); }
+        for (var i = 0; i < c.length; i++) if (new File(c[i]).exists) return new File(c[i]).fsName;
+        return "";
+    }
+    function sh(s) { return IS_WIN ? '"' + s + '"' : "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+    function runRhubarb(exe, audioFile, dialogFile, phonetic) {
+        var tmp = Folder.temp.fsName + "/sinew_lip_" + (new Date().getTime()), src = audioFile.fsName, wav = src;
+        if (!/\.(wav|ogg)$/i.test(src)) {
+            if (IS_WIN) throw new Error("Rhubarb reads WAV or Ogg. Export the dialogue as WAV, or pick a cue file instead.");
+            wav = tmp + ".wav";
+            system.callSystem("/usr/bin/afconvert -f WAVE -d LEI16@22050 " + sh(src) + " " + sh(wav));
+            if (!new File(wav).exists) throw new Error("Couldn't convert " + audioFile.displayName + " to WAV for Rhubarb.");
+        }
+        var out = tmp + ".tsv";
+        var cmd = sh(exe) + " -q -f tsv --extendedShapes GHX" + (phonetic ? " -r phonetic" : "") +
+            (dialogFile ? " -d " + sh(dialogFile.fsName) : "") + " -o " + sh(out) + " " + sh(wav);
+        var log = system.callSystem(IS_WIN ? 'cmd /c "' + cmd + '"' : cmd);
+        var f = new File(out);
+        if (!f.exists) throw new Error("Rhubarb didn't finish: " + String(log).slice(0, 300));
+        var t = readText(f); f.remove(); if (wav !== src) new File(wav).remove();
+        return t;
+    }
+    function mouthLetters(c, face) {
+        var i, L, list = [];
+        for (i = 1; i <= c.numLayers; i++) {
+            L = c.layer(i);
+            var mi = FXP(L).property(FX.mIdx);
+            if (mi) list.push({ idx: mi.property(1).value, name: L.name });
+            else if (L.timeRemapEnabled && /Sinew mouth shape \(precomp/.test(L.property("ADBE Time Remapping").expression)) {
+                var src = L.source, n = Math.max(1, Math.round(src.duration / src.frameDuration)), names = [];
+                for (var k = 0; k < n; k++) names.push("Mouth " + (k + 1));
+                if (src.markerProperty && src.markerProperty.numKeys) {          // precomp markers can name the shapes
+                    for (k = 1; k <= src.markerProperty.numKeys; k++) {
+                        var fr = Math.round(src.markerProperty.keyTime(k) / src.frameDuration);
+                        if (fr < n) names[fr] = src.markerProperty.keyValue(k).comment;
+                    }
+                }
+                return visemeLetters(names);
+            }
+        }
+        sortByIndex(list);
+        var nm = []; for (i = 0; i < list.length; i++) nm.push(list[i].name);
+        if (!nm.length) { var n2 = Math.max(1, Math.round(fxv(face, FX.lipShapes).value)); for (i = 0; i < n2; i++) nm.push("Mouth " + (i + 1)); }
+        return visemeLetters(nm);
+    }
+
+    CMD.lipSyncSpeech = function (opts) {
+        opts = opts || {};
+        var c = comp(), s = selList(c), i, audio = null, face = null;
+        for (i = 0; i < s.length; i++) {
+            if (s[i].hasAudio && !s[i].hasVideo) audio = s[i];
+            else if (FXP(s[i]).property(FX.fMouth)) face = s[i];
+        }
+        if (!face) face = byName(c, "SNW Face");
+        if (!face) throw new Error("Run Face Rig first (it creates SNW Face with the mouth shapes).");
+        var text = opts.cueText || "", how = "";
+        if (!text && opts.cueFile) { text = readText(new File(opts.cueFile)); how = "cue file"; }
+        if (!text && !opts.cues) {
+            if (!audio) throw new Error("Select the dialogue audio layer (and SNW Face).");
+            var exe = rhubarbPath(opts.rhubarb);
+            if (exe && audio.source && audio.source.file) {
+                text = runRhubarb(exe, audio.source.file, opts.dialog ? new File(opts.dialog) : null, opts.phonetic); how = "Rhubarb";
+            } else if (!$.global.SINEW_HEADLESS) {
+                var f = File.openDialog("Rhubarb isn't installed. Pick a mouth-cue file (Rhubarb TSV/JSON/XML/DAT or Papagayo MOHO .dat)");
+                if (!f) return "Lip sync cancelled. Install Rhubarb Lip Sync (free) into " + Folder.userData.fsName + "/DesignPraise/Sinew/rhubarb to run it from here.";
+                text = readText(f); how = "cue file";
+            } else throw new Error("No Rhubarb found and no cue file given.");
+        }
+        var cues = opts.cues || parseCues(text, opts.fps || c.frameRate);
+        var letters = mouthLetters(c, face), map = visemeIndex(letters);
+        var t0 = audio ? audio.startTime : (opts.offset || 0), sp = audio ? audio.stretch / 100 : 1;
+        var p = fxv(face, FX.fMouth);
+        p.expression = ""; p.expressionEnabled = false;
+        while (p.numKeys) p.removeKey(1);
+        var times = [], vals = [], last = -1, fd = c.frameDuration;
+        for (i = 0; i < cues.length; i++) {
+            var v = map[cues[i][1]] || 1, t = t0 + cues[i][0] * sp;
+            t = Math.round(t / fd) * fd;
+            if (v === last) continue;
+            if (times.length && Math.abs(times[times.length - 1] - t) < fd / 2) { vals[vals.length - 1] = v; last = v; continue; }
+            times.push(t); vals.push(v); last = v;
+        }
+        if (!times.length) throw new Error("No usable cues.");
+        p.setValuesAtTimes(times, vals);
+        for (i = 1; i <= p.numKeys; i++) p.setInterpolationTypeAtKey(i, KeyframeInterpolationType.HOLD, KeyframeInterpolationType.HOLD);
+        var used = {}; for (i = 0; i < letters.length; i++) if (letters[i]) used[letters[i]] = 1;
+        var drawn = []; for (var k in used) drawn.push(k);
+        return "Lip sync (" + (how || "cues") + "): " + p.numKeys + " mouth changes" + (audio ? " for " + audio.name : "") +
+            ". Shapes drawn: " + (drawn.length ? drawn.sort().join(" ") : "numbered") + "; missing ones use the nearest drawn shape. Keys are on Sinew Mouth, so you can edit them.";
+    };
+
     CMD.foreshorten = function () {
         var c = comp(), t = c.time, ctrls = limbCtrls(c, true), notes = [], i, n = 0;
         if (!ctrls.length) throw new Error("Select limb controllers (SNW … IK).");
@@ -1278,21 +1478,45 @@
         var box = unionBox(refs, t), cx = (box.x0 + box.x1) / 2, w = box.x1 - box.x0, n = list.length;
         var turn = makeController(c, "SNW Turn", [cx, box.y0 - 70], "ring", [0.2, 0.9, 0.8]);
         addFx(turn, "ADBE Angle Control", FX.turn, 0); slider(turn, FX.tWidth, fmt(Math.max(10, w * 0.25))); slider(turn, FX.tSquash, 0);
-        var views = 0;
+        slider(turn, FX.tBlend, 20); checkbox(turn, FX.tMirror, 1);
+        // view drawings: group by base name, each view shows between the midpoints to its neighbours
+        var groups = {}, vInfo = [], nViews = 0;
         for (i = 0; i < n; i++) {
-            var L = list[i].L, z = n > 1 ? 1 - 2 * i / (n - 1) : 0, x0 = compPt(L, t)[0] - cx;
-            slider(L, FX.depth, fmt(z)); slider(L, FX.tX0, fmt(x0)); slider(L, FX.tFrom, -180); slider(L, FX.tTo, 180);
+            var vw = viewOf(list[i].L.name); vInfo.push(vw);
+            if (vw) { if (!groups[vw.base]) groups[vw.base] = []; groups[vw.base].push(vw.angle); }
+        }
+        function range(vw) {
+            var g = groups[vw.base].slice(0).sort(function (a, b) { return a - b; }), k = 0, lo = 0, hi = 180;
+            for (k = 0; k < g.length; k++) if (g[k] === vw.angle) break;
+            if (k > 0) lo = (g[k - 1] + vw.angle) / 2;
+            if (k < g.length - 1) hi = (g[k + 1] + vw.angle) / 2;
+            return [lo, hi];
+        }
+        var views = 0, gz = {};
+        for (i = 0; i < n; i++) {
+            var L = list[i].L, z = n > 1 ? 1 - 2 * i / (n - 1) : 0, x0 = compPt(L, t)[0] - cx, vwi = vInfo[i];
+            if (vwi && groups[vwi.base].length > 1) { if (gz[vwi.base] === undefined) gz[vwi.base] = z; z = gz[vwi.base]; }   // one part, one depth
+            slider(L, FX.depth, fmt(z)); slider(L, FX.tX0, fmt(x0));
             if (!P(L, "ADBE Position").dimensionsSeparated) setExpr(P(L, "ADBE Position"), GEN.turnPos(turn.name), L, notes, "position");
             else notes.push(L.name + ": join Position dimensions first");
-            setExpr(P(L, "ADBE Scale"), GEN.turnScale(turn.name), L, notes, "scale");
-            setExpr(P(L, "ADBE Opacity"), GEN.turnOpacity(turn.name), L, notes, "opacity");
+            if (vwi && groups[vwi.base].length > 1) {
+                var rg = range(vwi);
+                slider(L, FX.tVAngle, vwi.angle); slider(L, FX.tVFrom, rg[0]); slider(L, FX.tVTo, rg[1]);
+                setExpr(P(L, "ADBE Scale"), GEN.turnViewScale(turn.name), L, notes, "scale");
+                setExpr(P(L, "ADBE Opacity"), GEN.turnViewOpacity(turn.name), L, notes, "opacity");
+                nViews++;
+            } else {
+                slider(L, FX.tFrom, -180); slider(L, FX.tTo, 180);
+                setExpr(P(L, "ADBE Scale"), GEN.turnScale(turn.name), L, notes, "scale");
+                setExpr(P(L, "ADBE Opacity"), GEN.turnOpacity(turn.name), L, notes, "opacity");
+            }
             if (L.source instanceof CompItem && L.canSetTimeRemapEnabled) {
                 var src = L.source, nf = Math.round(src.duration / src.frameDuration);
                 if (nf > 1) { L.timeRemapEnabled = true; L.property("ADBE Time Remapping").expression = GEN.turnRemap(turn.name, nf, fmt(src.frameDuration)); views++; }
             }
             L.comment = [TAG, VERSION, "turn", turn.id].join("|");
         }
-        return "Turnaround on " + n + " part(s)" + (views ? " (" + views + " with view swapping)" : "") + ": turn the Sinew Turn dial on " + turn.name +
+        return "Turnaround on " + n + " part(s)" + (views ? " (" + views + " precomp(s) swapping views)" : "") + (nViews ? " (" + nViews + " view drawings swap by angle, side views mirror)" : "") + ": turn the Sinew Turn dial on " + turn.name +
             ". Depth (+ front, − back) sets parallax; Show From/To hide parts outside an angle range (duplicate a part for front/back copies). Precomps with one view per frame swap drawings automatically." + (notes.length ? " Notes: " + notes.join("; ") : "");
     };
 
@@ -1326,6 +1550,75 @@
             if (setExpr(ROT(s[i]), GEN.spin('effect("Sinew RPM")("Slider")'), s[i], notes, "rotation")) n++;
         }
         return n + " spinner(s) at 600 RPM. Keyframe Sinew RPM to spin up or wind down smoothly." + (notes.length ? " Notes: " + notes.join("; ") : "");
+    };
+
+    // ---------------------------------------------------------------- 1.2: flight (planes, birds, rockets, drones)
+    var FLY_HEAD = [
+        'var fd = thisComp.frameDuration, h = Math.max(1, effect("Sinew Look Ahead")("Slider"))*fd, P = transform.position;',
+        'function ang(d) { while (d > 180) d -= 360; while (d < -180) d += 360; return d; }',
+        'function vel(t) { var a = P.valueAtTime(t - h), b = P.valueAtTime(t + h); return [b[0]-a[0], b[1]-a[1], (b.length > 2 ? b[2]-a[2] : 0)]; }',
+        'function hd(t) { var v = vel(t), k = 0;',
+        '  while (v[0]*v[0] + v[1]*v[1] < 1e-6 && k < 120) { k++; v = vel(t - k*fd); if (v[0]*v[0] + v[1]*v[1] < 1e-6) v = vel(t + k*fd); }',
+        '  return Math.atan2(v[1], v[0])*180/Math.PI; }'].join("\n");
+    GEN.flyBank = function () {
+        return ['// Sinew flight: bank from turn rate (deg), read by rotation/scale',
+            FLY_HEAD,
+            'var w = ang(hd(time + h) - hd(time - h))/(2*h), mx = Math.abs(effect("Sinew Max Bank")("Slider"));',
+            'clamp(w*effect("Sinew Bank")("Slider")/100, -mx, mx)'].join("\n");
+    };
+    GEN.flyRot = function () {
+        return ['// Sinew flight: nose follows the path',
+            FLY_HEAD,
+            'value + ang(hd(time) - effect("Sinew Nose Angle")("Slider"))*effect("Sinew Follow")("Slider")/100'].join("\n");
+    };
+    GEN.flyScale = function () {
+        return ['// Sinew flight: banking squeezes the wings; optional flip when flying left',
+            FLY_HEAD,
+            'var b = effect("Sinew Bank (out)")("Slider")*Math.PI/180, sq = effect("Sinew Bank Squash")("Slider")/100;',
+            'var k = 1 - sq*(1 - Math.max(0.12, Math.abs(Math.cos(b))));',
+            'var fl = (effect("Sinew Flip Left")("Checkbox") > 0 && Math.abs(ang(hd(time))) > 90) ? -1 : 1;',
+            'var s = [value[0], value[1]*k*fl]; if (value.length > 2) s.push(value[2]); s'].join("\n");
+    };
+    GEN.flyRoll3D = function () { return '// Sinew flight (3D): roll into the turn\nvalue + effect("Sinew Bank (out)")("Slider")'; };
+    GEN.flyPitch3D = function () {
+        return ['// Sinew flight (3D): nose dips into or out of the screen',
+            FLY_HEAD,
+            'var v = vel(time), hz = Math.sqrt(v[0]*v[0] + v[1]*v[1]);',
+            'value + (hz + Math.abs(v[2]) > 1e-6 ? -Math.atan2(v[2], hz)*180/Math.PI : 0)*effect("Sinew Follow")("Slider")/100'].join("\n");
+    };
+    GEN.flyTurb = function () {
+        return '// Sinew flight: turbulence (moves the layer around its path, path stays clean)\nvar a = effect("Sinew Turbulence")("Slider"), f = effect("Sinew Turbulence Speed")("Slider");\na > 0 ? value - (wiggle(f, a) - value) : value';
+    };
+
+    CMD.flight = function (opts) {
+        opts = opts || {};
+        var c = comp(), s = sel(c, 1, 20, "the plane / bird / rocket layer(s) with an animated position path", true), notes = [], n = 0, i;
+        for (i = 0; i < s.length; i++) {
+            var Lf = s[i];
+            if (Lf.autoOrient !== AutoOrientType.NO_AUTO_ORIENT) { Lf.autoOrient = AutoOrientType.NO_AUTO_ORIENT; notes.push(Lf.name + ": Auto-Orient turned off (Sinew steers it)"); }
+            if (P(Lf, "ADBE Position").dimensionsSeparated) { notes.push(Lf.name + ": position dimensions are separated, skipped"); continue; }
+            if (P(Lf, "ADBE Position").numKeys < 2 && P(Lf, "ADBE Position").expression === "") notes.push(Lf.name + ": position has no path yet — keyframe it and the rig follows");
+            slider(Lf, FX.flyNose, opts.nose !== undefined ? opts.nose : 0);
+            slider(Lf, FX.flyFollow, 100);
+            slider(Lf, FX.flyAhead, 3);
+            slider(Lf, FX.flyBank, opts.bank !== undefined ? opts.bank : 60);
+            slider(Lf, FX.flyMax, 60);
+            slider(Lf, FX.flySquash, Lf.threeDLayer ? 0 : 100);
+            checkbox(Lf, FX.flyFlip, opts.flip ? 1 : 0);
+            slider(Lf, FX.flyTurb, 0); slider(Lf, FX.flyTurbF, 1.5);
+            var bo = slider(Lf, FX.flyOut, 0);
+            bo.property(1).expression = GEN.flyBank();
+            setExpr(ROT(Lf), GEN.flyRot(), Lf, notes, "rotation");
+            if (Lf.threeDLayer) {
+                setExpr(P(Lf, "ADBE Rotate X"), GEN.flyRoll3D(), Lf, notes, "X rotation");
+                setExpr(P(Lf, "ADBE Rotate Y"), GEN.flyPitch3D(), Lf, notes, "Y rotation");
+            } else setExpr(P(Lf, "ADBE Scale"), GEN.flyScale(), Lf, notes, "scale");
+            setExpr(P(Lf, "ADBE Anchor Point"), GEN.flyTurb(), Lf, notes, "anchor point");
+            Lf.comment = [TAG, VERSION, "flight"].join("|");
+            n++;
+        }
+        return "Flight: " + n + " layer(s) follow their path and bank into turns" + (n && s[0].threeDLayer ? " (3D: roll + pitch)" : "") +
+            ". Set Sinew Nose Angle to the way the drawing faces (0 = right). Bank, Max Bank, Turbulence and Flip Left are on the layer." + (notes.length ? " Notes: " + notes.join("; ") : "");
     };
 
     CMD.bicycle = function () {
@@ -1635,7 +1928,7 @@
             try { return (opts instanceof Array) ? CMD[cmd].apply(null, opts) : CMD[cmd](opts); } finally { FORCED = null; app.endUndoGroup(); }
         }
     };
-    API._test = { jointPoint: jointPoint, toJSON: toJSON, norm180: norm180, safeName: safeName, fmt: fmt, classifyName: classifyName, lerpV: lerpV };
+    API._test = { jointPoint: jointPoint, toJSON: toJSON, norm180: norm180, safeName: safeName, fmt: fmt, classifyName: classifyName, lerpV: lerpV, viewOf: viewOf, visemeLetters: visemeLetters, visemeIndex: visemeIndex, parseCues: parseCues };
     $.global.Sinew = API;
 
     // =====================================================================
@@ -1718,6 +2011,7 @@
         var bFace = btn(ff1, "Face Rig", "Face parts (+ head) → joystick head turn, eye target, brows, mouth shapes.");
         var cBlink = ff1.add("checkbox", undefined, "blink eyes"); cBlink.value = true;
         var bLip = btn(tF, "Lip Sync from Audio", "Dialogue audio layer (+ SNW Face) → mouth shapes follow the voice.");
+        var bLipS = btn(tF, "Lip Sync from Speech…", "Mouths follow the speech sounds (Rhubarb shapes A–H, X). Runs Rhubarb Lip Sync if installed, or reads its cue file / a Papagayo export.");
 
         var dd1 = row(tD);
         var bFore = btn(dd1, "Stretch & Foreshorten", "Limb controllers → Length % per bone, Stretch %, Keep Volume, \"<bone> FS\" art swap.");
@@ -1728,6 +2022,7 @@
         var bSusp = btn(vv1, "Suspension", "Vehicle body tilts and bounces with acceleration.");
         var vv2 = row(tV);
         var bProp = btn(vv2, "Propeller", "Spin at RPM (keyframe RPM to spin up/down).");
+        var bFly = btn(vv2, "Flight", "Plane/bird/rocket with a position path: nose follows the path, banks into turns, optional turbulence. 3D layers roll and pitch.");
         var bBike = btn(vv2, "Bicycle Crank", "Crank + pedals (+ rear wheel, + foot IK controllers).");
 
         var pb = row(tP);
@@ -1772,7 +2067,7 @@
         bMir.onClick = run("Mirror Pose", CMD.mirrorPose);
         bSave.onClick = function () { try { status.text = CMD.savePose(eName.text); refreshPoses(); } catch (e) { status.text = "⚠ " + e.message; } };
         bApply.onClick = run("Apply Pose", function () { if (!dPose.selection) throw new Error("No pose selected."); return CMD.applyPose(dPose.selection.text, true); });
-        bRef.onClick = refreshPoses;
+        bRef.onClick = function () { refreshPoses(); status.text = dPose.items.length + " saved pose(s)."; };
         bBake.onClick = run("Bake", CMD.bake);
         bUn.onClick = run("Unbake", CMD.unbake);
         bDoc.onClick = function () { try { status.text = CMD.doctor(); } catch (e) { status.text = "⚠ " + e.message; } };
@@ -1789,16 +2084,18 @@
         bShadow.onClick = run("Contact Shadow", CMD.contactShadow);
         bFace.onClick = run("Face Rig", function () { return CMD.faceRig({ blink: cBlink.value }); });
         bLip.onClick = run("Lip Sync", CMD.lipSync);
+        bLipS.onClick = run("Lip Sync from Speech", CMD.lipSyncSpeech);
         bFore.onClick = run("Stretch & Foreshorten", CMD.foreshorten);
         bTurn.onClick = run("Turnaround", CMD.turnaround);
         bWheel.onClick = run("Wheels", CMD.wheels);
         bSusp.onClick = run("Suspension", CMD.suspension);
         bProp.onClick = run("Propeller", CMD.propeller);
+        bFly.onClick = run("Flight", CMD.flight);
         bBike.onClick = run("Bicycle", CMD.bicycle);
         bBl.onClick = run("Breakdown", function () { if (!dA.selection || !dB.selection) throw new Error("Save two poses first."); return CMD.applyBlend(dA.selection.text, dB.selection.text, Math.round(sBl.value)); });
         DP.footer(w, { id: "sinew", name: "Sinew", version: VERSION });
         refreshPoses();
-        if (typeof $.global.__sinewUITest === "function") { try { $.global.__sinewUITest(w, status); } catch (eT) {} }   // test harness hook
+        if (typeof $.global.__sinewUITest === "function") { try { $.global.__sinewUITest(w, status); } catch (eT) {} return w; }   // test harness hook
         w.onResizing = w.onResize = function () { this.layout.resize(); };
         if (w instanceof Window) { w.center(); w.show(); } else { w.layout.layout(true); }
         return w;
