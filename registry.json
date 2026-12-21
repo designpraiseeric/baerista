@@ -421,7 +421,7 @@
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/sinew",
-      "changelog": "New: one-click biped and quadruped Auto-Rig, face rig with lip sync, stretch and foreshortening, 360\u00b0 turnarounds, vehicles (wheels, suspension, propellers, bicycles), foot roll, fingers, bend chains, overlap, breathing, contact shadows and pose breakdowns."
+      "changelog": "New in 1.2: lip sync from speech sounds (Rhubarb or Papagayo cues → mouth shapes A–H, X), a Flight rig (nose follows the path, banks into turns, 3D roll and pitch, turbulence), and turnarounds that swap Front / 3/4 / Side / Back drawings with cross-fades and mirrored side views."
     },
     {
       "id": "sinewskin",
