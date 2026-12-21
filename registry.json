@@ -2,7 +2,7 @@
   "schema": 1,
   "bar": {
     "name": "Baerista",
-    "version": "0.4.11",
+    "version": "0.4.12",
     "dir": "cep/Baerista",
     "extensionId": "com.designpraise.baerista.panel",
     "site": "https://designpraiseeric.pages.dev/",
@@ -238,7 +238,7 @@
     {
       "id": "notable",
       "name": "Notaeble",
-      "version": "3.0.0",
+      "version": "3.0.1",
       "tier": "free",
       "kind": "scriptui-panel",
       "tag": "Notes, checklists and sketches docked beside your comp",
@@ -247,21 +247,21 @@
         {
           "path": "tools/notable/Notaeble.jsx",
           "installAs": "ScriptUI Panels/Notaeble.jsx",
-          "sha256": "4ce84d2919e86ea504c5897db325605ed05cab7e16e3376c70344e43be961403"
+          "sha256": "d31856e5278848db4edd9d46ec8b962dcddde5da2ef98a5bbb08bc90a27f3629"
         },
         {
           "path": "tools/notable/Notaeble Note.jsx",
           "installAs": "ScriptUI Panels/Notaeble Note.jsx",
-          "sha256": "9eaf137dbdc09325e79a0f21b203542bc73a59bbd9e17b41d6ce18fe599187e0"
+          "sha256": "bf3a2cb9f3e103a405920d0e6ef3fa70b032f8874d87cde5ea3c93944cab99e2"
         },
         {
           "path": "tools/notable/Notaeble Sketch.jsx",
           "installAs": "ScriptUI Panels/Notaeble Sketch.jsx",
-          "sha256": "5f466b29b4e9f7ff4a3499d0a708ac014b4d4b9d5da4ff8e63cbbf103af3716d"
+          "sha256": "3dd74906c2b4d050a02b71b3229819ee549a0e4900388309c90484a1d3bda6d3"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/notable",
-      "changelog": "Notable is now Notaeble. Lay it out as tabs, stacked, side by side or one section (or let it choose), with Note and Sketch also as their own dockable panels. A smoothness slider steadies the pen and sets how many points the shape gets. New: eraser, select, move and scale, redo, line/rectangle/ellipse, taper, comp-shaped frame with safe areas, trace a frame, Sketch to Comp as one layer, per stroke, per colour or as masks, animated on with Trim Paths; checklists, clickable timecodes, notes tied to a comp or project, search, pins, export and import, light and dark. Your notes come along.",
+      "changelog": "3.0.1: the text box, tick list and canvas now fill the panel at every size, nothing is cut off in short panels (the frame and brush rows tuck under Options), the Tabs layout redraws cleanly, and a floating Notaeble window always closes. Notable is now Notaeble. Lay it out as tabs, stacked, side by side or one section (or let it choose), with Note and Sketch also as their own dockable panels. A smoothness slider steadies the pen and sets how many points the shape gets. New: eraser, select, move and scale, redo, line/rectangle/ellipse, taper, comp-shaped frame with safe areas, trace a frame, Sketch to Comp as one layer, per stroke, per colour or as masks, animated on with Trim Paths; checklists, clickable timecodes, notes tied to a comp or project, search, pins, export and import, light and dark. Your notes come along.",
       "removes": [
         "ScriptUI Panels/Notable.jsx"
       ]

@@ -60,10 +60,11 @@ sec("layouts: auto, by hand, tabs, swap, resizing");
 check(A.built().layout === "stacked", "tall panel → stacked (auto)");
 resize(A, 900, 520); check(A.built().layout === "side", "wide panel → side by side");
 resize(A, 330, 380); check(A.built().layout === "tabs", "small panel → tabs");
-check(A.W().noteSec.visible && !A.W().sketchSec.visible, "tabs: Note shows first");
-A.W().tabs[1].fire("mousedown"); check(!A.W().noteSec.visible && A.W().sketchSec.visible && A.ui().tab === "sketch", "clicking the Sketch tab");
+check(A.W().noteSec && !A.W().sketchSec, "tabs: Note shows first (only the open tab is built)");
+A.W().tabs[1].fire("mousedown"); check(!A.W().noteSec && A.W().sketchSec && A.ui().tab === "sketch", "clicking the Sketch tab");
+A.W().tabs[0].fire("mousedown"); check(A.W().noteSec && !A.W().sketchSec && A.ui().tab === "note", "and back to Note");
 const layoutDD = A.W().layoutDD;
-for (const [label, key, has] of [["Tabs", "tabs", ["noteSec", "sketchSec"]], ["Stacked", "stacked", ["noteSec", "sketchSec", "grip"]], ["Side by side", "side", ["noteSec", "sketchSec", "grip"]], ["Note only", "note", ["noteSec"]], ["Sketch only", "sketch", ["sketchSec"]]]) {
+for (const [label, key, has] of [["Tabs", "tabs", ["noteSec"]], ["Stacked", "stacked", ["noteSec", "sketchSec", "grip"]], ["Side by side", "side", ["noteSec", "sketchSec", "grip"]], ["Note only", "note", ["noteSec"]], ["Sketch only", "sketch", ["sketchSec"]]]) {
   resize(A, 700, 700); pick(A.W().layoutDD, label);
   const W = A.W();
   check(A.built().layout === key && has.every(k => W[k]) && (key !== "note" || !W.sketchSec) && (key !== "sketch" || !W.noteSec), `${label}: built with ${has.join(", ")}`);

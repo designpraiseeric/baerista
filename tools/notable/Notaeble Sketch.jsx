@@ -25,7 +25,7 @@
     var NB_MODE = "sketch";
     //@@VARIANTS: note=Notaeble Note.jsx; sketch=Notaeble Sketch.jsx@@
     var TOOL = NB_MODE === "note" ? "Notaeble Note" : NB_MODE === "sketch" ? "Notaeble Sketch" : "Notaeble";
-    var VERSION = "3.0.0";
+    var VERSION = "3.0.1";
     var FILE_NAME = TOOL + ".jsx";
 
     // ── DesignPraise core (brand mark + update check) ── injected by build.py; edit lib/dp-core.jsxinc ──
@@ -1155,9 +1155,8 @@
         if (layout === "tabs") {
             body.orientation = "column";
             buildTabs(body);
-            var stack = body.add("group"); stack.orientation = "stack"; stack.alignment = ["fill", "fill"]; stack.alignChildren = ["fill", "fill"];
-            W.noteSec = buildNote(stack, ncls); W.sketchSec = buildSketch(stack, scls);
-            W.noteSec.visible = ui().tab !== "sketch"; W.sketchSec.visible = ui().tab === "sketch";
+            // only the open tab is built: ScriptUI lays out a stack of two big sections badly
+            if (ui().tab === "sketch") W.sketchSec = buildSketch(body, scls); else W.noteSec = buildNote(body, ncls);
         } else if (layout === "stacked" || layout === "side") {
             body.orientation = layout === "side" ? "row" : "column";
             W.first = order[0] === "note" ? (W.noteSec = buildNote(body, ncls)) : (W.sketchSec = buildSketch(body, scls));
@@ -1174,6 +1173,7 @@
     // ── header: the note picker, search, scope, layout and more
     function buildHeader(cls) {
         var h = top.add("group"); h.orientation = "column"; h.alignChildren = ["fill", "top"]; h.spacing = 4;
+        W.header = h;
         var r1 = h.add("group"); r1.orientation = "row"; r1.alignChildren = ["left", "center"]; r1.spacing = 3;
         W.picker = r1.add("dropdownlist", undefined, []); W.picker.alignment = ["fill", "center"]; W.picker.preferredSize.width = 110;
         var small = cls === "s";
@@ -1205,6 +1205,7 @@
 
     function buildTabs(parent) {
         var row = parent.add("group"); row.orientation = "row"; row.alignment = ["fill", "top"]; row.spacing = 2; row.margins = [0, 0, 0, 4];
+        W.tabRow = row;
         W.tabs = [];
         var names = ["note", "sketch"], labels = ["Note", "Sketch"];
         for (var i = 0; i < 2; i++) W.tabs.push(makeTab(row, names[i], labels[i]));
@@ -1219,7 +1220,7 @@
             var pen = g.newPen(g.PenType.SOLID_COLOR, on ? th.tabText : th.mute, 1), m = g.measureString(label, f);
             g.drawString(label, pen, (s[0] - m[0]) / 2, (s[1] - 3 - m[1]) / 2, f);
         };
-        t.addEventListener("mousedown", function () { setUI("tab", name); W.noteSec.visible = name === "note"; W.sketchSec.visible = name === "sketch"; for (var i = 0; i < W.tabs.length; i++) { W.tabs[i].hide(); W.tabs[i].show(); } relayout(); });
+        t.addEventListener("mousedown", function () { if ((ui().tab === "sketch") === (name === "sketch")) return; flushText(); setUI("tab", name); rebuild(); });
         return t;
     }
 
@@ -1273,12 +1274,13 @@
         W.postDD.selection = Math.min(4, pref("post") || 0); W.postDD.preferredSize.width = small ? 90 : 120;
         W.postBtn = post.add("button", undefined, "Post");
 
-        W.noteInput = sec.add("edittext", undefined, "", { multiline: true, wantReturn: true, scrollable: true });
-        W.noteInput.alignment = ["fill", "fill"]; W.noteInput.minimumSize = [80, 40];
-        W.checkList = sec.add("listbox", undefined, []);
-        W.checkList.alignment = ["fill", "fill"]; W.checkList.minimumSize = [80, 40];
+        // the text box and the tick list share one slot (a stack), so the hidden one takes no room
+        W.noteBox = sec.add("group"); W.noteBox.orientation = "stack"; W.noteBox.alignment = ["fill", "fill"]; W.noteBox.alignChildren = ["fill", "fill"];
+        W.noteInput = W.noteBox.add("edittext", undefined, "", { multiline: true, wantReturn: true, scrollable: true });
+        W.noteInput.alignment = ["fill", "fill"]; W.noteInput.minimumSize = [80, 20];
+        W.checkList = W.noteBox.add("listbox", undefined, []);
+        W.checkList.alignment = ["fill", "fill"]; W.checkList.minimumSize = [80, 20];
         W.noteInput.visible = pref("view") !== "check"; W.checkList.visible = pref("view") === "check";
-        if (W.checkList.visible) { W.noteInput.maximumSize = [0, 0]; } else { W.checkList.maximumSize = [0, 0]; }
 
         W.guideCb = sec.add("checkbox", undefined, small ? "Text layers as guides" : "Text layers as guide layers (won't render)");
         W.guideCb.value = pref("guide") !== false;
@@ -1332,6 +1334,7 @@
         W.traceBtn = r5.add("button", undefined, small ? "Trace" : "Trace frame"); W.traceBtn.helpTip = "Put the comp's current frame behind the sketch, faintly, to draw over";
         W.traceCb = r5.add("checkbox", undefined, small ? "" : "Show"); W.traceCb.value = pref("showTrace") !== false; W.traceCb.helpTip = "Show the traced frame";
 
+        W.optRows = [r5, r3];   // tucked under Options when the panel is short
         var r6 = row(sec);
         W.sendBtn = r6.add("button", undefined, "Sketch → Comp"); W.sendBtn.helpTip = "Make shape layers (or masks) from the sketch";
         W.optBtn = r6.add("button", undefined, optsOpen ? "Options ▴" : "Options ▾");
@@ -1359,7 +1362,7 @@
         W.targetDD.selection = s.target === "mask" ? 1 : 0;
         W.placeDD.selection = s.place === "layer" ? 1 : 0;
         W.animCb.value = !!s.animate; W.selOnlyCb.value = s.selOnly !== false;
-        W.opts.visible = !!optsOpen; if (!optsOpen) W.opts.maximumSize = [0, 0];
+        W.opts.visible = !!optsOpen; if (!optsOpen) { W.opts.maximumSize = [0, 0]; W.opts.preferredSize = [0, 0]; }
         wireSketch();
         return sec;
     }
@@ -1404,21 +1407,75 @@
         inLayout = true;
         try {
             var keep = (shown && win instanceof Window) ? [win.size[0], win.size[1]] : null;
+            if (keep) { try { win.preferredSize = keep; } catch (e) {} }   // lay out at the size it really is, not the size it opened at
             try { win.layout.layout(true); } catch (e) {}
             if (keep && (win.size[0] !== keep[0] || win.size[1] !== keep[1])) { try { win.size = keep; } catch (e) {} }
             try { win.layout.resize(); } catch (e) {}
         } finally { inLayout = false; }
     }
     function relayout() { layoutKeepingSize(); redraw(); }
+    // ScriptUI won't stretch a group's children to fill it, so every size is given outright:
+    // the two sections by the split, then the text box and the canvas take what's left in theirs.
+    function fixH(g, h) { if (g) g.minimumSize.height = g.maximumSize.height = g.preferredSize.height = Math.max(0, Math.round(h)); }
+    function fixW(g, w) { if (g) g.minimumSize.width = g.maximumSize.width = g.preferredSize.width = Math.max(0, Math.round(w)); }
+    function noteFiller() { return W.noteBox; }
     function applySizes() {
+        if (!built) return;
+        var secs = [];
+        if (W.noteSec) secs.push({ sec: W.noteSec, fill: noteFiller(), min: 40 });
+        if (W.sketchSec) secs.push({ sec: W.sketchSec, fill: W.canvas, min: 60 });
+        // measure: each section at its natural height with a tiny filler and no slack to stretch its rows
+        var i, e;
+        for (i = 0; i < secs.length; i++) {
+            e = secs[i];
+            e.sec.alignment = ["fill", "top"];
+            e.sec.minimumSize.height = 0; e.sec.maximumSize.height = 10000; e.sec.preferredSize.height = -1;
+            // forget heights an earlier, squeezed layout left behind, so each row is measured afresh
+            for (var r = 0; r < e.sec.children.length; r++) { var rc = e.sec.children[r]; if (rc !== e.fill && rc.type === "group" && rc.visible) rc.preferredSize = [-1, -1]; }
+            fixH(e.fill, 20);
+            if (e.fill === W.noteBox) { fixH(W.noteInput, 20); fixH(W.checkList, 20); }
+        }
         layoutKeepingSize();
-        if (built && (built.layout === "stacked" || built.layout === "side") && W.first) {
-            var vertical = built.layout === "side", s = W.body.size, total = (vertical ? s[0] : s[1]) - 10;
+        for (i = 0; i < secs.length; i++) { e = secs[i]; e.rest = Math.max(0, e.sec.size[1] - e.fill.size[1]); }
+        function showOpt(on) { for (var k = 0; k < (W.optRows || []).length; k++) { var r = W.optRows[k]; r.visible = on; r.maximumSize = on ? [10000, 10000] : [0, 0]; r.minimumSize = [0, 0]; r.preferredSize = on ? [-1, -1] : [0, 0]; } }
+        // the body's share of the window, worked out from the window itself (a group won't stretch to tell us)
+        var ws = win.size, below = 0;
+        for (i = 0; i < win.children.length; i++) { var wc = win.children[i]; if (wc !== top && wc.visible !== false) below += wc.size[1] + win.spacing; }   // footer and season line
+        var bw = ws[0] - 16, bh = ws[1] - 16 - below - (W.header ? W.header.size[1] + top.spacing : 0);
+        fixW(W.body, bw); fixH(W.body, bh);
+        var L = built.layout, hN = bh, hS = bh;
+        if (L === "stacked" || L === "side") {
+            var vertical = L === "side", total = (vertical ? bw : bh) - 10;
             var minA = vertical ? 160 : (W.first === W.noteSec ? 90 : 150), minB = vertical ? 160 : (W.first === W.noteSec ? 150 : 90);
             var a = Math.round(Math.max(minA, Math.min(total - minB, total * ui().split)));
             var second = W.first === W.noteSec ? W.sketchSec : W.noteSec, b2 = Math.max(minB, total - a);
-            if (vertical) { W.first.minimumSize.width = W.first.maximumSize.width = W.first.preferredSize.width = a; second.minimumSize.width = second.maximumSize.width = second.preferredSize.width = b2; }   // ScriptUI won't stretch the second of a row: give it its width
-            else { W.first.minimumSize.height = W.first.maximumSize.height = W.first.preferredSize.height = a; second.minimumSize.height = minB; second.preferredSize.height = b2; second.maximumSize.height = 10000; }
+            if (vertical) { fixW(W.first, a); fixW(second, b2); }
+            else { hN = W.first === W.noteSec ? a : b2; hS = W.first === W.noteSec ? b2 : a; }
+        } else if (L === "tabs") {
+            hN = hS = bh - (W.tabRow ? W.tabRow.size[1] : 28);
+        }
+        // a short sketch: tuck the frame and brush rows under Options so the canvas keeps a useful size
+        if (W.sketchSec && W.optRows) {
+            var es = secs[secs.length - 1], tuck = 0, shown = !!W.optRows[0].visible;
+            for (i = 0; i < W.optRows.length; i++) tuck += (shown ? W.optRows[i].size[1] : 28) + W.sketchSec.spacing;
+            var bare = es.rest - (shown ? tuck : 0);          // the section without those rows
+            var tight = hS - bare - tuck < 90;                 // canvas left if they were shown
+            if (!shown) tuck = 0;
+            var want = optsOpen || !tight;
+            if (want !== !!W.optRows[0].visible) {
+                showOpt(want);
+                es.rest += want ? tuck : -tuck;
+                if (want && !tuck) { layoutKeepingSize(); es.rest = Math.max(0, es.sec.size[1] - es.fill.size[1]); }
+            }
+            W.tucked = !want;
+        }
+        for (i = 0; i < secs.length; i++) {
+            e = secs[i];
+            var H = e.sec === W.noteSec ? hN : hS;
+            fixH(e.fill, Math.max(e.min, H - e.rest));
+            if (e.fill === W.noteBox) { fixH(W.noteInput, e.fill.preferredSize[1]); fixH(W.checkList, e.fill.preferredSize[1]); }
+            fixH(e.sec, H);
+            e.sec.alignment = ["fill", "fill"];
         }
         relayout();
     }
@@ -1897,7 +1954,7 @@
         W.safeCb.onClick = function () { setPref("safe", W.safeCb.value); save(); redraw(); };
         W.traceCb.onClick = function () { setPref("showTrace", W.traceCb.value); save(); redraw(); };
         W.traceBtn.onClick = traceFrame;
-        W.optBtn.onClick = function () { optsOpen = !optsOpen; W.opts.visible = optsOpen; W.opts.maximumSize = optsOpen ? [10000, 10000] : [0, 0]; W.optBtn.text = optsOpen ? "Options ▴" : "Options ▾"; relayout(); };
+        W.optBtn.onClick = function () { optsOpen = !optsOpen; W.opts.visible = optsOpen; W.opts.maximumSize = optsOpen ? [10000, 10000] : [0, 0]; W.opts.preferredSize = optsOpen ? [-1, -1] : [0, 0]; W.optBtn.text = optsOpen ? "Options ▴" : "Options ▾"; applySizes(); };
         function sendPref(k, v) { var s = pref("send"); s[k] = v; data.pT = NOW(); markDirty(); }
         W.layersDD.onChange = function () { if (W.layersDD.selection) sendPref("layers", ["one", "stroke", "colour"][W.layersDD.selection.index]); };
         W.targetDD.onChange = function () { if (W.targetDD.selection) sendPref("target", W.targetDD.selection.index ? "mask" : "shape"); };
@@ -2213,7 +2270,7 @@
     // ════════════════════════════════════════════════════════════════
     //  Start
     // ════════════════════════════════════════════════════════════════
-    win.onClose = function () { flushText(); save(); };
+    win.onClose = function () { try { flushText(); save(); } catch (e) {} return true; };   // never let a failed save keep the window open
     if (win instanceof Window) { win.preferredSize = [380, 640]; win.layout.layout(true); win.center(); win.show(); shown = true; }
     else { win.layout.layout(true); win.layout.resize(); }
     rebuild();
