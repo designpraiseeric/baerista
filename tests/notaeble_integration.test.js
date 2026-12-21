@@ -76,7 +76,7 @@ pick(A.W().more, "Swap sides");
 // splitter
 resize(A, 1000, 600);
 const grip = A.W().grip; A.W().body.size = [984, 520];
-grip.fire("mousedown", { screenX: 400 }); A.panel.fire("mousemove", { screenX: 500 }); A.panel.fire("mouseup", {});
+grip.fire("mousedown", { screenX: 400 }); A.panel.children[0].fire("mousemove", { screenX: 500 }); A.panel.children[0].fire("mouseup", {});
 check(A.ui().split > 0.5 && A.ui().split < 0.56, "dragging the divider moves the split (" + A.ui().split.toFixed(3) + ")");
 check(JSON.parse(FS.read(DATA).slice(1, -1)).ui.all.split === A.ui().split, "the split is saved");
 // size classes rebuild the controls: compact labels when narrow

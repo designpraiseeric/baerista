@@ -25,7 +25,7 @@
     var NB_MODE = "note";
     //@@VARIANTS: note=Notaeble Note.jsx; sketch=Notaeble Sketch.jsx@@
     var TOOL = NB_MODE === "note" ? "Notaeble Note" : NB_MODE === "sketch" ? "Notaeble Sketch" : "Notaeble";
-    var VERSION = "3.0.1";
+    var VERSION = "3.0.2";
     var FILE_NAME = TOOL + ".jsx";
 
     // ── DesignPraise core (brand mark + update check) ── injected by build.py; edit lib/dp-core.jsxinc ──
@@ -944,7 +944,10 @@
     // ════════════════════════════════════════════════════════════════
     //  Storage — one file in the user's data folder, shared by the three panels
     // ════════════════════════════════════════════════════════════════
-    var DP_HOME = $.global.__nbDataRoot || (Folder.userData.fsName + "/DesignPraise");   // (tests point this elsewhere)
+    // A test run may point the data elsewhere, but only while its hook is attached: a test that stopped half-way
+    // must never leave a panel you open yourself writing to a scratch folder.
+    var TESTING = typeof $.global.__dpTestHook === "function" && !!$.global.__nbDataRoot;
+    var DP_HOME = TESTING ? $.global.__nbDataRoot : (Folder.userData.fsName + "/DesignPraise");
     var dataFolder = Folder(DP_HOME + "/Notaeble");
     var dataFile = File(dataFolder.fsName + "/notes.dat");
     var oldFile = File(DP_HOME + "/Notable/notes.dat");
@@ -1044,12 +1047,12 @@
         var notes = [];
         try {
             // Updated in place by Notable 2's own update button: move to the new name.
-            if (SELF.name === "Notable.jsx" && NB_MODE === "all" && !$.global.__nbDataRoot) {
+            if (SELF.name === "Notable.jsx" && NB_MODE === "all" && !TESTING) {
                 var dest = File(SELF.parent.fsName + "/Notaeble.jsx");
                 if (SELF.copy(dest.fsName)) { SELF.remove(); notes.push("moved"); }
             }
             var folders = [];
-            if ($.global.__nbDataRoot) folders.push(Folder($.global.__nbDataRoot + "/ScriptUI Panels"));
+            if (TESTING) folders.push(Folder($.global.__nbDataRoot + "/ScriptUI Panels"));
             else {
                 try { folders.push(Folder(Folder.appPackage.parent.fsName + "/Scripts/ScriptUI Panels")); } catch (e1) {}
                 try { folders.push(Folder(app.path + "/Scripts/ScriptUI Panels")); } catch (e2) {}
@@ -1097,6 +1100,7 @@
     //  UI — the window holds a top area (rebuilt when the layout changes) and the footer
     // ════════════════════════════════════════════════════════════════
     var win = (thisObj instanceof Panel) ? thisObj : new Window("palette", TOOL, undefined, { resizeable: true });
+    try { win.minimumSize = [240, 220]; win.maximumSize = [5000, 5000]; } catch (e) {}   // the panel itself is always free to resize
     win.orientation = "column";
     win.alignChildren = ["fill", "fill"];
     win.spacing = 6;
@@ -1245,13 +1249,15 @@
         });
         return g;
     }
-    win.addEventListener("mousemove", function (ev) {
+    // Listened for on the panel's contents, not the window: mouse listeners on the window itself took the
+    // window's edges away from the person trying to drag them.
+    top.addEventListener("mousemove", function (ev) {
         if (!drag) return;
         var d = (drag.vertical ? ev.screenX : ev.screenY) - drag.start, usable = Math.max(1, drag.total - 10);
         ui().split = Math.max(0.12, Math.min(0.88, drag.split + d / usable));
         applySizes();
     });
-    win.addEventListener("mouseup", function () {
+    top.addEventListener("mouseup", function () {
         endGesture();
         if (!drag) return;
         drag = null; ui().t = NOW(); save();
@@ -1407,89 +1413,167 @@
         inLayout = true;
         try {
             var keep = (shown && win instanceof Window) ? [win.size[0], win.size[1]] : null;
-            if (keep) { try { win.preferredSize = keep; } catch (e) {} }   // lay out at the size it really is, not the size it opened at
-            try { win.layout.layout(true); } catch (e) {}
-            if (keep && (win.size[0] !== keep[0] || win.size[1] !== keep[1])) { try { win.size = keep; } catch (e) {} }
-            try { win.layout.resize(); } catch (e) {}
+            // the window's limits are taken at layout time, so they are set before it: wide open, so the person
+            // dragging an edge is never held back
+            var minH = Math.max(220, (W && W.minWinH) || 0);
+            if (win instanceof Window) { try { win.minimumSize = [240, minH]; win.maximumSize = [5000, 5000]; } catch (e) {} }
+            if (keep) {
+                // An open floating window laid out as a whole snaps to its contents' natural size for a moment (the
+                // flicker) and takes the edge away from someone dragging it. So the panel's main group is told the
+                // exact size it has in the window first: the contents' natural size is then the window's own size
+                // and the layout pass leaves the window where it is.
+                var mg = win.margins, ml = 8, mt = 8, mr = 8, mb = 8;
+                try { if (typeof mg === "number") { ml = mt = mr = mb = mg; } else { ml = mg[0]; mt = mg[1]; mr = mg[2]; mb = mg[3]; } } catch (e) {}
+                var below = 0;
+                for (var ci = 0; ci < win.children.length; ci++) { var wc = win.children[ci]; if (wc !== top && wc.visible !== false) below += wc.size[1] + win.spacing; }
+                // a full layout pass works out every group's size afresh, ignoring preferred sizes, so the main group
+                // is held by its limits for the pass and let go straight after
+                var tw = Math.max(100, keep[0] - ml - mr), th = Math.max(100, keep[1] - mt - mb - below);
+                try { top.minimumSize = [tw, th]; top.maximumSize = [tw, th]; top.preferredSize = [tw, th]; } catch (e) {}
+                try { win.preferredSize = keep; } catch (e) {}
+                try { win.layout.layout(true); } catch (e) {}
+                try { top.minimumSize = [100, 100]; top.maximumSize = [10000, 10000]; } catch (e) {}
+                try { win.minimumSize = [240, minH]; win.maximumSize = [5000, 5000]; } catch (e) {}
+                if (win.size[0] !== keep[0] || win.size[1] !== keep[1]) { try { win.size = keep; } catch (e) {} }
+                try { win.layout.resize(); } catch (e) {}
+            } else {
+                try { win.layout.layout(true); } catch (e) {}
+                try { win.layout.resize(); } catch (e) {}
+            }
         } finally { inLayout = false; }
     }
     function relayout() { layoutKeepingSize(); redraw(); }
-    // ScriptUI won't stretch a group's children to fill it, so every size is given outright:
-    // the two sections by the split, then the text box and the canvas take what's left in theirs.
-    function fixH(g, h) { if (g) g.minimumSize.height = g.maximumSize.height = g.preferredSize.height = Math.max(0, Math.round(h)); }
-    function fixW(g, w) { if (g) g.minimumSize.width = g.maximumSize.width = g.preferredSize.width = Math.max(0, Math.round(w)); }
     function noteFiller() { return W.noteBox; }
-    function applySizes() {
-        if (!built) return;
+    // ScriptUI falls back to every child's minimum the moment preferred sizes don't add up, so the pieces inside
+    // get exact sizes; the window and body stay free (small minimum), so the panel can always be dragged bigger or smaller.
+    function want(g, h) { if (!g) return; h = Math.max(0, Math.round(h)); g.minimumSize.height = g.maximumSize.height = g.preferredSize.height = h; }
+    function wantW(g, w, floor) { if (!g) return; w = Math.max(0, Math.round(w)); g.preferredSize.width = w; g.minimumSize.width = Math.min(floor || 0, w); g.maximumSize.width = 10000; }
+    function showOpt(on) { for (var k = 0; k < (W.optRows || []).length; k++) { var r = W.optRows[k]; r.visible = on; r.maximumSize = on ? [10000, 10000] : [0, 0]; r.minimumSize = [0, 0]; if (on && r.rowH) { r.minimumSize.height = r.preferredSize.height = r.rowH; } else r.preferredSize = on ? [-1, -1] : [0, 0]; } }
+    function sectionsOf() {
         var secs = [];
         if (W.noteSec) secs.push({ sec: W.noteSec, fill: noteFiller(), min: 40 });
         if (W.sketchSec) secs.push({ sec: W.sketchSec, fill: W.canvas, min: 60 });
-        // measure: each section at its natural height with a tiny filler and no slack to stretch its rows
-        var i, e;
+        return secs;
+    }
+    // Measure once per build (and when Options opens or closes): how tall each section's rows are at their
+    // natural size, and the footer and header. Resizing then only does arithmetic, with one layout pass.
+    function measure() {
+        var secs = sectionsOf(), i, e;
+        if (W.optRows) showOpt(true);
         for (i = 0; i < secs.length; i++) {
             e = secs[i];
             e.sec.alignment = ["fill", "top"];
             e.sec.minimumSize.height = 0; e.sec.maximumSize.height = 10000; e.sec.preferredSize.height = -1;
-            // forget heights an earlier, squeezed layout left behind, so each row is measured afresh
             for (var r = 0; r < e.sec.children.length; r++) { var rc = e.sec.children[r]; if (rc !== e.fill && rc.type === "group" && rc.visible) rc.preferredSize = [-1, -1]; }
-            fixH(e.fill, 20);
-            if (e.fill === W.noteBox) { fixH(W.noteInput, 20); fixH(W.checkList, 20); }
+            want(e.fill, 20, 20);
+            if (e.fill === W.noteBox) { want(W.noteInput, 20, 20); want(W.checkList, 20, 20); }
         }
         layoutKeepingSize();
-        for (i = 0; i < secs.length; i++) { e = secs[i]; e.rest = Math.max(0, e.sec.size[1] - e.fill.size[1]); }
-        function showOpt(on) { for (var k = 0; k < (W.optRows || []).length; k++) { var r = W.optRows[k]; r.visible = on; r.maximumSize = on ? [10000, 10000] : [0, 0]; r.minimumSize = [0, 0]; r.preferredSize = on ? [-1, -1] : [0, 0]; } }
-        // the body's share of the window, worked out from the window itself (a group won't stretch to tell us)
-        var ws = win.size, below = 0;
-        for (i = 0; i < win.children.length; i++) { var wc = win.children[i]; if (wc !== top && wc.visible !== false) below += wc.size[1] + win.spacing; }   // footer and season line
-        var bw = ws[0] - 16, bh = ws[1] - 16 - below - (W.header ? W.header.size[1] + top.spacing : 0);
-        fixW(W.body, bw); fixH(W.body, bh);
-        var L = built.layout, hN = bh, hS = bh;
+        var m = { rest: {}, tuck: 0, below: 0, head: (W.body && W.body.location) ? W.body.location[1] : (W.header ? W.header.size[1] + top.spacing : 0), tabs: W.tabRow ? W.tabRow.size[1] : 0 };
+        for (i = 0; i < secs.length; i++) {
+            e = secs[i]; m.rest[e.sec === W.noteSec ? "note" : "sketch"] = Math.max(0, e.sec.size[1] - e.fill.size[1]); e.sec.alignment = ["fill", "fill"];
+            // pin each row at the height it has now, its natural one: ScriptUI otherwise keeps a squeezed
+            // height from some earlier layout and stacks the rows on top of each other
+            for (var q = 0; q < e.sec.children.length; q++) {
+                var row = e.sec.children[q];
+                if (row === e.fill || row.type !== "group" || !row.visible) continue;
+                row.rowH = row.size[1]; row.minimumSize.height = row.preferredSize.height = row.rowH;
+            }
+        }
+        if (W.optRows) for (i = 0; i < W.optRows.length; i++) m.tuck += W.optRows[i].size[1];   // a hidden row still keeps its spacing in ScriptUI
+        for (i = 0; i < win.children.length; i++) { var wc = win.children[i]; if (wc !== top && wc.visible !== false) m.below += wc.size[1] + win.spacing; }   // footer and season line
+        W.m = m;
+    }
+    function applySizes(remeasure, live) {
+        if (!built) return;
+        if (remeasure || !W.m) measure();
+        var m = W.m, ws = win.size, i, e;
+        var bw = ws[0] - 16, bh = Math.max(60, ws[1] - 16 - m.below - m.head - 2);   // 2 px to spare: an exact fit that misses by one falls apart
+        wantW(W.body, bw, 100); W.body.preferredSize.height = bh; W.body.minimumSize.height = Math.min(100, bh); W.body.maximumSize.height = 10000;
+        var L = built.layout, restN = m.rest.note || 0, restFull = m.rest.sketch || 0;
+        var NOTE_MIN = 40, CANVAS_MIN = 50;
+        // where the sketch would land if the split were followed, to decide whether its frame/brush rows tuck away
+        var sketchShare = bh;
+        if (L === "stacked") sketchShare = (bh - 10) * (W.first === W.sketchSec ? ui().split : 1 - ui().split);
+        else if (L === "tabs") sketchShare = bh - m.tabs;
+        var restS = restFull;
+        if (W.sketchSec && W.optRows) {
+            var show = optsOpen || sketchShare - restFull >= 90;
+            if (show !== !!W.optRows[0].visible) showOpt(show);
+            if (!show) restS -= m.tuck;
+            W.tucked = !show;
+        }
+        var needN = restN + NOTE_MIN, needS = restS + CANVAS_MIN, hN = bh, hS = bh;
+        // the shortest the window can be with every row showing; a floating window that is shorter than that
+        // (a wider size can bring taller rows) is let out to it once the drag is over, rather than cutting rows off
+        var minBody = L === "stacked" ? needN + needS + 10 : (L === "tabs" ? m.tabs : 0) + Math.max(W.noteSec ? needN : 0, W.sketchSec ? needS : 0);
+        W.minWinH = Math.ceil(16 + m.below + m.head + 2 + minBody);
+        if (!live && shown && win instanceof Window && !inLayout && ws[1] < W.minWinH && !W.growing) {
+            W.growing = true;
+            inLayout = true;
+            try { win.size = [ws[0], W.minWinH]; } catch (eg) {}
+            inLayout = false;
+            try { applySizes(false, false); } finally { W.growing = false; }
+            return;
+        }
         if (L === "stacked" || L === "side") {
             var vertical = L === "side", total = (vertical ? bw : bh) - 10;
-            var minA = vertical ? 160 : (W.first === W.noteSec ? 90 : 150), minB = vertical ? 160 : (W.first === W.noteSec ? 150 : 90);
+            var firstIsNote = W.first === W.noteSec;
+            var minA = vertical ? 160 : (firstIsNote ? needN : needS), minB = vertical ? 160 : (firstIsNote ? needS : needN);
             var a = Math.round(Math.max(minA, Math.min(total - minB, total * ui().split)));
-            var second = W.first === W.noteSec ? W.sketchSec : W.noteSec, b2 = Math.max(minB, total - a);
-            if (vertical) { fixW(W.first, a); fixW(second, b2); }
-            else { hN = W.first === W.noteSec ? a : b2; hS = W.first === W.noteSec ? b2 : a; }
-        } else if (L === "tabs") {
-            hN = hS = bh - (W.tabRow ? W.tabRow.size[1] : 28);
+            var second = firstIsNote ? W.sketchSec : W.noteSec, b2 = Math.max(minB, total - a);   // when it can't all fit, it runs past the bottom rather than piling rows on top of each other
+            if (vertical) {
+                W.first.minimumSize.width = W.first.maximumSize.width = W.first.preferredSize.width = a;
+                second.minimumSize.width = second.maximumSize.width = second.preferredSize.width = b2;
+                hN = Math.max(bh, needN); hS = Math.max(bh, needS);
+            } else { hN = firstIsNote ? a : b2; hS = firstIsNote ? b2 : a; }
+        } else {
+            var avail = L === "tabs" ? bh - m.tabs : bh;
+            hN = Math.max(avail, needN); hS = Math.max(avail, needS);
         }
-        // a short sketch: tuck the frame and brush rows under Options so the canvas keeps a useful size
-        if (W.sketchSec && W.optRows) {
-            var es = secs[secs.length - 1], tuck = 0, shown = !!W.optRows[0].visible;
-            for (i = 0; i < W.optRows.length; i++) tuck += (shown ? W.optRows[i].size[1] : 28) + W.sketchSec.spacing;
-            var bare = es.rest - (shown ? tuck : 0);          // the section without those rows
-            var tight = hS - bare - tuck < 90;                 // canvas left if they were shown
-            if (!shown) tuck = 0;
-            var want = optsOpen || !tight;
-            if (want !== !!W.optRows[0].visible) {
-                showOpt(want);
-                es.rest += want ? tuck : -tuck;
-                if (want && !tuck) { layoutKeepingSize(); es.rest = Math.max(0, es.sec.size[1] - es.fill.size[1]); }
-            }
-            W.tucked = !want;
-        }
+        var secs = sectionsOf();
         for (i = 0; i < secs.length; i++) {
             e = secs[i];
-            var H = e.sec === W.noteSec ? hN : hS;
-            fixH(e.fill, Math.max(e.min, H - e.rest));
-            if (e.fill === W.noteBox) { fixH(W.noteInput, e.fill.preferredSize[1]); fixH(W.checkList, e.fill.preferredSize[1]); }
-            fixH(e.sec, H);
-            e.sec.alignment = ["fill", "fill"];
+            var isNote = e.sec === W.noteSec, H = isNote ? hN : hS, rest = isNote ? restN : restS;
+            var f = Math.max(isNote ? NOTE_MIN : CANVAS_MIN, H - rest);
+            want(e.fill, f);
+            if (e.fill === W.noteBox) { want(W.noteInput, f); want(W.checkList, f); }
+            want(e.sec, rest + f);
         }
-        relayout();
+        if (live) { try { win.layout.resize(); } catch (e2) {} }
+        else relayout();
     }
-    function onResize() {
+    // live: an edge is still being dragged. Then nothing is rebuilt and the window's size is never touched
+    // (either one breaks the drag); the pieces are just re-fitted. The full fit runs once the drag pauses.
+    function onResize(live) {
         if (!built) return;
         var layout = effectiveLayout();
-        if (layout !== built.layout) { rebuild(); return; }
         var sw = sectionWidths(layout), n, s;
         if (layout === "side") { n = sizeClass(ui().swap ? sw[1] : sw[0]); s = sizeClass(ui().swap ? sw[0] : sw[1]); }
         else n = s = sizeClass(sw[0]);
-        if (n !== built.n || s !== built.s) { rebuild(); return; }
+        var changed = layout !== built.layout || n !== built.n || s !== built.s;
+        if (live) { if (!changed) applySizes(false, true); return; }
+        if (changed) { rebuild(); return; }
         applySizes();
     }
-    win.onResizing = win.onResize = function () { if (inLayout) return; try { onResize(); } catch (e) {} };
+    // While an edge is being dragged, re-fit at most ~30 times a second; the final size always gets a full fit.
+    // While an edge is dragged nothing calls into After Effects (even scheduling a task cut the drag short):
+    // the window only re-flows. The full fit runs from the panel's own timer once the size has held still,
+    // or at once when the pointer comes back over the panel.
+    var fitPending = false, fitSize = "";
+    function fitIfSettled(force) {
+        if (!fitPending) return;
+        var now = win.size[0] + "x" + win.size[1];
+        if (!force && now !== fitSize) { fitSize = now; return; }   // still moving: look again next tick
+        fitPending = false;
+        try { onResize(false); } catch (e) {}
+    }
+    win.onResizing = win.onResize = function () {
+        if (inLayout) return;
+        fitPending = true; fitSize = "";
+        try { onResize(true); } catch (e) {}   // sizes worked out for the new size, then one cheap re-flow
+    };
+    try { top.addEventListener("mouseover", function () { if (fitPending) fitIfSettled(true); }); } catch (e) {}
 
     // ════════════════════════════════════════════════════════════════
     //  Header logic
@@ -1954,7 +2038,7 @@
         W.safeCb.onClick = function () { setPref("safe", W.safeCb.value); save(); redraw(); };
         W.traceCb.onClick = function () { setPref("showTrace", W.traceCb.value); save(); redraw(); };
         W.traceBtn.onClick = traceFrame;
-        W.optBtn.onClick = function () { optsOpen = !optsOpen; W.opts.visible = optsOpen; W.opts.maximumSize = optsOpen ? [10000, 10000] : [0, 0]; W.opts.preferredSize = optsOpen ? [-1, -1] : [0, 0]; W.optBtn.text = optsOpen ? "Options ▴" : "Options ▾"; applySizes(); };
+        W.optBtn.onClick = function () { optsOpen = !optsOpen; W.opts.visible = optsOpen; W.opts.maximumSize = optsOpen ? [10000, 10000] : [0, 0]; W.opts.preferredSize = optsOpen ? [-1, -1] : [0, 0]; W.optBtn.text = optsOpen ? "Options ▴" : "Options ▾"; applySizes(true); };
         function sendPref(k, v) { var s = pref("send"); s[k] = v; data.pT = NOW(); markDirty(); }
         W.layersDD.onChange = function () { if (W.layersDD.selection) sendPref("layers", ["one", "stroke", "colour"][W.layersDD.selection.index]); };
         W.targetDD.onChange = function () { if (W.targetDD.selection) sendPref("target", W.targetDD.selection.index ? "mask" : "shape"); };
@@ -2217,6 +2301,7 @@
     // ════════════════════════════════════════════════════════════════
     var pollName = "__nbPoll_" + NB_MODE;
     $.global[pollName] = function () {
+        try { fitIfSettled(false); } catch (eF) {}
         try {
             if (current || gesture || drag) return;
             if (!diskChanged()) { if (dirty && NOW() - lastSave > 1000) save(); return; }   // edits never wait for the next keystroke
