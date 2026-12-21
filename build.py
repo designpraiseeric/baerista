@@ -71,7 +71,7 @@ def build_cep(reg):
 def check_notes(reg):
     """Every tool the bar lists needs its hover note: "tag" (one line) and "tip" (a short paragraph)."""
     bad = [t["id"] for t in reg["tools"]
-           if not t.get("hidden") and not (str(t.get("tag", "")).strip() and str(t.get("tip", "")).strip())]
+           if (not t.get("hidden") or t.get("kind") in ("plugin", "addon")) and not (str(t.get("tag", "")).strip() and str(t.get("tip", "")).strip())]
     if bad:
         sys.exit("hover note missing (add \"tag\" and \"tip\" in registry.json): " + ", ".join(bad))
 
@@ -125,19 +125,36 @@ def main():
             if src.count("//@@DP_CORE@@") != 1:
                 sys.exit(f"{tool_id}/{name}: needs exactly one //@@DP_CORE@@ marker")
             out = src.replace("//@@DP_CORE@@", core)
-            out = TOOL_HEADER.format(name=by_id.get(tool_id, {}).get("name", tool_id)) + out
-            os.makedirs(os.path.join(ROOT, "tools", tool_id), exist_ok=True)
-            rel = f"tools/{tool_id}/{name}"
-            with open(os.path.join(ROOT, rel), "w", encoding="utf-8", newline="\n") as f:
-                f.write(out)
-            sha = hashlib.sha256(out.encode("utf-8")).hexdigest()
+            # //@@INCLUDE:file.js@@ pulls in a shared source file from the same folder (e.g. Notaeble's tested core).
+            out = re.sub(r"//@@INCLUDE:([^@]+)@@", lambda m: open(os.path.join(src_dir, m.group(1)), encoding="utf-8").read(), out)
+            # //@@VARIANTS: mode=File name.jsx; …@@ builds extra panels from the same source, each with
+            # its own mode on the line marked //@@NB_MODE@@ (Notaeble Note / Notaeble Sketch).
+            variants = [(None, name)]
+            vm = re.search(r"//@@VARIANTS:([^@]+)@@", out)
+            if vm:
+                for part in vm.group(1).split(";"):
+                    if "=" in part:
+                        mode, fname = part.split("=", 1)
+                        variants.append((mode.strip(), fname.strip()))
             entry = by_id.get(tool_id)
             if not entry:
                 sys.exit(f"{tool_id}: add an entry to registry.json first")
-            for f in entry["files"]:
-                if f["path"] == rel:
-                    f["sha256"] = sha
-            print(f"built {rel}  {entry['version']}  {sha[:12]}")
+            for mode, fname in variants:
+                text = out
+                if mode:
+                    text, n = re.subn(r'var NB_MODE = "[a-z]+";\s*//@@NB_MODE@@', 'var NB_MODE = "%s";' % mode, text)
+                    if n != 1:
+                        sys.exit(f"{tool_id}/{name}: a variant needs exactly one //@@NB_MODE@@ line")
+                text = TOOL_HEADER.format(name=entry.get("name", tool_id)) + text
+                os.makedirs(os.path.join(ROOT, "tools", tool_id), exist_ok=True)
+                rel = f"tools/{tool_id}/{fname}"
+                with open(os.path.join(ROOT, rel), "w", encoding="utf-8", newline="\n") as f:
+                    f.write(text)
+                sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
+                for f in entry["files"]:
+                    if f["path"] == rel:
+                        f["sha256"] = sha
+                print(f"built {rel}  {entry['version']}  {sha[:12]}")
     build_cep(reg)
     build_plugins(reg)
     with open(reg_path, "w") as f:

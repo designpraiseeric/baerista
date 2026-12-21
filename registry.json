@@ -15,7 +15,7 @@
       {
         "path": "cep/Baerista/CSXS/manifest.xml",
         "installAs": "SELF/CSXS/manifest.xml",
-        "sha256": "cbc68b324e85f044780d11406e4c3d5d6068d6a82bc53578694bde44e569ab98"
+        "sha256": "207982a687ccfb997d17b0d408477711ccfc2826f528e3923624ff4fd7ea092f"
       },
       {
         "path": "cep/Baerista/css/bar.css",
@@ -170,7 +170,7 @@
       {
         "path": "cep/Baerista/js/bar.js",
         "installAs": "SELF/js/bar.js",
-        "sha256": "ad33f7e47589cb947c64af11107b59c73667001e471ef92a74c97b9c547527cd"
+        "sha256": "b3321785594112d050e5e2a6215b3bf35141ccae770d0e1023346e0968016711"
       },
       {
         "path": "cep/Baerista/js/maeway-art.js",
@@ -211,7 +211,7 @@
         {
           "path": "tools/aline/Aline.jsx",
           "installAs": "ScriptUI Panels/Aline.jsx",
-          "sha256": "fdad7b056c3ab410528868c1d568fd43e06cf464d74e4eddefaf1f4b3b41f76a"
+          "sha256": "321b56d10a44be0ebf95b1af59f6a35ffa9d8356897e68e3d57179aad406b185"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/wlaaw",
@@ -229,7 +229,7 @@
         {
           "path": "tools/compensate/Compensate.jsx",
           "installAs": "ScriptUI Panels/Compensate.jsx",
-          "sha256": "49240a6b230e44920f7b8709ef5da6c3fff9b36356c365378f6924bb85a1a466"
+          "sha256": "f834134738368f5a2a02731210b8832ab110626419466d50446282b071ec916d"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/compensate",
@@ -237,21 +237,34 @@
     },
     {
       "id": "notable",
-      "name": "Notable",
-      "version": "2.0.3",
+      "name": "Notaeble",
+      "version": "3.0.0",
       "tier": "free",
       "kind": "scriptui-panel",
-      "tag": "Notes and sketches docked beside your comp",
-      "tip": "Named notes, each with its own sketch, kept between sessions. Copy a note to paste anywhere, or post it as a text layer, into a selected text layer, or as a marker. Sketches land as shape layers.",
+      "tag": "Notes, checklists and sketches docked beside your comp",
+      "tip": "Notes with tick lists and clickable timecodes, each with a sketch. Smoothness steadies the pen and sets the points. Sketches become shape layers or masks. Tabs, stacked, side by side, or separate panels.",
       "files": [
         {
-          "path": "tools/notable/Notable.jsx",
-          "installAs": "ScriptUI Panels/Notable.jsx",
-          "sha256": "d844a1be01a793ece1c4f7725180e9443511dd0a8dfc9db2429d4efd0de0c5fe"
+          "path": "tools/notable/Notaeble.jsx",
+          "installAs": "ScriptUI Panels/Notaeble.jsx",
+          "sha256": "4ce84d2919e86ea504c5897db325605ed05cab7e16e3376c70344e43be961403"
+        },
+        {
+          "path": "tools/notable/Notaeble Note.jsx",
+          "installAs": "ScriptUI Panels/Notaeble Note.jsx",
+          "sha256": "9eaf137dbdc09325e79a0f21b203542bc73a59bbd9e17b41d6ce18fe599187e0"
+        },
+        {
+          "path": "tools/notable/Notaeble Sketch.jsx",
+          "installAs": "ScriptUI Panels/Notaeble Sketch.jsx",
+          "sha256": "5f466b29b4e9f7ff4a3499d0a708ac014b4d4b9d5da4ff8e63cbbf103af3716d"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/notable",
-      "changelog": "The DesignPraise logo now opens the main site instead of the old coming-soon page."
+      "changelog": "Notable is now Notaeble. Lay it out as tabs, stacked, side by side or one section (or let it choose), with Note and Sketch also as their own dockable panels. A smoothness slider steadies the pen and sets how many points the shape gets. New: eraser, select, move and scale, redo, line/rectangle/ellipse, taper, comp-shaped frame with safe areas, trace a frame, Sketch to Comp as one layer, per stroke, per colour or as masks, animated on with Trim Paths; checklists, clickable timecodes, notes tied to a comp or project, search, pins, export and import, light and dark. Your notes come along.",
+      "removes": [
+        "ScriptUI Panels/Notable.jsx"
+      ]
     },
     {
       "id": "bouncer",
@@ -265,7 +278,7 @@
         {
           "path": "tools/bouncer/Bouncer.jsx",
           "installAs": "ScriptUI Panels/Bouncer.jsx",
-          "sha256": "35b10562fb35ea8b8a0f5092b2dd7f4beb0af4bedc46fd1705940b3664f75edf"
+          "sha256": "c7e4d37e78fca92ae0752e583a5a93217f9e611bd9d94882b8f71511a6085192"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/bouncer",
@@ -283,7 +296,7 @@
         {
           "path": "tools/precompkit/PrecompKit.jsx",
           "installAs": "ScriptUI Panels/PrecompKit.jsx",
-          "sha256": "a10991c3769706ca2a363ed748c2fdca85efef85bfe3615e0a30369c6e8dad63"
+          "sha256": "7305c958aa4060018da1f8a5305d5c4f71578b64c948321b9837b18d5002fea9"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/precompkit",
@@ -301,7 +314,7 @@
         {
           "path": "tools/auff/Auff.jsx",
           "installAs": "ScriptUI Panels/Auff.jsx",
-          "sha256": "d530bd8aa818fcf97f37cb96880a3fd70fb03b000d617700431fb433ff3f05ff"
+          "sha256": "a542bb366cb44bc6d2b76f5db897491c9b9083ddac6d3c4bc882f7a27db442bf"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/auff",
@@ -319,7 +332,7 @@
         {
           "path": "tools/compyle/Compyle.jsx",
           "installAs": "ScriptUI Panels/Compyle.jsx",
-          "sha256": "6149229bb5489b171270e55e69f6c4e85a785e1e5d09c6c9e21fdcce0bcc0837"
+          "sha256": "19924f334dbacd499a99b243c9e47602aea1410282b4cb5047fcc821ed7b1b25"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/compyle",
@@ -337,7 +350,7 @@
         {
           "path": "tools/guided/LetsBeGuided.jsx",
           "installAs": "ScriptUI Panels/LetsBeGuided.jsx",
-          "sha256": "03dfc42670f1d8de3cf8ffe46c2b2ca526b16d08a7aa698cf411bc0c01a58a94"
+          "sha256": "ae64596adfadafc265509814c7bc9fe81b254512b0a205e3fe5d135dcc0e01c8"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/letsbeguided",
@@ -355,7 +368,7 @@
         {
           "path": "tools/footlogwork/FootLogWork.jsx",
           "installAs": "ScriptUI Panels/FootLogWork.jsx",
-          "sha256": "af6f6da0d4de4d8eeb90a8b64a6d80a11b0dd7a1223ba3a5b6837b2d64fb530e"
+          "sha256": "13d4636f4e4ff0c39597b2f7b43ae6a4a60d87f29ea9e2bc61fef861e4c5565c"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/footlogwork",
@@ -373,7 +386,7 @@
         {
           "path": "tools/propup/PropUp.jsx",
           "installAs": "ScriptUI Panels/PropUp.jsx",
-          "sha256": "ffd89dc00e1cbc18f45bb4717125ccb89d82a55fb34ce5e71958560cac9d5f48"
+          "sha256": "e4e95cce51e189f8c3d43bbd65f446f6dec407fceab29e7ffef48354c77fa61d"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/propup",
@@ -391,7 +404,7 @@
         {
           "path": "tools/textjam/TextJam.jsx",
           "installAs": "ScriptUI Panels/TextJam.jsx",
-          "sha256": "6469094ede5cb1f1b33ffcf75b8467d995cba8fe7b7c0cda32559655fe4c1b37"
+          "sha256": "173da93395c03b64301f0f790301bb9f12057547752e417089180d32c66fc512"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/textjam",
@@ -409,7 +422,7 @@
         {
           "path": "tools/slicer/Slicer.jsx",
           "installAs": "ScriptUI Panels/Slicer.jsx",
-          "sha256": "666da29f82ed976f7b54733b186c36bdd07314d18bf7b7e348b3ae0404b6a0ba"
+          "sha256": "185041f030ce376dfa412ea12e3ae4be9a89afd2a449fe6b74849dbd5557fe69"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/slicer",
@@ -427,7 +440,7 @@
         {
           "path": "tools/sinew/Sinew.jsx",
           "installAs": "ScriptUI Panels/Sinew.jsx",
-          "sha256": "919acd83b85f573efbc5e8bbb20e57fabe606f04934f1c86512860bfc721f45f"
+          "sha256": "8fe5f79122a95106af92de81f8a97bda1cb0bf05d6f4e580e76899ebff8fe457"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/sinew",
@@ -436,6 +449,8 @@
     {
       "id": "sinewskin",
       "name": "Sinew Skin",
+      "tag": "Bends one drawing smoothly along 2 to 5 bones",
+      "tip": "An effect that bends one drawing along 2 to 5 bones without cutting it up; elbows keep their volume. GPU on Mac. Restart After Effects after installing.",
       "version": "1.2.0",
       "tier": "free",
       "kind": "plugin",
@@ -809,7 +824,7 @@
         {
           "path": "cep/Baerista/CSXS/manifest.xml",
           "installAs": "CEP/Baerista/CSXS/manifest.xml",
-          "sha256": "cbc68b324e85f044780d11406e4c3d5d6068d6a82bc53578694bde44e569ab98"
+          "sha256": "207982a687ccfb997d17b0d408477711ccfc2826f528e3923624ff4fd7ea092f"
         },
         {
           "path": "cep/Baerista/css/bar.css",
@@ -964,7 +979,7 @@
         {
           "path": "cep/Baerista/js/bar.js",
           "installAs": "CEP/Baerista/js/bar.js",
-          "sha256": "ad33f7e47589cb947c64af11107b59c73667001e471ef92a74c97b9c547527cd"
+          "sha256": "b3321785594112d050e5e2a6215b3bf35141ccae770d0e1023346e0968016711"
         },
         {
           "path": "cep/Baerista/js/maeway-art.js",

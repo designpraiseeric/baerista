@@ -29,11 +29,11 @@ PAGES = {
     "dur": 6,
   },
   "notable": {
-    "name": "Notable", "tag": "Notes",
-    "lede": "Notes and quick sketches, docked next to your comp, and kept between sessions.",
-    "what": "Keep several named notes, each with its own sketch. Copy a note to the clipboard so it pastes into any After Effects text field, or post it straight into the comp as a text layer, into a selected text layer, or as a marker at the playhead. Sketches go into the comp as smooth shape layers.",
-    "steps": ["Dock Notable and start typing — it saves as you go.", "Sketch in the pad with your brand colours.", "Post the note or the sketch to the comp when you need it there."],
-    "feats": [["Saved automatically", "Notes and sketches are there next time you open After Effects."], ["Copy that works", "Puts text on the system clipboard, so Cmd/Ctrl+V works in AE."], ["Post anywhere", "Text layer, selected text layer, comp marker or layer marker."], ["Sketch to shape layer", "Smoothed, round-capped and in proportion."]],
+    "name": "Notaeble", "tag": "Notes",
+    "lede": "Notes, checklists and sketches docked next to your comp. Lay it out the way your panel is shaped, and send a sketch straight into the comp.",
+    "what": "Keep named notes with tickable checklists and timecodes you can click to jump the playhead. Pin, search, or tie a note to a comp. Each note has a sketch: pen, eraser, select, line, rectangle, ellipse, taper and a comp-shaped frame, with a traced frame to draw over. A smoothness slider steadies the pen and sets how many points the shape gets. Sketches land as shape layers (one, per stroke or per colour) or as masks, and can draw on with Trim Paths in the order you drew them.",
+    "steps": ["Dock Notaeble. It picks tabs, stacked or side by side from the panel's shape, or choose one.", "Write, tick and sketch. Everything saves as you go.", "Post the note, drop markers at its timecodes, or send the sketch to the comp."],
+    "feats": [["Arrange it", "Tabs, stacked, side by side or one section, or dock Notaeble Note and Notaeble Sketch as their own panels, kept in step."], ["Smoothness", "From raw to silky: steadier lines while you draw, fewer points in the comp."], ["Sketch to comp", "Shape layers or masks, tapered and round-capped, optionally drawing on."], ["Notes that work", "Checklists, clickable timecodes, markers at them, pins, search and export."]],
     "dur": 7,
   },
   "bouncer": {

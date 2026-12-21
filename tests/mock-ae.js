@@ -171,7 +171,8 @@ class Layer extends PropertyGroup {
     tr._add(new Property("Anchor Point", "ADBE Anchor Point", PropertyValueType.ThreeD_SPATIAL, [0, 0, 0]));
     const fx = this._add(new PropertyGroup("Effects", "ADBE Effect Parade", PropertyType.INDEXED_GROUP)); fx._factory = effectFactory;
     const mp = this._add(new PropertyGroup("Masks", "ADBE Mask Parade", PropertyType.INDEXED_GROUP)); mp._factory = maskFactory;
-    this.parent = null; this.hasTrackMatte = false; this.trackMatteLayer = null; this.trackMatteType = TrackMatteType.NO_TRACK_MATTE;
+    this._add(new Property("Marker", "ADBE Marker", PropertyValueType.MARKER || 6012, null));
+    this.parent = null; this.guideLayer = false; this.hasTrackMatte = false; this.trackMatteLayer = null; this.trackMatteType = TrackMatteType.NO_TRACK_MATTE;
   }
   get index() { return this.comp._layers.indexOf(this) + 1; }
   get inPoint() { return this._in; } set inPoint(v) { this._in = v; }
@@ -280,6 +281,19 @@ function vectorFactory(m) {
     g._add(new Property("Path", "ADBE Vector Shape", PropertyValueType.SHAPE, new Shape()));
   } else if (m === "ADBE Vector Graphic - Fill") {
     g = new PropertyGroup("Fill 1", m, PropertyType.NAMED_GROUP);
+  } else if (m === "ADBE Vector Graphic - Stroke") {
+    g = new PropertyGroup("Stroke 1", m, PropertyType.NAMED_GROUP);
+    g._add(new Property("Color", "ADBE Vector Stroke Color", PropertyValueType.COLOR || 6417, [1, 1, 1, 1]));
+    g._add(new Property("Stroke Width", "ADBE Vector Stroke Width", PropertyValueType.OneD, 2));
+    g._add(new Property("Line Cap", "ADBE Vector Stroke Line Cap", PropertyValueType.OneD, 1));
+    g._add(new Property("Line Join", "ADBE Vector Stroke Line Join", PropertyValueType.OneD, 1));
+    const tp = g._add(new PropertyGroup("Taper", "ADBE Vector Stroke Taper"));
+    ["Start Length", "End Length", "Start Width", "End Width"].forEach(n => tp._add(new Property(n, "ADBE Vector Taper " + n, PropertyValueType.OneD, n.indexOf("Width") >= 0 ? 100 : 0)));
+  } else if (m === "ADBE Vector Filter - Trim") {
+    g = new PropertyGroup("Trim Paths 1", m, PropertyType.NAMED_GROUP);
+    g._add(new Property("Start", "ADBE Vector Trim Start", PropertyValueType.OneD, 0));
+    g._add(new Property("End", "ADBE Vector Trim End", PropertyValueType.OneD, 100));
+    g._add(new Property("Offset", "ADBE Vector Trim Offset", PropertyValueType.OneD, 0));
   }
   if (g) g.enabled = true;
   return g;
@@ -292,10 +306,13 @@ function maskFactory(m) {
   return g;
 }
 
+let COMP_ID = 100;
 class CompItem {
   constructor(name, w, h, dur, fps) {
     this.name = name; this.width = w; this.height = h; this.duration = dur; this.frameRate = fps; this.frameDuration = 1 / fps; this.time = 0;
-    this.workAreaStart = 0; this.workAreaDuration = dur; this._layers = [];
+    this.workAreaStart = 0; this.workAreaDuration = dur; this._layers = []; this.displayStartTime = 0; this.id = ++COMP_ID;
+    this.markerProperty = new Property("Marker", "ADBE Marker", PropertyValueType.MARKER || 6012, null);
+    this.saveFrameToPng = function (t, f) { if (globalThis.__mockFS) globalThis.__mockFS.write(f.fsName, "\x89PNG" + "x".repeat(200)); };
     const self = this;
     this.layers = {
       addText(s) { const L = new TextLayer(self, s || ""); self._layers.unshift(L); return L; },
@@ -318,13 +335,27 @@ class CompItem {
 // ── ScriptUI ──────────────────────────────────────────────────────
 class Graphics {
   constructor() { this.PenType = { SOLID_COLOR: 0 }; this.BrushType = { SOLID_COLOR: 0 }; this.ops = 0; }
-  newPen(t, c, w) { return { c, w }; } newBrush(t, c) { return { c }; } newPath() { this.ops++; } moveTo() { this.ops++; } lineTo() { this.ops++; }
+  newPen(t, c, w) { return { c, w }; } newBrush(t, c) { return { c }; } newPath() { this.ops++; } moveTo() { this.ops++; } lineTo() { this.ops++; } drawImage() { this.ops++; this.images = (this.images || 0) + 1; }
   strokePath() { this.ops++; } fillPath() {} rectPath() {} ellipsePath() {} drawString() { this.ops++; } measureString() { return [10, 10]; }
 }
 class Control {
   constructor(type, text, extra) {
     this.type = type; this.text = text === undefined ? "" : String(text); this.children = []; this.enabled = true; this.visible = true; this.helpTip = "";
-    this.preferredSize = { width: -1, height: -1 }; this.size = [280, 100]; this.graphics = new Graphics(); this.properties = extra || {};
+    // ScriptUI dimensions: assigning [w, h] gives back an object with .width / .height and [0] / [1]
+    const dim = (w, h) => { const d = [w, h]; Object.defineProperty(d, "width", { get() { return d[0]; }, set(v) { d[0] = v; } }); Object.defineProperty(d, "height", { get() { return d[1]; }, set(v) { d[1] = v; } }); return d; };
+    for (const k of ["preferredSize", "minimumSize", "maximumSize", "size"]) {
+      let v = k === "size" ? dim(280, 100) : k === "maximumSize" ? dim(10000, 10000) : k === "minimumSize" ? dim(0, 0) : dim(-1, -1);
+      Object.defineProperty(this, k, { get() { return v; }, set(x) {
+        v = dim(x[0] !== undefined ? x[0] : x.width, x[1] !== undefined ? x[1] : x.height);
+        // like real ScriptUI on macOS: giving a shown window a size fires its onResize at once
+        if (k === "size" && this.type === "window" && this.shown && typeof this.onResize === "function" && !this.resizeLoop) {
+          this._rz = (this._rz || 0) + 1;
+          if (this._rz > 50) this.resizeLoop = true;   // the loop that froze After Effects: recorded, then cut short
+          else try { this.onResize(); } finally { this._rz--; }
+        }
+      }, enumerable: true });
+    }
+    this.graphics = new Graphics(); this.properties = extra || {};
     this.layout = { layout() {}, resize() {} }; this.value = false; this.parent = null;
   }
   add(type, bounds, a, b, c) {
@@ -343,9 +374,11 @@ class Control {
     return ctl;
   }
   notify(ev) { const h = this[ev || "onClick"]; if (h) h.call(this); }
+  remove(c) { const i = this.children.indexOf(typeof c === "number" ? this.children[c] : c); if (i >= 0) this.children.splice(i, 1); }
+  fire(ev, e) { const fn = this._ev && this._ev[ev]; if (fn) fn.call(this, Object.assign({ clientX: 0, clientY: 0, screenX: 0, screenY: 0, shiftKey: false }, e || {})); }
   hide() { this.visible = false; } show() { this.visible = true; if (this.onDraw) this.onDraw(); }
   update() {} center() {} close() { this.closed = true; }
-  addEventListener(ev, fn) { (this._ev = this._ev || {})[ev] = fn; } removeEventListener() {} dispatchEvent() {}
+  addEventListener(ev, fn) { const m = (this._ev = this._ev || {}); const prev = m[ev]; m[ev] = prev ? function (e) { prev.call(this, e); fn.call(this, e); } : fn; } removeEventListener() {} dispatchEvent() {}
 }
 class Window extends Control { constructor(kind, title) { super("window", title); this.kind = kind; } show() { this.shown = true; } }
 class Panel extends Control {}
@@ -359,12 +392,40 @@ function install(opts) {
   g.KeyframeEase = function (speed, influence) { this.speed = speed; this.influence = influence; };
   g.ScriptUI = { newFont() { return {}; }, newImage() { return {}; } };
   g.system = { callSystem() { return ""; } };
-  g.File = function (p) { return { fsName: p, exists: false, parent: { fsName: "." } }; };
-  g.Folder = function (p) { return { fsName: p, exists: true, create() {} }; }; g.Folder.userData = { fsName: "/tmp" };
-  g.$ = { global: g, os: "Macintosh OS 14", fileName: "/tmp/tool.jsx", writeln() {}, sleep() {} };
+  if (opts.fs) {
+    // A tiny in-memory file system: enough for tools that keep their data in files (Notaeble).
+    const files = {}, times = {}; let clock = 1;
+    const mfs = g.__mockFS = { files, write(p, s) { files[p] = String(s); if (!g.__mockFS || !g.__mockFS.freeze) ++clock; times[p] = clock * 1000; }, read: p => files[p], has: p => p in files, del(p) { delete files[p]; delete times[p]; }, time: p => times[p] || 0 };
+    const base = p => p.replace(/\/+$/, "").split("/").pop();
+    const parentOf = p => p.replace(/\/[^/]*$/, "");
+    g.File = function (p) {
+      p = typeof p === "object" ? p.fsName : String(p);
+      let buf = null, mode = null;
+      return {
+        fsName: p, name: base(p), encoding: "UTF-8", lineFeed: "Unix",
+        get exists() { return mfs.has(p); }, get length() { return mfs.has(p) ? files[p].length : 0; },
+        get modified() { return mfs.has(p) ? new Date(mfs.time(p)) : null; },
+        get parent() { return g.Folder(parentOf(p)); },
+        open(m) { mode = m; buf = m === "w" ? "" : (files[p] || ""); if (m === "r" && !mfs.has(p)) return false; return true; },
+        read() { return buf; }, write(s) { buf += String(s); return true; }, close() { if (mode === "w") mfs.write(p, buf); mode = null; return true; },
+        remove() { if (!mfs.has(p)) return false; mfs.del(p); return true; },
+        copy(to) { if (!mfs.has(p)) return false; mfs.write(typeof to === "object" ? to.fsName : to, files[p]); return true; }
+      };
+    };
+    g.File.saveDialog = () => g.__nextSaveFile ? g.File(g.__nextSaveFile) : null;
+    g.File.openDialog = () => g.__nextOpenFile ? g.File(g.__nextOpenFile) : null;
+    g.Folder = function (p) { p = typeof p === "object" ? p.fsName : String(p); return { fsName: p, name: base(p), get parent() { return g.Folder(parentOf(p)); }, exists: true, create() { return true; } }; };
+    g.Folder.userData = { fsName: "/user" }; g.Folder.temp = { fsName: "/tmp" }; g.Folder.appPackage = g.Folder("/Applications/AE/AE.app");
+  } else {
+    g.File = function (p) { return { fsName: p, exists: false, parent: { fsName: "." } }; };
+    g.Folder = function (p) { return { fsName: p, exists: true, create() {} }; }; g.Folder.userData = { fsName: "/tmp" };
+  }
+  g.MarkerValue = function (c) { this.comment = c; };
+  g.prompt = (m, d) => (g.__nextPrompt !== undefined ? g.__nextPrompt : d);
+  g.$ = { global: g, os: "Macintosh OS 14", fileName: opts.fileName || "/tmp/tool.jsx", writeln() {}, sleep() {} };
   g.alert = m => log.push("alert: " + m); g.confirm = m => { log.push("confirm: " + m); return true; };
   g.app = {
-    version: "27.0x00", project: { activeItem: null, items: [] },
+    version: "27.0x00", path: "/Applications/AE", project: { activeItem: null, items: [], file: null },
     settings: { haveSetting: (s, k) => (s + "/" + k) in settings, getSetting: (s, k) => settings[s + "/" + k], saveSetting: (s, k, v) => { settings[s + "/" + k] = String(v); } },
     beginUndoGroup() { if (undoDepth > 0) undoUnbalanced++; undoDepth++; undoGroups++; }, endUndoGroup() { if (undoDepth <= 0) undoUnbalanced++; undoDepth = Math.max(0, undoDepth - 1); },
     scheduleTask() { return 1; }, cancelTask() {}, preferences: { getPrefAsLong() { return 1; } }

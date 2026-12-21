@@ -239,17 +239,23 @@
         }
 
         // Reads one tool's entry from registry.json without eval.
-        function findEntry(json, id) {
+        // file: when a tool ships several panels (e.g. Notaeble Note.jsx), the one this panel is.
+        function findEntry(json, id, file) {
             var start = json.indexOf('"id": "' + id + '"');
             if (start < 0) start = json.indexOf('"id":"' + id + '"');
             if (start < 0) return null;
             var next = json.indexOf('"id":', start + 6);
             var block = json.substring(start, next < 0 ? json.length : next);
-            function grab(key) {
-                var m = new RegExp('"' + key + '"\\s*:\\s*"([^"]*)"').exec(block);
+            function grab(key, from) {
+                var m = new RegExp('"' + key + '"\\s*:\\s*"([^"]*)"').exec(from || block);
                 return m ? m[1] : null;
             }
-            return { version: grab("version"), path: grab("path"), sha256: grab("sha256"), changelog: grab("changelog") || "" };
+            var fileBlock = null;
+            if (file) {
+                var at = block.indexOf("/" + file + '"');
+                if (at >= 0) { var open = block.lastIndexOf("{", at), close = block.indexOf("}", at); if (open >= 0 && close > at) fileBlock = block.substring(open, close); }
+            }
+            return { version: grab("version"), path: grab("path", fileBlock), sha256: grab("sha256", fileBlock), changelog: grab("changelog") || "" };
         }
 
         function sha256Of(file) {
@@ -307,7 +313,7 @@
 
             var json = fetchText(REGISTRY);
             if (!json) return;
-            var entry = findEntry(json, meta.id);
+            var entry = findEntry(json, meta.id, meta.file);
             if (!entry || !entry.version) return;
             try { app.settings.saveSetting(SECTION, meta.id + "_pending", entry.version); } catch (e2) {}
             badge._entry = entry;
@@ -391,7 +397,7 @@
             badge.onClick = function () {
                 if (!badge._entry) {
                     var json = fetchText(REGISTRY);
-                    badge._entry = json ? findEntry(json, meta.id) : null;
+                    badge._entry = json ? findEntry(json, meta.id, meta.file) : null;
                 }
                 if (badge._entry) installUpdate(meta, badge._entry);
             };

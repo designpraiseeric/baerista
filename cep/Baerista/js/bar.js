@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var BAR_VERSION = "0.4.11";
+  var BAR_VERSION = "0.4.12";
   var ICON_BASE = "https://designpraiseeric.pages.dev/img/icons/";
   var REPO_RAW = "https://raw.githubusercontent.com/designpraiseeric/baerista/main/";
   var SITE = "https://designpraiseeric.pages.dev/";
@@ -107,6 +107,8 @@
     var t = themePref === "auto" ? (hostIsDark() ? "night" : "day") : themePref;
     document.documentElement.setAttribute("data-theme", t);
     $("theme").title = "Theme: " + themePref;
+    // ScriptUI tools can't see the bar's theme, so leave it where they look (Notaeble follows it).
+    try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(path.join(DATA_DIR, "theme.txt"), t); } catch (e) { /* read-only home */ }
   }
   $("theme").addEventListener("click", function () {
     themePref = THEMES[(THEMES.indexOf(themePref) + 1) % THEMES.length];
@@ -216,6 +218,13 @@
           });
       });
     }, Promise.resolve()).then(function () {
+      // Files a renamed tool leaves behind (Notable.jsx → Notaeble.jsx), so the Window menu has no stale copy.
+      (tool.removes || []).forEach(function (as) {
+        var name = path.basename(as);
+        [path.join(TOOLS_DIR, name), panelsFolder ? path.join(panelsFolder, name) : ""].forEach(function (p) {
+          if (p && written.indexOf(p) < 0) { try { fs.unlinkSync(p); } catch (e) { /* not there, or needs admin rights */ } }
+        });
+      });
       if (!tool.id) return { docked: false, wasInstalled: true, moved: moved };      // the bar updating itself
       var wasInstalled = !!state[tool.id];
       state[tool.id] = { version: tool.version, files: written, docked: docked, at: new Date().toISOString() };

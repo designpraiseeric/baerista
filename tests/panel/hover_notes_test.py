@@ -8,7 +8,7 @@ EXT = ROOT + "/cep/Baerista"
 SHOTS = os.path.join(os.path.dirname(__file__), "shots", "hover"); os.makedirs(SHOTS, exist_ok=True)
 HOME = "/Users/test/Library/Application Support/DesignPraise/Baerista"
 REG = json.load(open(ROOT + "/registry.json"))
-TOOLS = [t for t in REG["tools"] if not t.get("hidden")]
+TOOLS = [t for t in REG["tools"] if not t.get("hidden") or t.get("kind") in ("plugin", "addon")]   # same rule as bar.js
 BY_NAME = {t["name"]: t for t in TOOLS}
 
 def seed(installed=None, maeway=None):

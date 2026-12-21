@@ -1,0 +1,1321 @@
+/*
+ * Notaeble.jsx — v3.0.0   (formerly Notable)
+ * Notes and a sketch pad, docked inside After Effects.
+ *
+ *  · Named notes, saved as you type and kept between sessions; pin, search, and tie notes to a comp or project
+ *  · Checklists ([ ] / [x]) you can tick, and timecodes you can click to jump the playhead
+ *  · Copy, or post a note as a text layer, into a text layer, as a marker, or as markers at its timecodes
+ *  · Each note has its own sketch: pen, eraser, select and move, line / rectangle / ellipse, taper,
+ *    a comp-shaped frame with safe areas, and a traced comp frame to draw over
+ *  · Smoothness sets both how the pen steadies while you draw and how many points the shape gets
+ *  · Sketch → Comp: one layer, one per stroke or per colour, or masks on a layer; animate on with Trim Paths
+ *  · Lay it out as tabs, stacked, side by side or one section, or let it choose from the panel's shape;
+ *    "Notaeble Note" and "Notaeble Sketch" are the two halves as separate panels, kept in step
+ *
+ * Install: copy into the ScriptUI Panels folder, then Window > Notaeble.jsx
+ * Author: DesignPraise (@designpraiseeric) · MIT License
+ */
+
+(function (thisObj) {
+    var NB_MODE = "all";   //@@NB_MODE@@
+    //@@VARIANTS: note=Notaeble Note.jsx; sketch=Notaeble Sketch.jsx@@
+    var TOOL = NB_MODE === "note" ? "Notaeble Note" : NB_MODE === "sketch" ? "Notaeble Sketch" : "Notaeble";
+    var VERSION = "3.0.0";
+    var FILE_NAME = TOOL + ".jsx";
+
+//@@DP_CORE@@
+
+//@@INCLUDE:nb_core.js@@
+
+    var IS_WIN = $.os.indexOf("Windows") !== -1;
+    var BRUSHES = [1, 2, 3, 5, 8, 13, 21];
+    var PRESETS = [
+        [0.647, 0.482, 1.000], [1.000, 1.000, 1.000], [1.000, 0.659, 0.000], [0.012, 0.933, 0.847],
+        [0.851, 0.012, 0.933], [0.933, 0.851, 0.012], [0.012, 0.933, 0.388], [0.392, 0.012, 0.933], [0.10, 0.06, 0.24]
+    ];
+    var THEMES = {
+        night: { canvas: [0.043, 0.020, 0.125], outside: [0.024, 0.012, 0.075], frame: [0.647, 0.482, 1.0], safe: [0.647, 0.482, 1.0, 0.45], grip: [0.20, 0.17, 0.30], dot: [0.65, 0.55, 0.95], tab: [0.647, 0.482, 1.0], tabText: [0.92, 0.9, 1.0], mute: [0.55, 0.52, 0.65], sel: [1.0, 0.659, 0.0] },
+        day:   { canvas: [0.969, 0.961, 0.988], outside: [0.86, 0.85, 0.90], frame: [0.392, 0.012, 0.933], safe: [0.392, 0.012, 0.933, 0.4], grip: [0.80, 0.78, 0.88], dot: [0.39, 0.10, 0.85], tab: [0.392, 0.012, 0.933], tabText: [0.10, 0.06, 0.24], mute: [0.45, 0.42, 0.55], sel: [0.85, 0.45, 0.0] }
+    };
+    var NOW = function () { return new Date().getTime(); };
+    var uidN = 0;
+    function uid(p) { uidN++; return (p || "n") + NOW().toString(36) + uidN.toString(36) + Math.floor(Math.random() * 1296).toString(36); }
+
+    // ════════════════════════════════════════════════════════════════
+    //  Storage — one file in the user's data folder, shared by the three panels
+    // ════════════════════════════════════════════════════════════════
+    var DP_HOME = $.global.__nbDataRoot || (Folder.userData.fsName + "/DesignPraise");   // (tests point this elsewhere)
+    var dataFolder = Folder(DP_HOME + "/Notaeble");
+    var dataFile = File(dataFolder.fsName + "/notes.dat");
+    var oldFile = File(DP_HOME + "/Notable/notes.dat");
+    var lastDiskTime = 0, dirty = false, lastSave = 0;
+    // What this panel last read or wrote. File times only tick once a second on some disks, so a write by
+    // another panel inside that second is caught by comparing the text itself.
+    var lastSig = "", lastText = null, lastSigAt = 0;
+    function diskSig() { try { var f = File(dataFile.fsName); return f.exists ? fileTime(f) + ":" + f.length : "none"; } catch (e) { return "?"; } }
+    function noteDisk(text) { lastText = text; lastSig = diskSig(); lastSigAt = NOW(); lastDiskTime = fileTime(dataFile); }
+    function diskChanged() {
+        if (diskSig() !== lastSig) return true;
+        if (NOW() - lastSigAt < 2500) { var t = readFile(dataFile); return t !== null && t !== lastText; }
+        return false;
+    }
+
+    function readFile(f) {
+        try { if (!f.exists) return null; f.encoding = "UTF-8"; f.open("r"); var s = f.read(); f.close(); return s; } catch (e) { try { f.close(); } catch (e2) {} return null; }
+    }
+    function parseData(src) {
+        if (!src) return null;
+        try { var d = eval(nbRepairSource(src)); return (d && d.notes) ? d : null; } catch (e) { return null; }
+    }
+    function freshData() {
+        var t = NOW(), n = { id: uid("n"), name: "Note 1", text: "", strokes: [], pin: false, scope: null, asp: 0.5625, tT: t, sT: t, mT: t, cT: t };
+        return nbMigrate({ notes: [{ name: "Note 1", text: "", strokes: [] }] }, t) || { v: 3, notes: [n], current: n.id };
+    }
+    function fileTime(f) { try { f = File(f.fsName); return f.exists && f.modified ? f.modified.getTime() : 0; } catch (e) { return 0; } }
+    function loadDisk() {
+        var src = readFile(dataFile), d = parseData(src);
+        if (d) { noteDisk(src); return nbMigrate(d, NOW()) || d; }
+        return null;
+    }
+    function load() {
+        var d = loadDisk();
+        if (!d) { d = nbMigrate(parseData(readFile(oldFile)), NOW()); if (d) writeDisk(d); }   // first run after Notable 2
+        if (!d) d = freshData();
+        return normalise(d);
+    }
+    function normalise(d) {
+        d.v = 3; d.deleted = d.deleted || []; d.ui = d.ui || {};
+        var p = d.prefs = d.prefs || {};
+        function def(k, v) { if (p[k] === undefined) p[k] = v; }
+        def("pen", PRESETS[0]); def("brush", 2); def("guide", true); def("sm", 40); def("taper", false); def("tool", "pen"); def("erase", "part");
+        def("match", true); def("safe", false); def("theme", "auto"); def("filter", "all"); def("view", "write"); def("showTrace", true);
+        p.send = p.send || {};
+        var s = p.send; if (!s.layers) s.layers = "one"; if (!s.target) s.target = "shape"; if (!s.place) s.place = "centre"; if (s.animate === undefined) s.animate = false; if (!s.dur) s.dur = 1.5; if (s.selOnly === undefined) s.selOnly = true;
+        for (var i = 0; i < d.notes.length; i++) {
+            var n = d.notes[i];
+            if (!n.id) n.id = uid("n");
+            if (!n.strokes) n.strokes = [];
+            if (!n.asp) n.asp = 0.5625;
+            for (var j = 0; j < n.strokes.length; j++) if (!n.strokes[j].id) n.strokes[j].id = uid("s");
+        }
+        if (!d.current || !noteById(d, d.current)) d.current = d.notes[0].id;
+        return d;
+    }
+    function noteById(d, id) { for (var i = 0; i < d.notes.length; i++) if (d.notes[i].id === id) return d.notes[i]; return null; }
+    function writeDisk(d) {
+        try {
+            if (!dataFolder.exists) dataFolder.create();
+            var text = nbSource(nbClone(d));
+            dataFile.encoding = "UTF-8"; dataFile.open("w"); dataFile.write(text); dataFile.close();
+            noteDisk(text);
+            return true;
+        } catch (e) { try { dataFile.close(); } catch (e2) {} return false; }
+    }
+
+    var data = load();
+
+    // Saving merges with whatever the other Notaeble panels wrote since, so nothing is lost.
+    function save() {
+        flushText();
+        var disk = diskChanged() ? loadDisk() : null;
+        if (disk) {
+            var merged = normalise(nbMerge(data, disk));
+            var changed = merged.notes.length !== data.notes.length;
+            data = merged;
+            if (changed) { try { refreshPicker(); } catch (e) {} }
+        }
+        writeDisk(data);
+        dirty = false; lastSave = NOW();
+    }
+    function markDirty() { dirty = true; if (NOW() - lastSave > 1500) save(); }
+    function touch(n, what) { n[what] = NOW(); }
+
+    function note() { return noteById(data, data.current) || data.notes[0]; }
+    function pref(k) { return data.prefs[k]; }
+    function setPref(k, v) { data.prefs[k] = v; data.pT = NOW(); markDirty(); }
+    function ui() { var u = data.ui[NB_MODE]; if (!u) u = data.ui[NB_MODE] = { layout: NB_MODE === "all" ? "auto" : NB_MODE, split: 0.42, tab: "note", swap: false, t: 0 }; return u; }
+    function setUI(k, v) { ui()[k] = v; ui().t = NOW(); markDirty(); }
+
+    // ════════════════════════════════════════════════════════════════
+    //  The renamed panel cleans up after the old one
+    // ════════════════════════════════════════════════════════════════
+    var SELF = File($.fileName);
+    function tidyOldNotable() {
+        var notes = [];
+        try {
+            // Updated in place by Notable 2's own update button: move to the new name.
+            if (SELF.name === "Notable.jsx" && NB_MODE === "all" && !$.global.__nbDataRoot) {
+                var dest = File(SELF.parent.fsName + "/Notaeble.jsx");
+                if (SELF.copy(dest.fsName)) { SELF.remove(); notes.push("moved"); }
+            }
+            var folders = [];
+            if ($.global.__nbDataRoot) folders.push(Folder($.global.__nbDataRoot + "/ScriptUI Panels"));
+            else {
+                try { folders.push(Folder(Folder.appPackage.parent.fsName + "/Scripts/ScriptUI Panels")); } catch (e1) {}
+                try { folders.push(Folder(app.path + "/Scripts/ScriptUI Panels")); } catch (e2) {}
+                try { folders.push(Folder(Folder.userData.fsName + "/Adobe/After Effects/" + app.version.split(".")[0] + ".0/Scripts/ScriptUI Panels")); } catch (e3) {}
+                try { folders.push(Folder(DP_HOME + "/Baerista/tools")); } catch (e4) {}
+            }
+            for (var i = 0; i < folders.length; i++) {
+                var f = File(folders[i].fsName + "/Notable.jsx");
+                if (!f.exists || f.fsName === SELF.fsName) continue;
+                var head = (readFile(f) || "").slice(0, 400);
+                if (/Notable\.jsx — v2/.test(head) && f.remove()) notes.push("removed");
+            }
+        } catch (e) {}
+        return notes;
+    }
+    var tidied = tidyOldNotable();
+
+    // ════════════════════════════════════════════════════════════════
+    //  Theme: follows Baerista's choice (it leaves a note for us), else After Effects' panels are dark
+    // ════════════════════════════════════════════════════════════════
+    function themeName() {
+        var t = pref("theme");
+        if (t === "night" || t === "day") return t;
+        var bar = readFile(File(DP_HOME + "/theme.txt"));
+        if (bar && /day/.test(bar)) return "day";
+        return "night";
+    }
+    function TH() { return THEMES[themeName()]; }
+
+    // ════════════════════════════════════════════════════════════════
+    //  Comp, project and the time links
+    // ════════════════════════════════════════════════════════════════
+    function activeComp() { try { var c = app.project.activeItem; return (c instanceof CompItem) ? c : null; } catch (e) { return null; } }
+    function scopeCtx() {
+        var c = activeComp(), proj = "";
+        try { proj = app.project.file ? app.project.file.fsName : ""; } catch (e) {}
+        return { proj: proj, compId: c ? c.id : null, compName: c ? c.name : "" };
+    }
+    function frameAspect(n) {
+        var c = pref("match") ? activeComp() : null;
+        return c ? c.height / c.width : (n.asp || 0.5625);
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  UI — the window holds a top area (rebuilt when the layout changes) and the footer
+    // ════════════════════════════════════════════════════════════════
+    var win = (thisObj instanceof Panel) ? thisObj : new Window("palette", TOOL, undefined, { resizeable: true });
+    win.orientation = "column";
+    win.alignChildren = ["fill", "fill"];
+    win.spacing = 6;
+    win.margins = 8;
+    var top = win.add("group");
+    top.orientation = "column";
+    top.alignment = ["fill", "fill"];
+    top.alignChildren = ["fill", "top"];
+    top.spacing = 6;
+    DP.footer(win, { id: "notable", name: TOOL, version: VERSION, file: FILE_NAME });
+
+    var W = {};            // widgets of the current build
+    var query = "";        // the search box
+    var optsOpen = false;  // Sketch → Comp options shown
+    var built = null;      // { layout, cls } it was built for
+    var drag = null;       // splitter drag
+
+    function panelSize() { try { return [win.size[0], win.size[1]]; } catch (e) { return [320, 600]; } }
+    // Which arrangement fits the panel now.
+    function effectiveLayout() {
+        if (NB_MODE !== "all") return NB_MODE;
+        var L = ui().layout;
+        if (L !== "auto") return L;
+        var s = panelSize();
+        if (s[0] >= 620 && s[0] >= s[1] * 1.15) return "side";
+        if (s[1] >= 520) return "stacked";
+        return "tabs";
+    }
+    // Width class of a section: compact (< 420), regular, wide (≥ 640): decides how its controls are arranged.
+    // (Measured against After Effects' own control widths: a compact build fits a 300 px panel.)
+    function sizeClass(w) { return w < 420 ? "s" : (w >= 640 ? "l" : "m"); }
+    function sectionWidths(layout) {
+        var s = panelSize(), w = s[0] - 16;
+        if (layout === "side") { var a = Math.round((w - 10) * ui().split); return [a, w - 10 - a]; }
+        return [w, w];
+    }
+
+    function rebuild() {
+        flushText();
+        while (top.children.length) top.remove(top.children[0]);
+        W = {}; inputNote = null;
+        var layout = effectiveLayout(), sw = sectionWidths(layout);
+        var cls = sizeClass(Math.max(sw[0], sw[1])), ncls = sizeClass(ui().swap ? sw[1] : sw[0]), scls = sizeClass(ui().swap ? sw[0] : sw[1]);
+        if (layout === "tabs" || layout === "stacked") { ncls = scls = cls; }
+        built = { layout: layout, n: ncls, s: scls };
+
+        buildHeader(sizeClass(panelSize()[0] - 16));
+        var body = top.add("group");
+        body.alignment = ["fill", "fill"];
+        body.alignChildren = ["fill", "fill"];
+        body.spacing = 0;
+        body.margins = 0;
+        W.body = body;
+
+        var order = ui().swap ? ["sketch", "note"] : ["note", "sketch"];
+        if (layout === "tabs") {
+            body.orientation = "column";
+            buildTabs(body);
+            var stack = body.add("group"); stack.orientation = "stack"; stack.alignment = ["fill", "fill"]; stack.alignChildren = ["fill", "fill"];
+            W.noteSec = buildNote(stack, ncls); W.sketchSec = buildSketch(stack, scls);
+            W.noteSec.visible = ui().tab !== "sketch"; W.sketchSec.visible = ui().tab === "sketch";
+        } else if (layout === "stacked" || layout === "side") {
+            body.orientation = layout === "side" ? "row" : "column";
+            W.first = order[0] === "note" ? (W.noteSec = buildNote(body, ncls)) : (W.sketchSec = buildSketch(body, scls));
+            W.grip = buildGrip(body, layout === "side");
+            if (order[1] === "note") W.noteSec = buildNote(body, ncls); else W.sketchSec = buildSketch(body, scls);
+        } else if (layout === "note") { body.orientation = "column"; W.noteSec = buildNote(body, ncls); }
+        else { body.orientation = "column"; W.sketchSec = buildSketch(body, scls); }
+
+        refreshPicker();
+        showNote();
+        applySizes();
+    }
+
+    // ── header: the note picker, search, scope, layout and more
+    function buildHeader(cls) {
+        var h = top.add("group"); h.orientation = "column"; h.alignChildren = ["fill", "top"]; h.spacing = 4;
+        var r1 = h.add("group"); r1.orientation = "row"; r1.alignChildren = ["left", "center"]; r1.spacing = 3;
+        W.picker = r1.add("dropdownlist", undefined, []); W.picker.alignment = ["fill", "center"]; W.picker.preferredSize.width = 110;
+        var small = cls === "s";
+        W.newBtn = r1.add("button", undefined, "+"); W.newBtn.preferredSize = [26, 22]; W.newBtn.helpTip = "New note";
+        W.renBtn = r1.add("button", undefined, small ? "✎" : "Rename"); W.renBtn.helpTip = "Rename this note"; if (small) W.renBtn.preferredSize = [26, 22];
+        W.pinBtn = r1.add("button", undefined, "☆"); W.pinBtn.preferredSize = [26, 22];
+        W.delBtn = r1.add("button", undefined, small ? "✕" : "Delete"); W.delBtn.helpTip = "Delete this note and its sketch"; if (small) W.delBtn.preferredSize = [26, 22];
+
+        var r2 = h.add("group"); r2.orientation = "row"; r2.alignChildren = ["left", "center"]; r2.spacing = 3;
+        W.search = r2.add("edittext", undefined, query); W.search.alignment = ["fill", "center"]; W.search.helpTip = "Search names and text";
+        W.search.preferredSize.width = 60;
+        W.scope = r2.add("dropdownlist", undefined, small ? ["All", "Project", "Comp"] : ["All notes", "This project", "This comp"]);
+        W.scope.selection = { all: 0, project: 1, comp: 2 }[pref("filter")] || 0;
+        W.scope.helpTip = "Show all notes, or only the ones tied to this project or comp";
+        W.linkBtn = r2.add("button", undefined, small ? "⛓" : "Tie"); W.linkBtn.helpTip = "Tie this note to the active comp (click again to untie)";
+        if (small) W.linkBtn.preferredSize = [26, 22];
+        if (NB_MODE === "all") {
+            W.layoutDD = r2.add("dropdownlist", undefined, ["Auto", "Tabs", "Stacked", "Side by side", "Note only", "Sketch only"]);
+            W.layoutDD.selection = 0;
+            var L = ["auto", "tabs", "stacked", "side", "note", "sketch"];
+            for (var i = 0; i < L.length; i++) if (L[i] === ui().layout) W.layoutDD.selection = i;
+            W.layoutDD.helpTip = "How Note and Sketch share the panel";
+            W.layoutDD.preferredSize.width = small ? 70 : 100;
+        }
+        W.more = r2.add("dropdownlist", undefined, ["⋯", "Swap sides", "-", "Export notes…", "Import notes…", "-", "Theme: Auto", "Theme: Night", "Theme: Day"]);
+        W.more.selection = 0; W.more.preferredSize.width = 44; W.more.helpTip = "More";
+        wireHeader();
+    }
+
+    function buildTabs(parent) {
+        var row = parent.add("group"); row.orientation = "row"; row.alignment = ["fill", "top"]; row.spacing = 2; row.margins = [0, 0, 0, 4];
+        W.tabs = [];
+        var names = ["note", "sketch"], labels = ["Note", "Sketch"];
+        for (var i = 0; i < 2; i++) W.tabs.push(makeTab(row, names[i], labels[i]));
+    }
+    function makeTab(row, name, label) {
+        var t = row.add("panel"); t.preferredSize = [80, 24]; t.minimumSize = [56, 24]; t.maximumSize = [140, 24]; t.helpTip = "Show " + label;
+        t.onDraw = function () {
+            var g = t.graphics, s = t.size, th = TH(), on = ui().tab === name || (name === "note" && ui().tab !== "sketch");
+            if (!s || s[0] <= 0) return;
+            if (on) { g.newPath(); g.rectPath(0, s[1] - 3, s[0], 3); g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, th.tab)); }
+            var f = ScriptUI.newFont("dialog", on ? "BOLD" : "REGULAR", 12);
+            var pen = g.newPen(g.PenType.SOLID_COLOR, on ? th.tabText : th.mute, 1), m = g.measureString(label, f);
+            g.drawString(label, pen, (s[0] - m[0]) / 2, (s[1] - 3 - m[1]) / 2, f);
+        };
+        t.addEventListener("mousedown", function () { setUI("tab", name); W.noteSec.visible = name === "note"; W.sketchSec.visible = name === "sketch"; for (var i = 0; i < W.tabs.length; i++) { W.tabs[i].hide(); W.tabs[i].show(); } relayout(); });
+        return t;
+    }
+
+    function buildGrip(parent, vertical) {
+        var g = parent.add("panel");
+        g.helpTip = "Drag to resize";
+        if (vertical) { g.preferredSize = [10, 40]; g.minimumSize.width = g.maximumSize.width = 10; g.alignment = ["left", "fill"]; }
+        else { g.preferredSize = [40, 10]; g.minimumSize.height = g.maximumSize.height = 10; g.alignment = ["fill", "top"]; }
+        g.onDraw = function () {
+            var gr = this.graphics, s = this.size, th = TH();
+            if (!s || s[0] <= 0) return;
+            var dot = gr.newBrush(gr.BrushType.SOLID_COLOR, th.dot);
+            for (var k = -1; k <= 1; k++) {
+                gr.newPath();
+                if (vertical) gr.ellipsePath(s[0] / 2 - 1.5, s[1] / 2 + k * 7 - 1.5, 3, 3); else gr.ellipsePath(s[0] / 2 + k * 7 - 1.5, s[1] / 2 - 1.5, 3, 3);
+                gr.fillPath(dot);
+            }
+        };
+        g.addEventListener("mousedown", function (ev) {
+            var s = W.body.size;
+            drag = { vertical: vertical, start: vertical ? ev.screenX : ev.screenY, split: ui().split, total: vertical ? s[0] : s[1] };
+        });
+        return g;
+    }
+    win.addEventListener("mousemove", function (ev) {
+        if (!drag) return;
+        var d = (drag.vertical ? ev.screenX : ev.screenY) - drag.start, usable = Math.max(1, drag.total - 10);
+        ui().split = Math.max(0.12, Math.min(0.88, drag.split + d / usable));
+        applySizes();
+    });
+    win.addEventListener("mouseup", function () {
+        endGesture();
+        if (!drag) return;
+        drag = null; ui().t = NOW(); save();
+        if (built && built.layout === "side") { var sw = sectionWidths("side"); if (sizeClass(ui().swap ? sw[1] : sw[0]) !== built.n || sizeClass(ui().swap ? sw[0] : sw[1]) !== built.s) rebuild(); }
+    });
+
+    // ── the note section
+    function buildNote(parent, cls) {
+        var sec = parent.add("group"); sec.orientation = "column"; sec.alignment = ["fill", "fill"]; sec.alignChildren = ["fill", "top"]; sec.spacing = 4; sec.margins = 0;
+        var bar = sec.add("group"); bar.orientation = "row"; bar.alignChildren = ["left", "center"]; bar.spacing = 3;
+        var small = cls === "s";
+        W.viewBtn = bar.add("button", undefined, pref("view") === "check" ? (small ? "Write" : "Write") : (small ? "Tick" : "Tick list"));
+        W.viewBtn.helpTip = "Switch between writing the note and ticking its checklist / clicking its timecodes";
+        W.itemBtn = bar.add("button", undefined, small ? "+☐" : "+ Item"); W.itemBtn.helpTip = "Add a checklist item ([ ] …)";
+        W.timeBtn = bar.add("button", undefined, small ? "+⏱" : "+ Time"); W.timeBtn.helpTip = "Add the playhead's time to the note";
+        var post = cls !== "l" ? sec.add("group") : bar;
+        if (cls !== "l") { post.orientation = "row"; post.alignChildren = ["left", "center"]; post.spacing = 3; }
+        W.copyBtn = post.add("button", undefined, "Copy"); W.copyBtn.helpTip = "Copy this note to the clipboard";
+        W.postDD = post.add("dropdownlist", undefined, ["Text layer", "Into selected text layer", "Comp marker", "Layer marker", "Markers at its timecodes"]);
+        W.postDD.selection = Math.min(4, pref("post") || 0); W.postDD.preferredSize.width = small ? 90 : 120;
+        W.postBtn = post.add("button", undefined, "Post");
+
+        W.noteInput = sec.add("edittext", undefined, "", { multiline: true, wantReturn: true, scrollable: true });
+        W.noteInput.alignment = ["fill", "fill"]; W.noteInput.minimumSize = [80, 40];
+        W.checkList = sec.add("listbox", undefined, []);
+        W.checkList.alignment = ["fill", "fill"]; W.checkList.minimumSize = [80, 40];
+        W.noteInput.visible = pref("view") !== "check"; W.checkList.visible = pref("view") === "check";
+        if (W.checkList.visible) { W.noteInput.maximumSize = [0, 0]; } else { W.checkList.maximumSize = [0, 0]; }
+
+        W.guideCb = sec.add("checkbox", undefined, small ? "Text layers as guides" : "Text layers as guide layers (won't render)");
+        W.guideCb.value = pref("guide") !== false;
+        wireNote();
+        return sec;
+    }
+
+    // ── the sketch section
+    function buildSketch(parent, cls) {
+        var sec = parent.add("group"); sec.orientation = "column"; sec.alignment = ["fill", "fill"]; sec.alignChildren = ["fill", "top"]; sec.spacing = 4; sec.margins = 0;
+        var small = cls === "s", wide = cls === "l";
+        W.canvas = sec.add("panel");
+        W.canvas.alignment = ["fill", "fill"]; W.canvas.minimumSize = [120, 90]; W.canvas.preferredSize = [300, 200];
+
+        function row(p) { var r = p.add("group"); r.orientation = "row"; r.alignChildren = ["left", "center"]; r.spacing = 3; return r; }
+        var r1 = row(sec);
+        W.toolBtns = {};
+        var tools = [["pen", "✎", "Pen"], ["erase", "⌫", "Eraser"], ["select", "⬚", "Select: click or drag a box; drag to move, the corner to scale"], ["line", "╱", "Line (Shift: 45°)"], ["rect", "▭", "Rectangle (Shift: square)"], ["ellipse", "◯", "Ellipse (Shift: circle)"]];
+        for (var i = 0; i < tools.length; i++) W.toolBtns[tools[i][0]] = makeToolButton(r1, tools[i][0], tools[i][1], tools[i][2]);
+        var r1b = wide ? r1 : row(sec);
+        W.undoBtn = r1b.add("button", undefined, "↶"); W.undoBtn.preferredSize = [28, 22]; W.undoBtn.helpTip = "Undo";
+        W.redoBtn = r1b.add("button", undefined, "↷"); W.redoBtn.preferredSize = [28, 22]; W.redoBtn.helpTip = "Redo";
+        W.delSelBtn = r1b.add("button", undefined, small ? "✕" : "Delete"); W.delSelBtn.helpTip = "Delete the selected strokes"; if (small) W.delSelBtn.preferredSize = [28, 22];
+        W.allBtn = r1b.add("button", undefined, "All"); W.allBtn.helpTip = "Select every stroke"; W.allBtn.preferredSize = [34, 22];
+        W.clearBtn = r1b.add("button", undefined, small ? "⌧" : "Clear"); W.clearBtn.helpTip = "Clear this sketch"; if (small) W.clearBtn.preferredSize = [28, 22];
+
+        var r2 = row(sec);
+        W.swatches = [];
+        for (var p = 0; p < PRESETS.length; p++) W.swatches.push(makeSwatch(r2, PRESETS[p], small ? 15 : 18));
+        W.hex = r2.add("edittext", undefined, rgbToHex(pref("pen"))); W.hex.characters = 7; W.hex.helpTip = "Hex colour — press Enter";
+
+        var r3 = wide ? row(sec) : row(sec);
+        r3.add("statictext", undefined, small ? "Size" : "Brush");
+        W.brushDD = r3.add("dropdownlist", undefined, ["1", "2", "3", "5", "8", "13", "21"]);
+        var bi = 1; for (var b = 0; b < BRUSHES.length; b++) if (BRUSHES[b] === pref("brush")) bi = b;
+        W.brushDD.selection = bi; W.brushDD.helpTip = "Brush size (px in the panel; it scales with the comp)";
+        W.eraseDD = r3.add("dropdownlist", undefined, ["Rub out part", "Whole strokes"]);
+        W.eraseDD.selection = pref("erase") === "whole" ? 1 : 0; W.eraseDD.helpTip = "Eraser: rub out the part you touch, or whole strokes";
+        W.taperCb = r3.add("checkbox", undefined, "Taper"); W.taperCb.value = !!pref("taper"); W.taperCb.helpTip = "Strokes thin out at their ends";
+
+        var r4 = row(sec);
+        r4.add("statictext", undefined, small ? "Smooth" : "Smoothness");
+        W.smooth = r4.add("slider", undefined, pref("sm"), 0, 100);
+        W.smooth.alignment = ["fill", "center"]; W.smooth.preferredSize.width = small ? 70 : 120;
+        W.smoothVal = r4.add("statictext", undefined, "000 · 999 pts"); W.smoothVal.characters = small ? 9 : 13;
+        W.smooth.helpTip = "Raw … Silky: how the pen steadies while you draw, and how many points the comp shape gets. With strokes selected, it re-smooths them.";
+
+        var r5 = row(sec);
+        W.matchCb = r5.add("checkbox", undefined, small ? "Comp frame" : "Comp frame"); W.matchCb.value = !!pref("match"); W.matchCb.helpTip = "Draw inside a frame shaped like the active comp";
+        W.safeCb = r5.add("checkbox", undefined, "Safe"); W.safeCb.value = !!pref("safe"); W.safeCb.helpTip = "Show action- and title-safe areas";
+        W.traceBtn = r5.add("button", undefined, small ? "Trace" : "Trace frame"); W.traceBtn.helpTip = "Put the comp's current frame behind the sketch, faintly, to draw over";
+        W.traceCb = r5.add("checkbox", undefined, small ? "" : "Show"); W.traceCb.value = pref("showTrace") !== false; W.traceCb.helpTip = "Show the traced frame";
+
+        var r6 = row(sec);
+        W.sendBtn = r6.add("button", undefined, "Sketch → Comp"); W.sendBtn.helpTip = "Make shape layers (or masks) from the sketch";
+        W.optBtn = r6.add("button", undefined, optsOpen ? "Options ▴" : "Options ▾");
+        W.opts = sec.add("group"); W.opts.orientation = "column"; W.opts.alignChildren = ["fill", "top"]; W.opts.spacing = 3;
+        var o1 = row(W.opts);
+        o1.add("statictext", undefined, "Make");
+        W.layersDD = o1.add("dropdownlist", undefined, small ? ["One layer", "Per stroke", "Per colour"] : ["One layer", "A layer per stroke", "A layer per colour"]);
+        var o1b = wide ? o1 : row(W.opts);
+        if (!wide) o1b.add("statictext", undefined, "As");
+        W.targetDD = o1b.add("dropdownlist", undefined, small ? ["Shape layers", "Masks"] : ["Shape layers", "Masks on the selected layer"]);
+        W.targetDD.helpTip = "Shape layers, or masks on the selected layer";
+        var o2 = row(W.opts);
+        o2.add("statictext", undefined, "Place");
+        W.placeDD = o2.add("dropdownlist", undefined, small ? ["Centre", "At layer"] : ["Comp centre", "At the selected layer"]);
+        W.placeDD.helpTip = "At the comp centre, or at the selected layer";
+        var o2b = wide ? o2 : row(W.opts);
+        W.selOnlyCb = o2b.add("checkbox", undefined, small ? "Selected only" : "Only selected strokes"); W.selOnlyCb.helpTip = "When strokes are selected, send just those";
+        var o3 = row(W.opts);
+        W.animCb = o3.add("checkbox", undefined, wide ? "Animate on (Trim Paths), in drawing order, over" : "Animate on, over");
+        W.animCb.helpTip = "Each stroke draws on with Trim Paths, one after another in the order you drew them, from the playhead";
+        W.durField = o3.add("edittext", undefined, String(pref("send").dur)); W.durField.characters = 4;
+        o3.add("statictext", undefined, "s");
+        var s = pref("send");
+        W.layersDD.selection = { one: 0, stroke: 1, colour: 2 }[s.layers] || 0;
+        W.targetDD.selection = s.target === "mask" ? 1 : 0;
+        W.placeDD.selection = s.place === "layer" ? 1 : 0;
+        W.animCb.value = !!s.animate; W.selOnlyCb.value = s.selOnly !== false;
+        W.opts.visible = !!optsOpen; if (!optsOpen) W.opts.maximumSize = [0, 0];
+        wireSketch();
+        return sec;
+    }
+
+    function makeToolButton(parent, name, glyph, tip) {
+        var b = parent.add("panel"); b.preferredSize = b.minimumSize = b.maximumSize = [26, 22]; b.helpTip = tip;
+        b.onDraw = function () {
+            var g = b.graphics, s = b.size, th = TH(), on = pref("tool") === name;
+            if (!s || s[0] <= 0) return;
+            if (on) { g.newPath(); g.rectPath(0, 0, s[0], s[1]); g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, th.tab)); }
+            var f = ScriptUI.newFont("dialog", "REGULAR", 13), pen = g.newPen(g.PenType.SOLID_COLOR, on ? [1, 1, 1] : th.tabText, 1), m = g.measureString(glyph, f);
+            g.drawString(glyph, pen, (s[0] - m[0]) / 2, (s[1] - m[1]) / 2, f);
+        };
+        b.addEventListener("mousedown", function () { setTool(name); });
+        return b;
+    }
+    function setTool(name) {
+        setPref("tool", name);
+        if (name !== "select") sel = {};
+        for (var k in W.toolBtns) if (W.toolBtns.hasOwnProperty(k)) { W.toolBtns[k].hide(); W.toolBtns[k].show(); }
+        redraw(); updateSmoothLabel();
+    }
+    function makeSwatch(parent, rgb, size) {
+        var sw = parent.add("panel"); sw.preferredSize = sw.minimumSize = sw.maximumSize = [size, size]; sw.helpTip = rgbToHex(rgb);
+        sw.onDraw = function () {
+            var g = sw.graphics, s = sw.size;
+            g.newPath(); g.rectPath(0, 0, s[0], s[1]); g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, [rgb[0], rgb[1], rgb[2], 1]));
+            if (sameColor(rgb, pref("pen"))) { g.newPath(); g.rectPath(1, 1, s[0] - 2, s[1] - 2); g.strokePath(g.newPen(g.PenType.SOLID_COLOR, TH().sel, 2)); }
+        };
+        sw.addEventListener("mousedown", function () { setPen(rgb); });
+        return sw;
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  Sizes: share the body between the two sections by the split
+    // ════════════════════════════════════════════════════════════════
+    // A floating window keeps the size the user gave it; layout(true) alone would snap it to its preferred size.
+    var shown = false;
+    var inLayout = false;   // setting win.size fires onResize: never let that come back round
+    function layoutKeepingSize() {
+        if (inLayout) return;
+        inLayout = true;
+        try {
+            var keep = (shown && win instanceof Window) ? [win.size[0], win.size[1]] : null;
+            try { win.layout.layout(true); } catch (e) {}
+            if (keep && (win.size[0] !== keep[0] || win.size[1] !== keep[1])) { try { win.size = keep; } catch (e) {} }
+            try { win.layout.resize(); } catch (e) {}
+        } finally { inLayout = false; }
+    }
+    function relayout() { layoutKeepingSize(); redraw(); }
+    function applySizes() {
+        layoutKeepingSize();
+        if (built && (built.layout === "stacked" || built.layout === "side") && W.first) {
+            var vertical = built.layout === "side", s = W.body.size, total = (vertical ? s[0] : s[1]) - 10;
+            var minA = vertical ? 160 : (W.first === W.noteSec ? 90 : 150), minB = vertical ? 160 : (W.first === W.noteSec ? 150 : 90);
+            var a = Math.round(Math.max(minA, Math.min(total - minB, total * ui().split)));
+            var second = W.first === W.noteSec ? W.sketchSec : W.noteSec, b2 = Math.max(minB, total - a);
+            if (vertical) { W.first.minimumSize.width = W.first.maximumSize.width = W.first.preferredSize.width = a; second.minimumSize.width = second.maximumSize.width = second.preferredSize.width = b2; }   // ScriptUI won't stretch the second of a row: give it its width
+            else { W.first.minimumSize.height = W.first.maximumSize.height = W.first.preferredSize.height = a; second.minimumSize.height = minB; second.preferredSize.height = b2; second.maximumSize.height = 10000; }
+        }
+        relayout();
+    }
+    function onResize() {
+        if (!built) return;
+        var layout = effectiveLayout();
+        if (layout !== built.layout) { rebuild(); return; }
+        var sw = sectionWidths(layout), n, s;
+        if (layout === "side") { n = sizeClass(ui().swap ? sw[1] : sw[0]); s = sizeClass(ui().swap ? sw[0] : sw[1]); }
+        else n = s = sizeClass(sw[0]);
+        if (n !== built.n || s !== built.s) { rebuild(); return; }
+        applySizes();
+    }
+    win.onResizing = win.onResize = function () { if (inLayout) return; try { onResize(); } catch (e) {} };
+
+    // ════════════════════════════════════════════════════════════════
+    //  Header logic
+    // ════════════════════════════════════════════════════════════════
+    var visible = [];    // indices of the notes the picker lists
+    function refreshPicker() {
+        if (!W.picker) return;
+        visible = nbVisible(data.notes, query, pref("filter"), scopeCtx());
+        W.picker.removeAll();
+        var at = -1;
+        for (var i = 0; i < visible.length; i++) {
+            var n = data.notes[visible[i]];
+            W.picker.add("item", (n.pin ? "★ " : "") + n.name + (n.scope ? "  ·  " + (n.scope.compName || "project") : ""));
+            if (n.id === data.current) at = i;
+        }
+        if (!visible.length) W.picker.add("item", query ? "(no matching notes)" : "(no notes here yet — + makes one)");
+        W.picker._silent = true;
+        W.picker.selection = at >= 0 ? at : 0;
+        W.picker._silent = false;
+        if (at < 0 && visible.length) { data.current = data.notes[visible[0]].id; data.cT = NOW(); }
+        var n0 = note();
+        W.pinBtn.text = n0.pin ? "★" : "☆"; W.pinBtn.helpTip = n0.pin ? "Unpin" : "Pin this note to the top";
+        W.linkBtn.helpTip = n0.scope ? "Tied to " + (n0.scope.compName || "this project") + " — click to untie" : "Tie this note to the active comp (it then shows under This comp / This project)";
+        W.delBtn.enabled = data.notes.length > 1;
+    }
+    function wireHeader() {
+        W.picker.onChange = function () {
+            if (W.picker._silent || !W.picker.selection || !visible.length) return;
+            flushText();
+            data.current = data.notes[visible[W.picker.selection.index]].id; data.cT = NOW();
+            sel = {}; markDirty(); showNote(); refreshPicker();
+        };
+        W.newBtn.onClick = function () {
+            flushText();
+            var t = NOW(), ctx = scopeCtx(), n = { id: uid("n"), name: "Note " + (data.notes.length + 1), text: "", strokes: [], pin: false, scope: null, asp: frameAspect(note()), tT: t, sT: t, mT: t, cT: t };
+            if (pref("filter") !== "all" && ctx.proj) n.scope = { proj: ctx.proj, compId: pref("filter") === "comp" ? ctx.compId : null, compName: pref("filter") === "comp" ? ctx.compName : "" };
+            data.notes.push(n); data.current = n.id; data.cT = t;
+            query = ""; if (W.search) W.search.text = "";
+            save(); refreshPicker(); showNote();
+            if (W.noteInput && W.noteInput.visible) W.noteInput.active = true;
+        };
+        W.renBtn.onClick = function () {
+            var n = note(), name = prompt("Name this note:", n.name, "Rename note");
+            if (name === null) return;
+            name = name.replace(/^\s+|\s+$/g, ""); if (!name) return;
+            n.name = name; touch(n, "mT"); save(); refreshPicker();
+        };
+        W.pinBtn.onClick = function () { var n = note(); n.pin = !n.pin; touch(n, "mT"); save(); refreshPicker(); };
+        W.delBtn.onClick = function () {
+            if (data.notes.length < 2) return;
+            var n = note();
+            if (!confirm("Delete \"" + n.name + "\" and its sketch?")) return;
+            for (var i = 0; i < data.notes.length; i++) if (data.notes[i].id === n.id) { data.notes.splice(i, 1); break; }
+            data.deleted.push({ id: n.id, at: NOW() });
+            data.current = data.notes[0].id; data.cT = NOW();
+            save(); refreshPicker(); showNote();
+        };
+        W.search.onChanging = function () { query = W.search.text; refreshPicker(); showNote(); };
+        W.scope.onChange = function () {
+            if (!W.scope.selection) return;
+            setPref("filter", ["all", "project", "comp"][W.scope.selection.index]);
+            if (pref("filter") !== "all" && !scopeCtx().proj) alert("Save the project first: notes are tied to a project by its file.");
+            refreshPicker(); showNote();
+        };
+        W.linkBtn.onClick = function () {
+            var n = note(), ctx = scopeCtx();
+            if (n.scope) { n.scope = null; }
+            else {
+                if (!ctx.proj) { alert("Save the project first: notes are tied to a project by its file."); return; }
+                n.scope = { proj: ctx.proj, compId: ctx.compId, compName: ctx.compName };
+            }
+            touch(n, "mT"); save(); refreshPicker();
+        };
+        if (W.layoutDD) W.layoutDD.onChange = function () {
+            if (!W.layoutDD.selection) return;
+            setUI("layout", ["auto", "tabs", "stacked", "side", "note", "sketch"][W.layoutDD.selection.index]);
+            rebuild();
+        };
+        W.more.onChange = function () {
+            if (!W.more.selection || W.more.selection.index === 0) return;
+            var t = W.more.selection.text;
+            W.more.selection = 0;
+            if (t === "Swap sides") { setUI("swap", !ui().swap); rebuild(); }
+            else if (t === "Export notes…") exportNotes();
+            else if (t === "Import notes…") importNotes();
+            else if (t.indexOf("Theme: ") === 0) { setPref("theme", t.slice(7).toLowerCase()); save(); repaintAll(); }
+        };
+    }
+
+    var inputNote = null;   // the note the text box is showing, so its text never lands in another note
+    function showNote() {
+        var n = note();
+        if (W.noteInput) { W.noteInput.text = n.text; inputNote = n.id; fillChecklist(); }
+        if (W.canvas) { updateSmoothLabel(); redraw(); }
+    }
+    function flushText() {
+        if (!W.noteInput || !W.noteInput.visible || !inputNote) return;
+        var n = noteById(data, inputNote);
+        if (n && W.noteInput.text !== n.text) { n.text = W.noteInput.text; touch(n, "tT"); dirty = true; }
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  Note logic
+    // ════════════════════════════════════════════════════════════════
+    function fillChecklist() {
+        if (!W.checkList) return;
+        W.checkList.removeAll();
+        var lines = note().text.split(/\r\n|\r|\n/), fps = (activeComp() || { frameRate: 25 }).frameRate;
+        W._lines = lines;
+        for (var i = 0; i < lines.length; i++) {
+            var c = nbChecklist(lines[i]), t = nbFindTimes(lines[i], fps);
+            var label = c ? (c.done ? "☑  " : "☐  ") + c.text : (lines[i] || " ");
+            if (t.length) label = (c ? label : "     " + label) + "   ▶ " + t[0].text;
+            else if (!c) label = "     " + label;
+            W.checkList.add("item", label);
+        }
+    }
+    function wireNote() {
+        W.noteInput.onChanging = function () { flushText(); markDirty(); };
+        W.noteInput.onChange = function () { flushText(); save(); };
+        W.viewBtn.onClick = function () {
+            flushText();
+            var check = pref("view") !== "check";
+            setPref("view", check ? "check" : "write"); save();
+            rebuild();
+        };
+        W.itemBtn.onClick = function () {
+            flushText();
+            var n = note(), t = n.text;
+            n.text = t + (t && !/\n$/.test(t) ? "\n" : "") + "[ ] "; touch(n, "tT"); showNote(); save();
+            if (W.noteInput.visible) W.noteInput.active = true;
+        };
+        W.timeBtn.onClick = function () {
+            var c = activeComp(); if (!c) { alert("Open a composition first."); return; }
+            flushText();
+            var n = note(), tc = nbTimecode(c.time, c.frameRate);
+            n.text = n.text + (n.text && !/\n$/.test(n.text) ? "\n" : "") + tc + " "; touch(n, "tT"); showNote(); save();
+        };
+        // In the tick list: click a [ ] item to tick it; click a line with a timecode to jump there.
+        W.checkList.onChange = function () {
+            if (!W.checkList.selection || W._silentList) return;
+            var i = W.checkList.selection.index, line = W._lines[i], c = nbChecklist(line), times = nbFindTimes(line, (activeComp() || { frameRate: 25 }).frameRate);
+            if (c) {
+                W._lines[i] = nbToggleLine(line);
+                var n = note(); n.text = W._lines.join("\n"); touch(n, "tT"); save();
+                W._silentList = true; fillChecklist(); W._silentList = false;
+            } else if (times.length) jumpTo(times[0].s);
+            W._silentList = true; try { W.checkList.selection = null; } catch (e) {} W._silentList = false;
+        };
+        W.checkList.onDoubleClick = function () {
+            if (!W.checkList.selection) return;
+            var line = W._lines[W.checkList.selection.index], times = nbFindTimes(line, (activeComp() || { frameRate: 25 }).frameRate);
+            if (times.length) jumpTo(times[0].s);
+        };
+        W.guideCb.onClick = function () { setPref("guide", W.guideCb.value); save(); };
+        W.postDD.onChange = function () { if (W.postDD.selection) setPref("post", W.postDD.selection.index); };
+        W.copyBtn.onClick = copyNote;
+        W.postBtn.onClick = postNote;
+    }
+    function jumpTo(s) {
+        var c = activeComp(); if (!c) { alert("Open a composition to jump to a time."); return; }
+        c.time = Math.max(0, Math.min(c.duration, s - c.displayStartTime));
+    }
+
+    // Clipboard through the OS, because After Effects intercepts Cmd/Ctrl+C in panels.
+    function copyNote() {
+        flushText();
+        var t = note().text;
+        if (!t) { alert("This note is empty."); return; }
+        var ok = false;
+        try {
+            var f = File(Folder.temp.fsName + "/dp_notaeble_clip.txt");
+            f.encoding = "UTF-8"; f.lineFeed = IS_WIN ? "Windows" : "Unix";
+            f.open("w"); f.write(t); f.close();
+            if (IS_WIN) system.callSystem('powershell -NoProfile -Command "Get-Content -Raw -Encoding UTF8 \'' + f.fsName + '\' | Set-Clipboard"');
+            else system.callSystem('/bin/sh -c \'LANG=en_US.UTF-8 pbcopy < "' + f.fsName + '"\'');
+            f.remove(); ok = true;
+        } catch (e) {}
+        if (!ok) alert("Copy needs Preferences > Scripting & Expressions >\n\"Allow Scripts to Write Files and Access Network\" turned on.");
+    }
+    function postNote() {
+        flushText();
+        var comp = activeComp();
+        if (!comp) { alert("Open a composition first."); return; }
+        var t = note().text;
+        if (!t || !t.replace(/\s+/g, "")) { alert("This note is empty."); return; }
+        var mode = W.postDD.selection.index, selL = comp.selectedLayers;
+        app.beginUndoGroup("Notaeble · Post note");
+        try {
+            if (mode === 0) {
+                var layer = comp.layers.addText(t);
+                layer.name = "Note · " + t.split(/\r|\n/)[0].slice(0, 24);
+                layer.guideLayer = W.guideCb.value;
+            } else if (mode === 1) {
+                if (!selL.length || !(selL[0] instanceof TextLayer)) { alert("Select a text layer first."); return; }
+                var st = selL[0].property("ADBE Text Properties").property("ADBE Text Document"), doc = st.value;
+                doc.text = t;
+                if (st.numKeys > 0) st.setValueAtTime(comp.time, doc); else st.setValue(doc);
+            } else if (mode === 4) {
+                var lines = t.split(/\r\n|\r|\n/), made = 0;
+                var target = comp.markerProperty || (selL.length ? selL[0].property("ADBE Marker") : null);
+                if (!target) { alert("Comp markers need After Effects 2023 or newer: select a layer to put them on instead."); return; }
+                for (var i = 0; i < lines.length; i++) {
+                    var times = nbFindTimes(lines[i], comp.frameRate);
+                    if (!times.length) continue;
+                    var label = lines[i].replace(times[0].text, "").replace(/^\s*(?:[-*•]\s*)?(?:\[[ xX]\]\s*)?/, "").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+                    target.setValueAtTime(Math.max(0, times[0].s - comp.displayStartTime), new MarkerValue(label || times[0].text));
+                    made++;
+                }
+                if (!made) alert("This note has no timecodes to place (like 00:12:05 or 1:30).");
+            } else {
+                var mv = new MarkerValue(t);
+                if (mode === 2) {
+                    if (!comp.markerProperty) { alert("Comp markers need After Effects 2023 or newer. Use Layer marker instead."); return; }
+                    comp.markerProperty.setValueAtTime(comp.time, mv);
+                } else {
+                    if (!selL.length) { alert("Select a layer first."); return; }
+                    selL[0].property("ADBE Marker").setValueAtTime(comp.time, mv);
+                }
+            }
+        } catch (e) { alert("Couldn't post the note: " + e.toString()); }
+        finally { app.endUndoGroup(); }
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  Sketch logic
+    // ════════════════════════════════════════════════════════════════
+    var current = null;      // the stroke being drawn
+    var sel = {};            // selected stroke ids
+    var gesture = null;      // select tool: { kind: "box"|"move"|"scale", … }
+    var hist = {};           // undo / redo per note id (this session only)
+    var fitCache = {};       // stroke id + smoothness → polyline
+
+    function frameRect() {   // the drawing frame inside the canvas, in canvas px
+        var s = W.canvas.size, asp = frameAspect(note()), m = 6;
+        var w = s[0] - 2 * m, h = w * asp;
+        if (h > s[1] - 2 * m) { h = s[1] - 2 * m; w = h / asp; }
+        return { x: (s[0] - w) / 2, y: (s[1] - h) / 2, w: w, h: h, asp: asp };
+    }
+    function toFrame(ev, fr) { return [(ev.clientX - fr.x) / fr.w, (ev.clientY - fr.y) / fr.w]; }
+
+    function snapshot() {
+        var n = note(), h = hist[n.id] || (hist[n.id] = { u: [], r: [] });
+        h.u.push(nbClone(n.strokes)); if (h.u.length > 60) h.u.shift();
+        h.r = [];
+    }
+    function changed() { var n = note(); touch(n, "sT"); n.asp = frameRect().asp; save(); redraw(); updateSmoothLabel(); }
+    function redraw() { if (!W.canvas) return; try { W.canvas.hide(); W.canvas.show(); } catch (e) {} }
+    function repaintAll() {
+        redraw();
+        var list = [].concat(W.tabs || [], W.swatches || []);
+        for (var k in W.toolBtns || {}) if (W.toolBtns.hasOwnProperty(k)) list.push(W.toolBtns[k]);
+        if (W.grip) list.push(W.grip);
+        for (var i = 0; i < list.length; i++) { try { list[i].hide(); list[i].show(); } catch (e) {} }
+    }
+
+    function polyOf(st) {
+        var key = st.id + "|" + (st.k || "pen") + "|" + (st.sm === undefined ? 40 : st.sm) + "|" + st.p.length + "|" + st.p[0] + "|" + st.p[st.p.length - 1];
+        if (!fitCache[key]) fitCache[key] = nbPolyline(st);
+        return fitCache[key];
+    }
+    function drawPoly(g, flat, fr, rgb, wpx, taper) {
+        if (flat.length < 4) {
+            if (flat.length >= 2) { g.newPath(); g.ellipsePath(fr.x + flat[0] * fr.w - wpx / 2, fr.y + flat[1] * fr.w - wpx / 2, wpx, wpx); g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, [rgb[0], rgb[1], rgb[2], 1])); }
+            return;
+        }
+        if (!taper) {
+            var pen = g.newPen(g.PenType.SOLID_COLOR, [rgb[0], rgb[1], rgb[2], 1], Math.max(1, wpx));
+            g.newPath(); g.moveTo(fr.x + flat[0] * fr.w, fr.y + flat[1] * fr.w);
+            for (var j = 2; j < flat.length; j += 2) g.lineTo(fr.x + flat[j] * fr.w, fr.y + flat[j + 1] * fr.w);
+            g.strokePath(pen);
+            return;
+        }
+        var n = flat.length / 2 - 1;
+        for (var k = 0; k < n; k++) {
+            var t = (k + 0.5) / n, f = Math.min(1, t / 0.25, (1 - t) / 0.25);
+            var p = g.newPen(g.PenType.SOLID_COLOR, [rgb[0], rgb[1], rgb[2], 1], Math.max(1, wpx * (0.15 + 0.85 * f)));
+            g.newPath(); g.moveTo(fr.x + flat[2 * k] * fr.w, fr.y + flat[2 * k + 1] * fr.w); g.lineTo(fr.x + flat[2 * k + 2] * fr.w, fr.y + flat[2 * k + 3] * fr.w);
+            g.strokePath(p);
+        }
+    }
+    function selBox() {
+        var b = null, list = note().strokes;
+        for (var i = 0; i < list.length; i++) {
+            if (!sel[list[i].id]) continue;
+            var bb = nbBBox(polyOf(list[i]));
+            b = b ? [Math.min(b[0], bb[0]), Math.min(b[1], bb[1]), Math.max(b[2], bb[2]), Math.max(b[3], bb[3])] : bb;
+        }
+        return b;
+    }
+    function selCount() { var c = 0; for (var k in sel) if (sel.hasOwnProperty(k) && sel[k]) c++; return c; }
+
+    var traceImg = {};   // file → ScriptUIImage
+    function drawCanvas() {
+        var cv = W.canvas, s = cv.size;
+        if (!s || s[0] <= 0 || s[1] <= 0) return;
+        var g = cv.graphics, th = TH(), fr = frameRect(), n = note();
+        g.newPath(); g.rectPath(0, 0, s[0], s[1]); g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, th.outside));
+        g.newPath(); g.rectPath(fr.x, fr.y, fr.w, fr.h); g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, th.canvas));
+        // traced comp frame, faded
+        if (n.trace && pref("showTrace") !== false) {
+            try {
+                var f = File(n.trace.file);
+                if (f.exists) {
+                    if (!traceImg[f.fsName]) traceImg[f.fsName] = ScriptUI.newImage(f);
+                    g.drawImage(traceImg[f.fsName], fr.x, fr.y, fr.w, fr.h);
+                    var c = th.canvas; g.newPath(); g.rectPath(fr.x, fr.y, fr.w, fr.h); g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, [c[0], c[1], c[2], 0.55]));
+                }
+            } catch (e) {}
+        }
+        if (pref("safe")) {
+            var sp = g.newPen(g.PenType.SOLID_COLOR, th.safe, 1);
+            g.newPath(); g.rectPath(fr.x + fr.w * 0.05, fr.y + fr.h * 0.05, fr.w * 0.9, fr.h * 0.9); g.strokePath(sp);
+            g.newPath(); g.rectPath(fr.x + fr.w * 0.1, fr.y + fr.h * 0.1, fr.w * 0.8, fr.h * 0.8); g.strokePath(sp);
+            g.newPath(); g.moveTo(fr.x + fr.w / 2 - 5, fr.y + fr.h / 2); g.lineTo(fr.x + fr.w / 2 + 5, fr.y + fr.h / 2); g.moveTo(fr.x + fr.w / 2, fr.y + fr.h / 2 - 5); g.lineTo(fr.x + fr.w / 2, fr.y + fr.h / 2 + 5); g.strokePath(sp);
+        }
+        var list = n.strokes;
+        for (var i = 0; i < list.length; i++) drawPoly(g, polyOf(list[i]), fr, list[i].c, list[i].w * fr.w, list[i].tp);
+        if (current) {
+            var live = current.k === "pen" ? current.p : nbPolyline(current);
+            drawPoly(g, live, fr, current.c, current.w * fr.w, current.tp);
+        }
+        // selection
+        var b = pref("tool") === "select" ? selBox() : null;
+        if (b) {
+            var pen = g.newPen(g.PenType.SOLID_COLOR, th.sel, 1), x0 = fr.x + b[0] * fr.w - 4, y0 = fr.y + b[1] * fr.w - 4, x1 = fr.x + b[2] * fr.w + 4, y1 = fr.y + b[3] * fr.w + 4;
+            g.newPath(); g.rectPath(x0, y0, x1 - x0, y1 - y0); g.strokePath(pen);
+            g.newPath(); g.rectPath(x1 - 4, y1 - 4, 8, 8); g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, th.sel));
+        }
+        if (gesture && gesture.kind === "box") {
+            var bp = g.newPen(g.PenType.SOLID_COLOR, th.sel, 1), bx = Math.min(gesture.x0, gesture.x1), by = Math.min(gesture.y0, gesture.y1);
+            g.newPath(); g.rectPath(fr.x + bx * fr.w, fr.y + by * fr.w, Math.abs(gesture.x1 - gesture.x0) * fr.w, Math.abs(gesture.y1 - gesture.y0) * fr.w); g.strokePath(bp);
+        }
+        // eraser ring
+        if (pref("tool") === "erase" && W._hover) {
+            var r = eraseRadius(fr) * fr.w;
+            g.newPath(); g.ellipsePath(fr.x + W._hover[0] * fr.w - r, fr.y + W._hover[1] * fr.w - r, 2 * r, 2 * r); g.strokePath(g.newPen(g.PenType.SOLID_COLOR, th.mute, 1));
+        }
+        g.newPath(); g.rectPath(fr.x, fr.y, fr.w, fr.h); g.strokePath(g.newPen(g.PenType.SOLID_COLOR, [th.frame[0], th.frame[1], th.frame[2], 0.6], 1));
+    }
+    function eraseRadius(fr) { return Math.max(5, BRUSHES[W.brushDD.selection.index] * 1.5 + 4) / fr.w; }
+
+    function strokeAt(x, y, fr) {   // topmost stroke within reach of (x, y), frame units
+        var list = note().strokes, reach = 6 / fr.w;
+        for (var i = list.length - 1; i >= 0; i--) {
+            var d = nbPolyDist(polyOf(list[i]), x, y);
+            if (d <= reach + list[i].w / 2) return list[i];
+        }
+        return null;
+    }
+    function eraseAt(x, y, fr) {
+        var n = note(), r = eraseRadius(fr), out = [], hit = false, whole = pref("erase") === "whole";
+        for (var i = 0; i < n.strokes.length; i++) {
+            var st = n.strokes[i], pts = (st.k && st.k !== "pen") ? polyOf(st) : st.p;
+            if (whole) { if (nbPolyDist(polyOf(st), x, y) <= r + st.w / 2) { hit = true; continue; } out.push(st); continue; }
+            var pieces = nbErase(pts, x, y, r + st.w / 2);
+            if (pieces === null) { out.push(st); continue; }
+            hit = true;
+            for (var k = 0; k < pieces.length; k++) out.push({ id: uid("s"), k: "pen", c: st.c, w: st.w, sm: (st.k && st.k !== "pen") ? 0 : st.sm, tp: st.tp, p: pieces[k] });
+        }
+        if (hit) n.strokes = out;
+        return hit;
+    }
+
+    function wireSketch() {
+        var cv = W.canvas;
+        cv.onDraw = function () { try { drawCanvas(); } catch (e) {} };
+        cv.addEventListener("mousedown", function (ev) {
+            var fr = frameRect(), pt = toFrame(ev, fr), tool = pref("tool");
+            var wpx = BRUSHES[W.brushDD.selection.index];
+            if (tool === "pen" || tool === "line" || tool === "rect" || tool === "ellipse") {
+                current = { id: uid("s"), k: tool, c: pref("pen").slice(0), w: wpx / fr.w, sm: pref("sm"), tp: !!pref("taper"), p: tool === "pen" ? [pt[0], pt[1]] : [pt[0], pt[1], pt[0], pt[1]], _raw: pt };
+            } else if (tool === "erase") {
+                snapshot(); W._erased = false;
+                if (eraseAt(pt[0], pt[1], fr)) { W._erased = true; redraw(); }
+                gesture = { kind: "erase" };
+            } else if (tool === "select") {
+                var b = selBox(), hitHandle = b && Math.abs(pt[0] - (b[2] + 4 / fr.w)) < 7 / fr.w && Math.abs(pt[1] - (b[3] + 4 / fr.w)) < 7 / fr.w;
+                if (hitHandle) { snapshot(); gesture = { kind: "scale", ox: b[0], oy: b[1], sx: b[2] - b[0], sy: b[3] - b[1], from: nbClone(note().strokes), x0: pt[0], y0: pt[1] }; return; }
+                var st = strokeAt(pt[0], pt[1], fr);
+                if (st) {
+                    if (ev.shiftKey) { sel[st.id] = !sel[st.id]; redraw(); return; }
+                    if (!sel[st.id]) { sel = {}; sel[st.id] = true; }
+                    snapshot(); gesture = { kind: "move", x0: pt[0], y0: pt[1], from: nbClone(note().strokes) };
+                } else {
+                    if (!ev.shiftKey) sel = {};
+                    gesture = { kind: "box", x0: pt[0], y0: pt[1], x1: pt[0], y1: pt[1] };
+                }
+                redraw(); updateSmoothLabel();
+            }
+        });
+        cv.addEventListener("mousemove", function (ev) {
+            var fr = frameRect(), pt = toFrame(ev, fr);
+            if (pref("tool") === "erase") { W._hover = pt; if (gesture && gesture.kind === "erase") { if (eraseAt(pt[0], pt[1], fr)) W._erased = true; } redraw(); return; }
+            if (current) {
+                if (current.k === "pen") {
+                    var p = current.p;
+                    if (ev.shiftKey && p.length >= 2) {   // straight line while Shift is held
+                        var c = nbConstrain("pen", p[0], p[1], pt[0], pt[1]); current.p = [p[0], p[1], c[0], c[1]]; current._shift = true;
+                    } else {
+                        var lx = p[p.length - 2], ly = p[p.length - 1], q = nbStabilize(lx, ly, pt[0], pt[1], current.sm);
+                        if (Math.abs(q[0] - lx) + Math.abs(q[1] - ly) > 0.4 / fr.w) p.push(q[0], q[1]);
+                    }
+                    current._raw = pt;
+                } else {
+                    var e = ev.shiftKey ? nbConstrain(current.k, current.p[0], current.p[1], pt[0], pt[1]) : pt;
+                    current.p[2] = e[0]; current.p[3] = e[1];
+                }
+                redraw(); return;
+            }
+            if (!gesture) return;
+            if (gesture.kind === "box") { gesture.x1 = pt[0]; gesture.y1 = pt[1]; redraw(); }
+            else if (gesture.kind === "move") { moveSel(gesture, pt[0] - gesture.x0, pt[1] - gesture.y0); redraw(); }
+            else if (gesture.kind === "scale") {
+                // relative to where the corner was grabbed, so the first move doesn't jump
+                var k = Math.max(0.05, Math.max((pt[0] - gesture.ox) / Math.max(1e-6, gesture.x0 - gesture.ox), (pt[1] - gesture.oy) / Math.max(1e-6, gesture.y0 - gesture.oy)));
+                scaleSel(gesture, k); redraw();
+            }
+        });
+        cv.addEventListener("mouseup", endGesture);
+
+        W.undoBtn.onClick = function () {
+            var n = note(), h = hist[n.id]; if (!h || !h.u.length) return;
+            h.r.push(nbClone(n.strokes)); n.strokes = h.u.pop(); sel = {}; changed();
+        };
+        W.redoBtn.onClick = function () {
+            var n = note(), h = hist[n.id]; if (!h || !h.r.length) return;
+            h.u.push(nbClone(n.strokes)); n.strokes = h.r.pop(); sel = {}; changed();
+        };
+        W.delSelBtn.onClick = function () {
+            if (!selCount()) { alert("Select strokes first (the ⬚ tool)."); return; }
+            snapshot(); var n = note(), keep = [];
+            for (var i = 0; i < n.strokes.length; i++) if (!sel[n.strokes[i].id]) keep.push(n.strokes[i]);
+            n.strokes = keep; sel = {}; changed();
+        };
+        W.allBtn.onClick = function () { var n = note(); sel = {}; for (var i = 0; i < n.strokes.length; i++) sel[n.strokes[i].id] = true; if (pref("tool") !== "select") setTool("select"); else { redraw(); updateSmoothLabel(); } };
+        W.clearBtn.onClick = function () {
+            if (!note().strokes.length) return;
+            if (!confirm("Clear this note's sketch? (Undo brings it back.)")) return;
+            snapshot(); note().strokes = []; sel = {}; changed();
+        };
+        W.brushDD.onChange = function () { if (W.brushDD.selection) setPref("brush", BRUSHES[W.brushDD.selection.index]); };
+        W.eraseDD.onChange = function () { if (W.eraseDD.selection) setPref("erase", W.eraseDD.selection.index ? "whole" : "part"); };
+        W.taperCb.onClick = function () {
+            setPref("taper", W.taperCb.value);
+            if (selCount()) { snapshot(); var n = note(); for (var i = 0; i < n.strokes.length; i++) if (sel[n.strokes[i].id]) n.strokes[i].tp = W.taperCb.value; changed(); }
+        };
+        W.smooth.onChanging = function () {
+            var v = Math.round(W.smooth.value);
+            data.prefs.sm = v;
+            if (selCount()) {   // re-smooth the selection live
+                var n = note();
+                if (!W._smSnap) { snapshot(); W._smSnap = true; }
+                for (var i = 0; i < n.strokes.length; i++) if (sel[n.strokes[i].id] && (!n.strokes[i].k || n.strokes[i].k === "pen")) n.strokes[i].sm = v;
+                redraw();
+            }
+            updateSmoothLabel();
+        };
+        W.smooth.onChange = function () { W._smSnap = false; data.pT = NOW(); if (selCount()) changed(); else save(); };
+        W.hex.addEventListener("enterKey", function () { var rgb = hexToRgb(W.hex.text); if (!rgb) { alert("Use a hex colour like #A57BFF."); return; } setPen(rgb); });
+        W.matchCb.onClick = function () { setPref("match", W.matchCb.value); save(); redraw(); };
+        W.safeCb.onClick = function () { setPref("safe", W.safeCb.value); save(); redraw(); };
+        W.traceCb.onClick = function () { setPref("showTrace", W.traceCb.value); save(); redraw(); };
+        W.traceBtn.onClick = traceFrame;
+        W.optBtn.onClick = function () { optsOpen = !optsOpen; W.opts.visible = optsOpen; W.opts.maximumSize = optsOpen ? [10000, 10000] : [0, 0]; W.optBtn.text = optsOpen ? "Options ▴" : "Options ▾"; relayout(); };
+        function sendPref(k, v) { var s = pref("send"); s[k] = v; data.pT = NOW(); markDirty(); }
+        W.layersDD.onChange = function () { if (W.layersDD.selection) sendPref("layers", ["one", "stroke", "colour"][W.layersDD.selection.index]); };
+        W.targetDD.onChange = function () { if (W.targetDD.selection) sendPref("target", W.targetDD.selection.index ? "mask" : "shape"); };
+        W.placeDD.onChange = function () { if (W.placeDD.selection) sendPref("place", W.placeDD.selection.index ? "layer" : "centre"); };
+        W.animCb.onClick = function () { sendPref("animate", W.animCb.value); };
+        W.selOnlyCb.onClick = function () { sendPref("selOnly", W.selOnlyCb.value); };
+        W.durField.onChange = function () { var v = parseFloat(W.durField.text); if (!(v > 0)) { v = 1.5; W.durField.text = "1.5"; } sendPref("dur", v); };
+        W.sendBtn.onClick = function () { save(); sendToComp(); };
+    }
+    function endGesture() {
+        if (current) {
+            var st = current; current = null;
+            if (st.k === "pen" && !st._shift && st._raw) nbCatchUp(st.p, st._raw[0], st._raw[1], st.sm);
+            delete st._raw; delete st._shift;
+            var ok = st.k === "pen" ? st.p.length >= 2 : (Math.abs(st.p[2] - st.p[0]) + Math.abs(st.p[3] - st.p[1]) > 0.002);
+            if (ok) { snapshot(); note().strokes.push(st); changed(); } else redraw();
+            return;
+        }
+        if (!gesture) return;
+        var g = gesture; gesture = null;
+        if (g.kind === "erase") { if (W._erased) changed(); else { var h = hist[note().id]; if (h) h.u.pop(); } return; }
+        if (g.kind === "box") {
+            var x0 = Math.min(g.x0, g.x1), x1 = Math.max(g.x0, g.x1), y0 = Math.min(g.y0, g.y1), y1 = Math.max(g.y0, g.y1), list = note().strokes;
+            for (var i = 0; i < list.length; i++) { var b = nbBBox(polyOf(list[i])); if (b[2] >= x0 && b[0] <= x1 && b[3] >= y0 && b[1] <= y1) sel[list[i].id] = true; }
+            redraw(); updateSmoothLabel();
+            return;
+        }
+        changed();
+    }
+    function moveSel(g, dx, dy) {
+        var n = note();
+        for (var i = 0; i < n.strokes.length; i++) {
+            if (!sel[n.strokes[i].id]) continue;
+            var p0 = g.from[i].p, p = [];
+            for (var j = 0; j + 1 < p0.length; j += 2) p.push(p0[j] + dx, p0[j + 1] + dy);
+            n.strokes[i].p = p;
+        }
+    }
+    function scaleSel(g, k) {
+        var n = note();
+        for (var i = 0; i < n.strokes.length; i++) {
+            if (!sel[n.strokes[i].id]) continue;
+            var p0 = g.from[i].p, p = [];
+            for (var j = 0; j + 1 < p0.length; j += 2) p.push(g.ox + (p0[j] - g.ox) * k, g.oy + (p0[j + 1] - g.oy) * k);
+            n.strokes[i].p = p; n.strokes[i].w = g.from[i].w * k;
+        }
+    }
+    function setPen(rgb) {
+        setPref("pen", rgb.slice(0));
+        if (W.hex) W.hex.text = rgbToHex(rgb);
+        for (var i = 0; i < (W.swatches || []).length; i++) { W.swatches[i].hide(); W.swatches[i].show(); }
+        if (selCount()) { snapshot(); var n = note(); for (var j = 0; j < n.strokes.length; j++) if (sel[n.strokes[j].id]) n.strokes[j].c = rgb.slice(0); changed(); }
+    }
+    // "40 · 23 pts": the smoothness, and how many points the comp shape will have.
+    function updateSmoothLabel() {
+        if (!W.smoothVal) return;
+        var n = note(), pts = 0, any = selCount() > 0;
+        for (var i = 0; i < n.strokes.length; i++) {
+            if (any && !sel[n.strokes[i].id]) continue;
+            pts += nbPath(n.strokes[i]).v.length;
+        }
+        W.smoothVal.text = Math.round(pref("sm")) + " · " + pts + " pts";
+        W.smooth.value = pref("sm");
+    }
+
+    // ── Trace: the comp's current frame behind the sketch
+    function traceFrame() {
+        var c = activeComp(); if (!c) { alert("Open a composition first."); return; }
+        var n = note(), f = File(dataFolder.fsName + "/trace_" + n.id + ".png");
+        try {
+            if (!dataFolder.exists) dataFolder.create();
+            if (f.exists) f.remove();
+            c.saveFrameToPng(c.time, f);
+            var waited = 0;
+            while ((!File(f.fsName).exists || File(f.fsName).length < 100) && waited < 8000) { $.sleep(100); waited += 100; }
+            if (!File(f.fsName).exists) { alert("After Effects didn't save the frame. Try again, or check that the comp has something to show."); return; }
+            $.sleep(150);
+            delete traceImg[f.fsName];
+            n.trace = { file: f.fsName, comp: c.name, t: c.time };
+            if (pref("match") !== true) { setPref("match", true); if (W.matchCb) W.matchCb.value = true; }
+            touch(n, "mT"); save(); redraw();
+        } catch (e) { alert("Couldn't trace the frame: " + e.toString()); }
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  Sketch → Comp
+    // ════════════════════════════════════════════════════════════════
+    function m2Mul(a, b) { return [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]]; }
+    function m2Inv(m) { var d = m[0] * m[3] - m[1] * m[2]; if (Math.abs(d) < 1e-12) return null; var a = m[3] / d, b = -m[1] / d, c = -m[2] / d, e = m[0] / d; return [a, b, c, e, -(a * m[4] + c * m[5]), -(b * m[4] + e * m[5])]; }
+    function m2Apply(m, p) { return [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]]; }
+    function m2Lin(m, v) { return [m[0] * v[0] + m[2] * v[1], m[1] * v[0] + m[3] * v[1]]; }
+    function layerMatrix(L, t) {   // layer space → comp space (2D)
+        var tr = L.property("ADBE Transform Group"), P;
+        try { P = tr.property("ADBE Position").dimensionsSeparated ? [tr.property("ADBE Position_0").valueAtTime(t, false), tr.property("ADBE Position_1").valueAtTime(t, false)] : tr.property("ADBE Position").valueAtTime(t, false); }
+        catch (e) { P = tr.property("ADBE Position").valueAtTime(t, false); }
+        var A = tr.property("ADBE Anchor Point").valueAtTime(t, false), S = tr.property("ADBE Scale").valueAtTime(t, false);
+        var R = (L.threeDLayer ? tr.property("ADBE Rotate Z") : tr.property("ADBE Rotate Z")).valueAtTime(t, false) * Math.PI / 180;
+        var c = Math.cos(R), s = Math.sin(R), sx = S[0] / 100, sy = S[1] / 100;
+        var m = [c * sx, s * sx, -s * sy, c * sy, 0, 0];
+        m[4] = P[0] - (m[0] * A[0] + m[2] * A[1]); m[5] = P[1] - (m[1] * A[0] + m[3] * A[1]);
+        if (L.parent) m = m2Mul(layerMatrix(L.parent, t), m);
+        return m;
+    }
+    // The sketch as paths in comp pixels, with the stroke each came from.
+    function compPaths(comp, strokes, asp) {
+        var out = [], cw = comp.width, offY = (comp.height - asp * cw) / 2;
+        for (var i = 0; i < strokes.length; i++) {
+            var st = strokes[i], path = nbPath(st);
+            if (!path.v.length) continue;
+            var v = [], ii = [], oo = [];
+            for (var j = 0; j < path.v.length; j++) { v.push([path.v[j][0] * cw, path.v[j][1] * cw + offY]); ii.push([path.i[j][0] * cw, path.i[j][1] * cw]); oo.push([path.o[j][0] * cw, path.o[j][1] * cw]); }
+            if (v.length === 1) { v.push([v[0][0] + 0.01, v[0][1]]); ii.push([0, 0]); oo.push([0, 0]); }   // a dot
+            out.push({ st: st, v: v, i: ii, o: oo, closed: !!path.closed, len: nbStrokeLen(path) * cw });
+        }
+        return out;
+    }
+    // After Effects invalidates property objects when a sibling is added, so everything is looked up afresh by index.
+    function addStroke(contents, P, k) {
+        var st = P.st;
+        var gi = contents.addProperty("ADBE Vector Group").propertyIndex;
+        function G() { return contents.property(gi); }
+        function I() { return G().property("ADBE Vectors Group"); }
+        G().name = (st.k && st.k !== "pen" ? { line: "Line", rect: "Rectangle", ellipse: "Ellipse" }[st.k] : "Stroke") + " " + k;
+        var shape = new Shape(); shape.vertices = P.v; shape.inTangents = P.i; shape.outTangents = P.o; shape.closed = P.closed;
+        I().addProperty("ADBE Vector Shape - Group").property("ADBE Vector Shape").setValue(shape);
+        var ti = P.anim ? I().addProperty("ADBE Vector Filter - Trim").propertyIndex : 0;
+        var si = I().addProperty("ADBE Vector Graphic - Stroke").propertyIndex;
+        var s = I().property(si);
+        var trim = ti ? I().property(ti) : null;
+        s.property("ADBE Vector Stroke Color").setValue(st.c);
+        s.property("ADBE Vector Stroke Width").setValue(Math.max(0.5, st.w * P.cw));
+        try { s.property("ADBE Vector Stroke Line Cap").setValue(2); s.property("ADBE Vector Stroke Line Join").setValue(2); } catch (e) {}
+        if (st.tp) {
+            try {
+                var tg = s.property("ADBE Vector Stroke Taper");
+                tg.property("ADBE Vector Taper Start Length").setValue(25); tg.property("ADBE Vector Taper End Length").setValue(25);
+                try { tg.property("ADBE Vector Taper Start Width").setValue(15); tg.property("ADBE Vector Taper End Width").setValue(15); } catch (e3) {}
+            } catch (e2) {}
+        }
+        if (ti) {
+            var end = I().property(ti).property("ADBE Vector Trim End");
+            end.setValueAtTime(P.t0, 0); end.setValueAtTime(P.t1, 100);
+        }
+        return G();
+    }
+    function sendToComp() {
+        var comp = activeComp();
+        if (!comp) { alert("Open a composition first."); return; }
+        var n = note(), opt = pref("send"), all = n.strokes, strokes = [];
+        if (opt.selOnly !== false && selCount()) { for (var i = 0; i < all.length; i++) if (sel[all[i].id]) strokes.push(all[i]); }
+        else strokes = all.slice(0);
+        if (!strokes.length) { alert("Nothing to send — draw something first."); return; }
+        var asp = pref("match") ? comp.height / comp.width : (n.asp || frameAspect(n));
+        var paths = compPaths(comp, strokes, asp);
+        var target = null, selL = comp.selectedLayers;
+        if (opt.target === "mask" || opt.place === "layer") {
+            if (!selL.length) { alert("Select a layer first (for masks, or to place the sketch at it)."); return; }
+            target = selL[0];
+        }
+        // where the sketch's centre goes
+        var shift = [0, 0];
+        if (opt.place === "layer" && target) {
+            var A = target.property("ADBE Transform Group").property("ADBE Anchor Point").valueAtTime(comp.time, false);
+            var at = m2Apply(layerMatrix(target, comp.time), A);
+            shift = [at[0] - comp.width / 2, at[1] - comp.height / 2];
+        }
+        for (var q = 0; q < paths.length; q++) for (var j = 0; j < paths[q].v.length; j++) { paths[q].v[j][0] += shift[0]; paths[q].v[j][1] += shift[1]; }
+        // timing for "animate on": strokes play one after another, each for its share of the length
+        var total = 0; for (q = 0; q < paths.length; q++) total += Math.max(1, paths[q].len);
+        var t = comp.time, dur = Math.max(1 / comp.frameRate, opt.dur || 1.5);
+        for (q = 0; q < paths.length; q++) {
+            var share = Math.max(1, paths[q].len) / total * dur;
+            paths[q].anim = !!opt.animate && opt.target !== "mask"; paths[q].t0 = t; paths[q].t1 = t + share; paths[q].cw = comp.width; t += share;
+        }
+        app.beginUndoGroup("Notaeble · Sketch to comp");
+        var made = 0;
+        try {
+            if (opt.target === "mask") {
+                var inv = m2Inv(layerMatrix(target, comp.time));
+                if (!inv) { alert("That layer is scaled to nothing, so it can't take masks."); return; }
+                var parade = target.property("ADBE Mask Parade");
+                for (q = 0; q < paths.length; q++) {
+                    var P = paths[q], mv = [], mi = [], mo = [];
+                    for (j = 0; j < P.v.length; j++) { mv.push(m2Apply(inv, P.v[j])); mi.push(m2Lin(inv, P.i[j])); mo.push(m2Lin(inv, P.o[j])); }
+                    var mi2 = parade.addProperty("ADBE Mask Atom").propertyIndex;
+                    parade = target.property("ADBE Mask Parade");
+                    var mask = parade.property(mi2);
+                    mask.name = "Sketch " + (q + 1);
+                    var sh = new Shape(); sh.vertices = mv; sh.inTangents = mi; sh.outTangents = mo; sh.closed = P.closed;
+                    mask.property("ADBE Mask Shape").setValue(sh);
+                    try { mask.maskMode = MaskMode.NONE; } catch (e1) {}
+                    try { mask.color = P.st.c; } catch (e2) {}
+                    made++;
+                }
+            } else {
+                var groups = [], key, byKey = {};
+                for (q = 0; q < paths.length; q++) {
+                    if (opt.layers === "stroke") key = "s" + q;
+                    else if (opt.layers === "colour") key = rgbToHex(paths[q].st.c);
+                    else key = "all";
+                    if (!byKey[key]) { byKey[key] = []; groups.push(key); }
+                    byKey[key].push(paths[q]);
+                }
+                for (var gi = 0; gi < groups.length; gi++) {
+                    var layer = comp.layers.addShape();
+                    var nm = "Sketch · " + n.name;
+                    if (opt.layers === "stroke") nm += " · " + (gi + 1); else if (opt.layers === "colour") nm += " · " + groups[gi];
+                    layer.name = nm;
+                    // shape layers start at the comp centre with their anchor at 0, so paths are relative to it
+                    var root = layer.property("ADBE Root Vectors Group"), list = byKey[groups[gi]];
+                    for (q = 0; q < list.length; q++) {
+                        var R = list[q], rel = { st: R.st, v: [], i: R.i, o: R.o, closed: R.closed, anim: R.anim, t0: R.t0, t1: R.t1, cw: R.cw };
+                        for (j = 0; j < R.v.length; j++) rel.v.push([R.v[j][0] - comp.width / 2, R.v[j][1] - comp.height / 2]);
+                        addStroke(root, rel, q + 1);
+                    }
+                    made++;
+                }
+            }
+        } catch (e) { alert("Couldn't send the sketch: " + e.toString()); }
+        finally { app.endUndoGroup(); }
+        return made;
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  Export / import
+    // ════════════════════════════════════════════════════════════════
+    function exportNotes() {
+        save();
+        var f = File.saveDialog("Export Notaeble notes", IS_WIN ? "Notaeble notes:*.notaeble" : undefined);
+        if (!f) return;
+        if (!/\.notaeble$/i.test(f.name)) f = File(f.fsName + ".notaeble");
+        var out = { format: "notaeble", v: 3, exported: new Date().toString(), notes: nbClone(data.notes) };
+        for (var i = 0; i < out.notes.length; i++) delete out.notes[i].trace;
+        try { f.encoding = "UTF-8"; f.open("w"); f.write(nbSource(out)); f.close(); alert("Exported " + out.notes.length + " note" + (out.notes.length === 1 ? "" : "s") + " to\n" + f.fsName); }
+        catch (e) { alert("Couldn't write the file: " + e.toString()); }
+    }
+    function importNotes() {
+        var f = File.openDialog("Import Notaeble notes", IS_WIN ? "Notaeble notes:*.notaeble;All files:*.*" : undefined);
+        if (!f) return;
+        var d = parseData(readFile(f));
+        if (d && d.v !== 3) d = nbMigrate(d, NOW());   // a Notable 2 notes.dat works too
+        if (!d || !d.notes || !d.notes.length) { alert("That file doesn't hold Notaeble notes."); return; }
+        var names = {}, t = NOW(), added = 0;
+        for (var i = 0; i < data.notes.length; i++) names[data.notes[i].name] = true;
+        for (i = 0; i < d.notes.length; i++) {
+            var n = nbClone(d.notes[i]);
+            n.id = uid("n"); n.tT = n.sT = n.mT = n.cT = t; n.trace = null;
+            for (var j = 0; j < (n.strokes || []).length; j++) n.strokes[j].id = uid("s");
+            if (names[n.name]) n.name += " (imported)";
+            names[n.name] = true;
+            data.notes.push(n); added++;
+        }
+        data = normalise(data);
+        save(); refreshPicker(); showNote();
+        alert("Imported " + added + " note" + (added === 1 ? "" : "s") + ".");
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  Keeping the three panels in step: watch the notes file
+    // ════════════════════════════════════════════════════════════════
+    var pollName = "__nbPoll_" + NB_MODE;
+    $.global[pollName] = function () {
+        try {
+            if (current || gesture || drag) return;
+            if (!diskChanged()) { if (dirty && NOW() - lastSave > 1000) save(); return; }   // edits never wait for the next keystroke
+            var disk = loadDisk(); if (!disk) return;
+            flushText();
+            var before = note().id, beforeText = note().text, beforeLen = note().strokes.length, beforeCount = data.notes.length;
+            data = normalise(nbMerge(data, disk));
+            if (dirty) writeDisk(data);
+            var n = note();
+            if (n.id !== before || data.notes.length !== beforeCount) { refreshPicker(); showNote(); }
+            else {
+                if (W.noteInput && n.text !== beforeText && !W.noteInput.active) { W.noteInput.text = n.text; fillChecklist(); }
+                if (W.canvas) redraw();
+            }
+        } catch (e) {}
+    };
+    try {
+        if ($.global[pollName + "_task"]) app.cancelTask($.global[pollName + "_task"]);
+        $.global[pollName + "_task"] = app.scheduleTask("try{$.global." + pollName + "();}catch(e){}", 900, true);
+    } catch (e) {}
+    $.global["__nbFlush_" + NB_MODE] = function () { if (dirty) save(); };
+
+    // ════════════════════════════════════════════════════════════════
+    //  Helpers
+    // ════════════════════════════════════════════════════════════════
+    function sameColor(a, b) { return a && b && Math.abs(a[0] - b[0]) < 0.01 && Math.abs(a[1] - b[1]) < 0.01 && Math.abs(a[2] - b[2]) < 0.01; }
+    function rgbToHex(rgb) {
+        function h(c) { var s = Math.round(Math.max(0, Math.min(1, c)) * 255).toString(16).toUpperCase(); return s.length === 1 ? "0" + s : s; }
+        return "#" + h(rgb[0]) + h(rgb[1]) + h(rgb[2]);
+    }
+    function hexToRgb(hex) {
+        var m = /^\s*#?([0-9a-fA-F]{6})\s*$/.exec(hex);
+        if (!m) return null;
+        var n = parseInt(m[1], 16);
+        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+    }
+
+    // Test harness hook (only while Baerista's test script runs).
+    if (typeof $.global.__dpTestHook === "function") {
+        try {
+            $.global.__dpTestHook("notaeble_api", {
+                data: function () { return data; }, note: note, ui: ui, built: function () { return built; }, W: function () { return W; },
+                rebuild: rebuild, onResize: onResize, setTool: setTool, sendToComp: sendToComp, save: save, load: load, poll: $.global[pollName],
+                frameRect: frameRect, setPref: setPref, setUI: setUI, select: function (ids) { sel = {}; for (var i = 0; i < ids.length; i++) sel[ids[i]] = true; },
+                tidied: tidied, refreshPicker: refreshPicker, selIds: function () { var o = []; for (var k in sel) if (sel.hasOwnProperty(k) && sel[k]) o.push(k); return o; }, gesture: function () { return gesture; }, mode: NB_MODE, endGesture: endGesture, eraseAt: eraseAt, traceFrame: traceFrame,
+                setCurrent: function (st) { current = st; }, fillChecklist: fillChecklist, postNote: postNote, win: win, showNote: showNote, exportNotes: exportNotes
+            });
+        } catch (eH) {}
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  Start
+    // ════════════════════════════════════════════════════════════════
+    win.onClose = function () { flushText(); save(); };
+    if (win instanceof Window) { win.preferredSize = [380, 640]; win.layout.layout(true); win.center(); win.show(); shown = true; }
+    else { win.layout.layout(true); win.layout.resize(); }
+    rebuild();
+    if (tidied.length && tidied[0] === "moved") alert("Notable is now Notaeble.\nReopen it from Window › Notaeble.jsx (restart After Effects if it isn't listed yet). Your notes and sketches came along.");
+})(this);
