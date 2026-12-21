@@ -80,8 +80,9 @@ def build_plugins(reg):
     """Native effect plugins: list every file of each platform bundle (plugins/<id>/<mac|win>/...) with its checksum.
     installAs PLUGIN/<menu folder>/<bundle path>; the bar writes them to the user's MediaCore folder."""
     for t in reg["tools"]:
-        if t.get("kind") != "plugin":
+        if t.get("kind") not in ("plugin", "addon"):
             continue
+        addon = t.get("kind") == "addon"
         base = os.path.join(ROOT, "plugins", t["id"])
         files = []
         for plat in ("mac", "win"):
@@ -94,9 +95,10 @@ def build_plugins(reg):
                         continue
                     full = os.path.join(folder, n)
                     rel = os.path.relpath(full, pdir).replace(os.sep, "/")
-                    e = {"path": os.path.relpath(full, ROOT).replace(os.sep, "/"), "installAs": "PLUGIN/" + t.get("folder", "Sinew") + "/" + rel,
+                    e = {"path": os.path.relpath(full, ROOT).replace(os.sep, "/"),
+                         "installAs": ("DATA/" + t["dataDir"] if addon else "PLUGIN/" + t.get("folder", "Sinew")) + "/" + rel,
                          "platform": plat, "sha256": hashlib.sha256(open(full, "rb").read()).hexdigest()}
-                    if "/Contents/MacOS/" in "/" + rel:
+                    if "/Contents/MacOS/" in "/" + rel or rel in t.get("execs", []):
                         e["exec"] = True
                     files.append(e)
         t["files"] = files

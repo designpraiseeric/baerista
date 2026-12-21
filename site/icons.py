@@ -21,8 +21,9 @@ G['auff']=('magenta',lambda a: s('M13 27h7l9-8v26l-9-8h-7z')+s('M37 26.5a8 8 0 0
 G['compyle']=('azure',lambda a: s('M32 14l18 9-18 9-18-9z',a)+s('M14 32l18 9 18-9')+s('M14 41l18 9 18-9'))
 G['footlogwork']=('amber',lambda a: s('M32 13A19 19 0 0 0 32 51')+s('M32 13A19 19 0 0 1 32 51',a)+s('M22.5 40.5C25 31 30 26.5 41.5 24.5',W,3.6))
 G['sinew']=('azure',lambda a: s('M12 45L25 21')+s('M25 21L44 35')+dot(12,45,3.6,W)+dot(25,21,4.4,W)+f'<circle cx="44" cy="35" r="8.5" fill="none" stroke="{a}" stroke-width="3.8"/>'+dot(44,35,3.4,a))
+G['rhubarb']=('lilac',lambda a: s('M14 30C20 22 26 20 32 24C38 20 44 22 50 30C44 42 38 46 32 46S20 42 14 30Z',W,4.5)+s('M18 31C25 35 39 35 46 31',W,3)+dot(22,15,2.6,a)+dot(32,12,2.6,a)+dot(42,15,2.6,a))
 G['sinewskin']=('lilac',lambda a: s('M13 46C20 46 24 44 28 37S36 22 46 20',W,9.5)+s('M13 46C20 46 24 44 28 37S36 22 46 20','#6403ee',2.8)+dot(28,37,3.4,a)+dot(46,20,3,a)+dot(13,46,3,a))
-ORDER=['baerista','aline','compensate','bouncer','textjam','slicer','notable','precompkit','dockview','dockdocs','guided','propup','auff','compyle','footlogwork','sinew','sinewskin']
+ORDER=['baerista','aline','compensate','bouncer','textjam','slicer','notable','precompkit','dockview','dockdocs','guided','propup','auff','compyle','footlogwork','sinew','sinewskin','rhubarb']
 DEFS='<defs><linearGradient id="tg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7a1cff"/><stop offset="1" stop-color="#4a05b8"/></linearGradient></defs>'
 def tile(k,size=None):
     acc,fn=G[k]; a=A[acc]
