@@ -15,7 +15,7 @@
       {
         "path": "cep/Baerista/CSXS/manifest.xml",
         "installAs": "SELF/CSXS/manifest.xml",
-        "sha256": "fc8bbbf417b6a3d45b1297213239d7fcc87321d162b1c3fece23d474c16fa79d"
+        "sha256": "0dc5442964b548c74ab61c888d3f5d9762b6816cde3c820374749ef48c6d9a68"
       },
       {
         "path": "cep/Baerista/css/bar.css",
@@ -133,6 +133,11 @@
         "sha256": "e6ea726e6a027e5c4f165dfc72f1935aeb64cd699682b01a76cc2bd84e877242"
       },
       {
+        "path": "cep/Baerista/img/icons/rhubarb.svg",
+        "installAs": "SELF/img/icons/rhubarb.svg",
+        "sha256": "d8a682c2c0526153f05cfe627bd422a35a43dc6837450fd760253936fd7178ae"
+      },
+      {
         "path": "cep/Baerista/img/icons/sinew.svg",
         "installAs": "SELF/img/icons/sinew.svg",
         "sha256": "5567eaaeaa5874875feee8a5375df0179e23379f13991fa4aa5920b92e09369f"
@@ -160,7 +165,7 @@
       {
         "path": "cep/Baerista/js/bar.js",
         "installAs": "SELF/js/bar.js",
-        "sha256": "cd1bd4ef8cf8bb1767c5b77bb81c7a50e852d677b592d419af827e28adba8027"
+        "sha256": "6badbdc59da986c83d9098a29c2f9214fa92fec8a16524285f2fcd4af89db55e"
       },
       {
         "path": "cep/Baerista/js/maeway-art.js",
@@ -176,13 +181,13 @@
         "path": "cep/_signed/Baerista/mac/signatures.xml",
         "installAs": "SELF/META-INF/signatures.xml",
         "platform": "mac",
-        "sha256": "be26942c0d2d35a8c9a1a1936f344001186eeb92a6bbed255a40c891c22203c2"
+        "sha256": "289391d0a879327c9ab1a55c41d0715d266b8690725f0edf43a99df56acd3539"
       },
       {
         "path": "cep/_signed/Baerista/win/signatures.xml",
         "installAs": "SELF/META-INF/signatures.xml",
         "platform": "win",
-        "sha256": "0dd652b9b18cba81103555800afc47d366fa981a35da0abbf9d023b482049678"
+        "sha256": "192ac003e01b08e272fea0e95294bbf6707836d561b066caa3c51ef9656a1968"
       }
     ],
     "changelog": "Sinew Skin, the native skinning effect, now installs from the bar on Mac (restart After Effects, then Effect \u203a Sinew). 0.4.8: updates always install the newest version. 0.4.7: hover over any tool to see what it does. In 0.4: Mae Way, your off-menu.",
@@ -547,13 +552,13 @@
           "path": "cep/_signed/DockView/mac/signatures.xml",
           "installAs": "CEP/DockView/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "03e57894e2f6ff999333d8cec08b37e45a217b280b2432f6889a58bbd70a8ccb"
+          "sha256": "501d80d0da71c76b07cacacede00b1b398a9955b10345ca6b33c93c05c6cea7b"
         },
         {
           "path": "cep/_signed/DockView/win/signatures.xml",
           "installAs": "CEP/DockView/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "db8e3562bb7eafeb084f00a416fd04100a43f1c5db18b25f78893bc4d2a56369"
+          "sha256": "dd042e72e58df82e0d82aae822569811ff12743deb5bfb9760c2cb3621dd78e6"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockview",
@@ -654,13 +659,13 @@
           "path": "cep/_signed/DockDocs/mac/signatures.xml",
           "installAs": "CEP/DockDocs/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "2f94261068d1f3bd1f5a217655340ce02dbd62c2286f1bd849082bcb4689d3e8"
+          "sha256": "2fd3686dfc0685eb921f7bf0e6f501fb3b9720c9d64e31f933f5501aa28c8178"
         },
         {
           "path": "cep/_signed/DockDocs/win/signatures.xml",
           "installAs": "CEP/DockDocs/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "507b4d90d438c78250b8041efcef5020b18510496514a802e32ea3c0626d5a3b"
+          "sha256": "fd7121aa85d27f1f5ca0256624b1bb304b9e49beb1026c871015024931c5e3f7"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockdocs",
@@ -686,7 +691,7 @@
         {
           "path": "cep/Baerista/CSXS/manifest.xml",
           "installAs": "CEP/Baerista/CSXS/manifest.xml",
-          "sha256": "fc8bbbf417b6a3d45b1297213239d7fcc87321d162b1c3fece23d474c16fa79d"
+          "sha256": "0dc5442964b548c74ab61c888d3f5d9762b6816cde3c820374749ef48c6d9a68"
         },
         {
           "path": "cep/Baerista/css/bar.css",
@@ -804,6 +809,11 @@
           "sha256": "e6ea726e6a027e5c4f165dfc72f1935aeb64cd699682b01a76cc2bd84e877242"
         },
         {
+          "path": "cep/Baerista/img/icons/rhubarb.svg",
+          "installAs": "CEP/Baerista/img/icons/rhubarb.svg",
+          "sha256": "d8a682c2c0526153f05cfe627bd422a35a43dc6837450fd760253936fd7178ae"
+        },
+        {
           "path": "cep/Baerista/img/icons/sinew.svg",
           "installAs": "CEP/Baerista/img/icons/sinew.svg",
           "sha256": "5567eaaeaa5874875feee8a5375df0179e23379f13991fa4aa5920b92e09369f"
@@ -831,7 +841,7 @@
         {
           "path": "cep/Baerista/js/bar.js",
           "installAs": "CEP/Baerista/js/bar.js",
-          "sha256": "cd1bd4ef8cf8bb1767c5b77bb81c7a50e852d677b592d419af827e28adba8027"
+          "sha256": "6badbdc59da986c83d9098a29c2f9214fa92fec8a16524285f2fcd4af89db55e"
         },
         {
           "path": "cep/Baerista/js/maeway-art.js",
@@ -847,13 +857,13 @@
           "path": "cep/_signed/Baerista/mac/signatures.xml",
           "installAs": "CEP/Baerista/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "be26942c0d2d35a8c9a1a1936f344001186eeb92a6bbed255a40c891c22203c2"
+          "sha256": "289391d0a879327c9ab1a55c41d0715d266b8690725f0edf43a99df56acd3539"
         },
         {
           "path": "cep/_signed/Baerista/win/signatures.xml",
           "installAs": "CEP/Baerista/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "0dd652b9b18cba81103555800afc47d366fa981a35da0abbf9d023b482049678"
+          "sha256": "192ac003e01b08e272fea0e95294bbf6707836d561b066caa3c51ef9656a1968"
         }
       ]
     }
