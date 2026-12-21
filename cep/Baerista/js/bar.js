@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var BAR_VERSION = "0.4.12";
+  var BAR_VERSION = "0.4.13";
   var ICON_BASE = "https://designpraiseeric.pages.dev/img/icons/";
   var REPO_RAW = "https://raw.githubusercontent.com/designpraiseeric/baerista/main/";
   var SITE = "https://designpraiseeric.pages.dev/";
@@ -211,9 +211,13 @@
             fs.writeFileSync(local, buf);
             if (f.exec) { try { fs.chmodSync(local, 493); } catch (e) { /* 0755 */ } }
             written.push(local);
-            // Dockable copy, if After Effects' panels folder is writable.
+            // Dockable copy, if After Effects' panels folder is writable. A file of the same name the bar didn't
+            // put there (the person's own copy) is left alone.
             if (panelsFolder && /ScriptUI Panels\//.test(f.installAs || "")) {
-              try { fs.writeFileSync(path.join(panelsFolder, name), buf); docked = true; } catch (e) { /* needs admin rights */ }
+              var dock = path.join(panelsFolder, name);
+              if (ownsOrFree(dock, tool)) {
+                try { fs.writeFileSync(dock, buf); docked = true; written.push(dock); } catch (e) { /* needs admin rights */ }
+              }
             }
           });
       });
@@ -222,7 +226,9 @@
       (tool.removes || []).forEach(function (as) {
         var name = path.basename(as);
         [path.join(TOOLS_DIR, name), panelsFolder ? path.join(panelsFolder, name) : ""].forEach(function (p) {
-          if (p && written.indexOf(p) < 0) { try { fs.unlinkSync(p); } catch (e) { /* not there, or needs admin rights */ } }
+          if (!p || written.indexOf(p) >= 0) return;
+          if (p.indexOf(TOOLS_DIR) !== 0 && !barWrote(p)) return;   // never the person's own copy in ScriptUI Panels
+          try { fs.unlinkSync(p); } catch (e) { /* not there, or needs admin rights */ }
         });
       });
       if (!tool.id) return { docked: false, wasInstalled: true, moved: moved };      // the bar updating itself
@@ -231,6 +237,38 @@
       writeJSON(STATE_FILE, state);
       return { docked: docked, wasInstalled: wasInstalled };
     });
+  }
+
+  // Did an earlier install of the bar write this file?
+  function barWrote(p) {
+    var lp = p.toLowerCase();
+    for (var id in state) {
+      if (!state.hasOwnProperty(id) || !state[id] || !state[id].files) continue;
+      for (var i = 0; i < state[id].files.length; i++) if (String(state[id].files[i]).toLowerCase() === lp) return true;
+    }
+    return false;
+  }
+  function ownsOrFree(p, tool) { try { if (!fs.existsSync(p)) return true; } catch (e) { return false; } return barWrote(p); }
+
+  // Tools installed before the bar knew the user's ScriptUI Panels folder only had a floating copy: give each
+  // a dockable one (After Effects lists it from its next start). Never over a file the person put there.
+  function dockInstalled() {
+    if (!panelsFolder || !registry || !registry.tools) return;
+    var changed = false;
+    registry.tools.forEach(function (tool) {
+      var have = state[tool.id];
+      if (!have || !have.files || tool.kind !== "scriptui-panel") return;
+      (tool.files || []).forEach(function (f) {
+        if (!/ScriptUI Panels\//.test(f.installAs || "")) return;
+        var name = path.basename(f.installAs), src = path.join(TOOLS_DIR, name), dock = path.join(panelsFolder, name);
+        try {
+          if (!fs.existsSync(src) || fs.existsSync(dock)) return;
+          fs.writeFileSync(dock, fs.readFileSync(src));
+          have.files.push(dock); have.docked = true; changed = true;
+        } catch (e) { /* not writable */ }
+      });
+    });
+    if (changed) { writeJSON(STATE_FILE, state); toast("Your Baerista panels can now dock: restart After Effects once and open them from here or the Window menu.", 7000); }
   }
 
   function runInstall(tool, tile) {
@@ -262,6 +300,7 @@
     evalHost("baerista_launch", [path.basename(file), file]).then(function (res) {
       if (res === "missing") { toast("The file is missing — reinstalling."); delete state[tool.id]; writeJSON(STATE_FILE, state); render(); }
       else if (res && res.indexOf("error:") === 0) toast(tool.name + " couldn't open: " + res.slice(6), 5000);
+      else if (res === "floating" && have.docked) toast(tool.name + " opened floating for now: restart After Effects once and it docks.", 5500);
     });
   }
 
@@ -481,12 +520,13 @@
   var hostFile = path.join(SELF_DIR, "host", "host.jsx").replace(/\\/g, "/");
   new Promise(function (resolve) { cs.evalScript("$.evalFile(" + JSON.stringify(hostFile) + ")", resolve); })
     .then(function () { return evalHost("baerista_panelsFolder"); })
-    .then(function (p) { panelsFolder = p || ""; });
+    .then(function (p) { panelsFolder = p || ""; dockInstalled(); });
 
   function refresh() {
     return fetchLatest().then(function (res) {
       if (!registry) registry = res.json;                      // offline at start: show the cached list
       render();
+      dockInstalled();
       if (res.offline && registry) toast("Offline — showing the last tool list.");
     });
   }

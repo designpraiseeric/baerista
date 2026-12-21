@@ -1,13 +1,31 @@
 // Baerista host functions (ExtendScript). Called from js/bar.js through CSInterface.evalScript.
 
 function baerista_panelsFolder() {
-    // App-level ScriptUI Panels folder, where dockable copies must live.
+    // Where dockable copies go. First the user's own ScriptUI Panels folder, which After Effects also reads at
+    // start and which needs no admin rights:
+    //   macOS   ~/Library/Preferences/Adobe/After Effects/<major.minor>/Scripts/ScriptUI Panels
+    //   Windows %APPDATA%\Adobe\After Effects\<major.minor>\Scripts\ScriptUI Panels
+    // then the app-level folder next to After Effects (usually writable only by an admin).
     var candidates = [];
+    try {
+        var ver = (/^(\d+\.\d+)/.exec(String(app.version)) || [])[1];
+        if (ver) {
+            var mac = $.os.indexOf("Mac") >= 0;
+            var base = mac ? Folder.userData.parent.fsName + "/Preferences/Adobe/After Effects/" + ver
+                           : Folder.userData.fsName + "/Adobe/After Effects/" + ver;
+            var scripts = Folder(base + "/Scripts");
+            if (scripts.exists) {
+                var user = Folder(scripts.fsName + "/ScriptUI Panels");
+                if (!user.exists) user.create();
+                if (user.exists) candidates.push(user.fsName);
+            }
+        }
+    } catch (e) {}
     try {
         var pkg = Folder.appPackage;
         candidates.push(pkg.fsName + "/Scripts/ScriptUI Panels");          // Windows: ...\Support Files
         candidates.push(pkg.parent.fsName + "/Scripts/ScriptUI Panels");   // macOS: next to the .app
-    } catch (e) {}
+    } catch (e2) {}
     for (var i = 0; i < candidates.length; i++) {
         var f = Folder(candidates[i]);
         if (f.exists) return f.fsName;

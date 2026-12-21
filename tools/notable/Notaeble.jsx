@@ -25,7 +25,7 @@
     var NB_MODE = "all";   //@@NB_MODE@@
     //@@VARIANTS: note=Notaeble Note.jsx; sketch=Notaeble Sketch.jsx@@
     var TOOL = NB_MODE === "note" ? "Notaeble Note" : NB_MODE === "sketch" ? "Notaeble Sketch" : "Notaeble";
-    var VERSION = "3.0.2";
+    var VERSION = "3.0.3";
     var FILE_NAME = TOOL + ".jsx";
 
     // ── DesignPraise core (brand mark + update check) ── injected by build.py; edit lib/dp-core.jsxinc ──
@@ -1340,7 +1340,7 @@
         W.traceBtn = r5.add("button", undefined, small ? "Trace" : "Trace frame"); W.traceBtn.helpTip = "Put the comp's current frame behind the sketch, faintly, to draw over";
         W.traceCb = r5.add("checkbox", undefined, small ? "" : "Show"); W.traceCb.value = pref("showTrace") !== false; W.traceCb.helpTip = "Show the traced frame";
 
-        W.optRows = [r5, r3];   // tucked under Options when the panel is short
+        W.optRows = [r5, r3, r4];   // tucked under Options when the panel is short
         var r6 = row(sec);
         W.sendBtn = r6.add("button", undefined, "Sketch → Comp"); W.sendBtn.helpTip = "Make shape layers (or masks) from the sketch";
         W.optBtn = r6.add("button", undefined, optsOpen ? "Options ▴" : "Options ▾");
@@ -1415,7 +1415,7 @@
             var keep = (shown && win instanceof Window) ? [win.size[0], win.size[1]] : null;
             // the window's limits are taken at layout time, so they are set before it: wide open, so the person
             // dragging an edge is never held back
-            var minH = Math.max(220, (W && W.minWinH) || 0);
+            var minH = 220;   // never a floor that fights someone making the panel small
             if (win instanceof Window) { try { win.minimumSize = [240, minH]; win.maximumSize = [5000, 5000]; } catch (e) {} }
             if (keep) {
                 // An open floating window laid out as a whole snaps to its contents' natural size for a moment (the
@@ -1499,23 +1499,13 @@
         var restS = restFull;
         if (W.sketchSec && W.optRows) {
             var show = optsOpen || sketchShare - restFull >= 90;
+            // stacked and short: tuck them too rather than cut the last rows off
+            if (!optsOpen && L === "stacked" && restN + 40 + restFull + 50 + 10 > bh) show = false;
             if (show !== !!W.optRows[0].visible) showOpt(show);
             if (!show) restS -= m.tuck;
             W.tucked = !show;
         }
         var needN = restN + NOTE_MIN, needS = restS + CANVAS_MIN, hN = bh, hS = bh;
-        // the shortest the window can be with every row showing; a floating window that is shorter than that
-        // (a wider size can bring taller rows) is let out to it once the drag is over, rather than cutting rows off
-        var minBody = L === "stacked" ? needN + needS + 10 : (L === "tabs" ? m.tabs : 0) + Math.max(W.noteSec ? needN : 0, W.sketchSec ? needS : 0);
-        W.minWinH = Math.ceil(16 + m.below + m.head + 2 + minBody);
-        if (!live && shown && win instanceof Window && !inLayout && ws[1] < W.minWinH && !W.growing) {
-            W.growing = true;
-            inLayout = true;
-            try { win.size = [ws[0], W.minWinH]; } catch (eg) {}
-            inLayout = false;
-            try { applySizes(false, false); } finally { W.growing = false; }
-            return;
-        }
         if (L === "stacked" || L === "side") {
             var vertical = L === "side", total = (vertical ? bw : bh) - 10;
             var firstIsNote = W.first === W.noteSec;
@@ -2301,7 +2291,7 @@
     // ════════════════════════════════════════════════════════════════
     var pollName = "__nbPoll_" + NB_MODE;
     $.global[pollName] = function () {
-        try { fitIfSettled(false); } catch (eF) {}
+
         try {
             if (current || gesture || drag) return;
             if (!diskChanged()) { if (dirty && NOW() - lastSave > 1000) save(); return; }   // edits never wait for the next keystroke
@@ -2359,5 +2349,10 @@
     if (win instanceof Window) { win.preferredSize = [380, 640]; win.layout.layout(true); win.center(); win.show(); shown = true; }
     else { win.layout.layout(true); win.layout.resize(); }
     rebuild();
+    // Opened as a floating window because After Effects hasn't listed the panel in its Window menu yet (it reads
+    // ScriptUI Panels only when it starts): say so where it's seen, so nobody thinks it can't dock.
+    if (win instanceof Window) {
+        try { var me = File($.fileName); if (me.exists && /ScriptUI Panels/i.test(me.parent.fsName) && !app.findMenuCommandId(me.name)) win.text = TOOL + " — restart After Effects once to dock it"; } catch (eT) {}
+    }
     if (tidied.length && tidied[0] === "moved") alert("Notable is now Notaeble.\nReopen it from Window › Notaeble.jsx (restart After Effects if it isn't listed yet). Your notes and sketches came along.");
 })(this);
