@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var BAR_VERSION = "0.4.7";
+  var BAR_VERSION = "0.4.8";
   var ICON_BASE = "https://designpraiseeric.pages.dev/img/icons/";
   var REPO_RAW = "https://raw.githubusercontent.com/designpraiseeric/baerista/main/";
   var SITE = "https://designpraiseeric.pages.dev/";
@@ -124,6 +124,36 @@
       .catch(function () { return { json: readJSON(CACHE_FILE, null), offline: true }; });
   }
 
+  // The list must be current before anything is installed: a panel left open for hours would
+  // otherwise offer an old version whose files on GitHub have since changed (checksum mismatch).
+  var lastChecked = 0, checking = null;
+  function fetchLatest() {
+    if (checking) return checking;
+    checking = loadRegistry().then(function (res) {
+      checking = null;
+      if (!res.offline && res.json) { registry = res.json; lastChecked = Date.now(); }
+      return res;
+    }, function (e) { checking = null; throw e; });
+    return checking;
+  }
+  function entryFor(tool) {
+    if (!registry) return tool;
+    if (!tool.id) return registry.bar || tool;                 // the bar itself
+    for (var i = 0; i < registry.tools.length; i++) if (registry.tools[i].id === tool.id) return registry.tools[i];
+    return tool;
+  }
+  // Install the newest listed version of a tool (or the bar). If the files changed between reading
+  // the list and downloading them, read the list again and try once more.
+  function installLatest(tool) {
+    return fetchLatest().then(function () {
+      var t = entryFor(tool);
+      return installTool(t).catch(function (e) {
+        if (!/Checksum mismatch/.test(e.message)) throw e;
+        return fetchLatest().then(function () { return installTool(entryFor(tool)); });
+      }).then(function (res) { res = res || {}; res.entry = entryFor(tool); return res; });
+    });
+  }
+
   var licences = readJSON(path.join(HOME, "licences.json"), {});   // { toolId: key } — stays on this computer
   function statusOf(tool) {
     var have = state[tool.id];
@@ -182,7 +212,8 @@
 
   function runInstall(tool, tile) {
     tile.classList.add("busy");
-    return installTool(tool).then(function (res) {
+    return installLatest(tool).then(function (res) {
+      tool = res.entry || tool;
       if (tool.kind === "cep") toast(tool.name + (res.wasInstalled ? " updated. Close and reopen its panel." : " installed. Restart After Effects once, then open it here or from Window › Extensions."), 6000);
       else if (res.wasInstalled) toast(tool.name + " updated to " + tool.version + ". Reopen its panel to load it.");
       else if (res.docked) toast(tool.name + " installed. Restart After Effects to dock it; until then it opens floating.", 5500);
@@ -376,7 +407,7 @@
     $("banner").hidden = updates.length < 2;
     $("bannerText").textContent = updates.length + " tools have updates";
     $("updateAll").onclick = function () {
-      updates.reduce(function (p, t) { return p.then(function () { return installTool(t); }); }, Promise.resolve())
+      updates.reduce(function (p, t) { return p.then(function () { return installLatest(t); }); }, Promise.resolve())
         .then(function () { toast("All tools updated. Reopen their panels to load the new versions."); })
         .catch(function (e) { toast(e.message, 5000); })
         .then(render);
@@ -390,11 +421,15 @@
         e.preventDefault();
         if (!registry.bar.files || !registry.bar.files.length) { openURL("https://github.com/designpraiseeric/baerista"); return; }
         toast("Updating Baerista…");
-        installTool(registry.bar).then(function (res) {
-          if (res && res.moved) {
-            bv.textContent = "Baerista " + registry.bar.version + " installed · restart After Effects";
-            toast("Baerista " + registry.bar.version + " is installed. Restart After Effects once to switch to it.", 9000);
-          } else location.reload();
+        fetchLatest().then(function () {
+          if (cmp(registry.bar.version, BAR_VERSION) <= 0) { toast("Baerista is already up to date."); render(); return; }
+          return installLatest(registry.bar).then(function (res) {
+            var v = (res.entry && res.entry.version) || registry.bar.version;
+            if (res && res.moved) {
+              bv.textContent = "Baerista " + v + " installed · restart After Effects";
+              toast("Baerista " + v + " is installed. Restart After Effects once to switch to it.", 9000);
+            } else location.reload();
+          });
         })
           .catch(function (err) { toast("Baerista update failed: " + err.message, 5000); });
       };
@@ -422,12 +457,16 @@
     .then(function (p) { panelsFolder = p || ""; });
 
   function refresh() {
-    return loadRegistry().then(function (res) {
-      registry = res.json;
+    return fetchLatest().then(function (res) {
+      if (!registry) registry = res.json;                      // offline at start: show the cached list
       render();
       if (res.offline && registry) toast("Offline — showing the last tool list.");
     });
   }
   refresh();
-  setInterval(refresh, 6 * 60 * 60 * 1000);   // re-check every 6 hours while AE is open
+  setInterval(refresh, 60 * 60 * 1000);                        // re-check every hour while AE is open
+  // Coming back to the panel after a while: check again, so the footer never offers an old version.
+  function refreshIfStale() { if (Date.now() - lastChecked > 15 * 60 * 1000) refresh(); }
+  window.addEventListener("focus", refreshIfStale);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshIfStale(); });
 })();
