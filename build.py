@@ -76,6 +76,32 @@ def check_notes(reg):
         sys.exit("hover note missing (add \"tag\" and \"tip\" in registry.json): " + ", ".join(bad))
 
 
+def build_plugins(reg):
+    """Native effect plugins: list every file of each platform bundle (plugins/<id>/<mac|win>/...) with its checksum.
+    installAs PLUGIN/<menu folder>/<bundle path>; the bar writes them to the user's MediaCore folder."""
+    for t in reg["tools"]:
+        if t.get("kind") != "plugin":
+            continue
+        base = os.path.join(ROOT, "plugins", t["id"])
+        files = []
+        for plat in ("mac", "win"):
+            pdir = os.path.join(base, plat)
+            if not os.path.isdir(pdir):
+                continue
+            for folder, _, names in sorted(os.walk(pdir)):
+                for n in sorted(names):
+                    if n in CEP_SKIP:
+                        continue
+                    full = os.path.join(folder, n)
+                    rel = os.path.relpath(full, pdir).replace(os.sep, "/")
+                    e = {"path": os.path.relpath(full, ROOT).replace(os.sep, "/"), "installAs": "PLUGIN/" + t.get("folder", "Sinew") + "/" + rel,
+                         "platform": plat, "sha256": hashlib.sha256(open(full, "rb").read()).hexdigest()}
+                    if "/Contents/MacOS/" in "/" + rel:
+                        e["exec"] = True
+                    files.append(e)
+        t["files"] = files
+        print(f"built plugin {t['id']}  {t['version']}  {len(files)} files")
+
 def main():
     core = build_core()
     reg_path = os.path.join(ROOT, "registry.json")
@@ -104,6 +130,7 @@ def main():
                     f["sha256"] = sha
             print(f"built {rel}  {entry['version']}  {sha[:12]}")
     build_cep(reg)
+    build_plugins(reg)
     with open(reg_path, "w") as f:
         json.dump(reg, f, indent=2)
         f.write("\n")

@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var BAR_VERSION = "0.4.8";
+  var BAR_VERSION = "0.4.9";
   var ICON_BASE = "https://designpraiseeric.pages.dev/img/icons/";
   var REPO_RAW = "https://raw.githubusercontent.com/designpraiseeric/baerista/main/";
   var SITE = "https://designpraiseeric.pages.dev/";
@@ -25,6 +25,9 @@
     ? path.join(process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"), "Adobe", "CEP", "extensions")
     : path.join(os.homedir(), "Library", "Application Support", "Adobe", "CEP", "extensions");
   var SELF_DIR = cs.getSystemPath(SystemPath.EXTENSION);
+  // Native effect plugins (e.g. Sinew Skin): After Effects also loads them from the user's own MediaCore folder (macOS).
+  var PLUGIN_DIR = process.platform === "win32" ? "" :
+    path.join(os.homedir(), "Library", "Application Support", "Adobe", "Common", "Plug-ins", "7.0", "MediaCore");
   // A ZXP installer often puts the bar in the system-wide extensions folder, which the bar may not write to.
   // Then its update goes into the user's own extensions folder instead: CEP loads whichever copy has the
   // higher version, so the new one takes over at the next restart of After Effects.
@@ -172,6 +175,7 @@
     var docked = false;
     var plat = process.platform === "win32" ? "win" : "mac";
     var files = tool.files.filter(function (f) { return !f.platform || f.platform === plat; });
+    if (!files.length) return Promise.reject(new Error("not available on " + (plat === "win" ? "Windows" : "macOS") + " yet"));
     return files.reduce(function (p, f) {
       return p.then(function () {
         var req = f.path.indexOf("paid/") === 0
@@ -191,9 +195,14 @@
             var local;
             if (as.indexOf("CEP/") === 0) local = path.join(CEP_EXT, as.slice(4));          // panel extension
             else if (as.indexOf("SELF/") === 0) local = path.join(selfDest, as.slice(5));   // the bar itself
+            else if (as.indexOf("PLUGIN/") === 0) {                                         // native effect plugin
+              if (!PLUGIN_DIR) throw new Error("not available on this system yet");
+              local = path.join(PLUGIN_DIR, as.slice(7));
+            }
             else local = path.join(TOOLS_DIR, name);                                       // ScriptUI script
             fs.mkdirSync(path.dirname(local), { recursive: true });
             fs.writeFileSync(local, buf);
+            if (f.exec) { try { fs.chmodSync(local, 493); } catch (e) { /* 0755 */ } }
             written.push(local);
             // Dockable copy, if After Effects' panels folder is writable.
             if (panelsFolder && /ScriptUI Panels\//.test(f.installAs || "")) {
@@ -214,7 +223,8 @@
     tile.classList.add("busy");
     return installLatest(tool).then(function (res) {
       tool = res.entry || tool;
-      if (tool.kind === "cep") toast(tool.name + (res.wasInstalled ? " updated. Close and reopen its panel." : " installed. Restart After Effects once, then open it here or from Window › Extensions."), 6000);
+      if (tool.kind === "plugin") toast(tool.name + (res.wasInstalled ? " updated." : " installed.") + " Restart After Effects, then find it under Effect › " + (tool.menu || "Sinew") + ".", 6500);
+      else if (tool.kind === "cep") toast(tool.name + (res.wasInstalled ? " updated. Close and reopen its panel." : " installed. Restart After Effects once, then open it here or from Window › Extensions."), 6000);
       else if (res.wasInstalled) toast(tool.name + " updated to " + tool.version + ". Reopen its panel to load it.");
       else if (res.docked) toast(tool.name + " installed. Restart After Effects to dock it; until then it opens floating.", 5500);
       else toast(tool.name + " installed. It opens as a floating panel.", 4500);
@@ -226,6 +236,7 @@
   function launch(tool) {
     var have = state[tool.id];
     if (!have || !have.files.length) return;
+    if (tool.kind === "plugin") { toast(tool.name + " is an effect: select a layer and apply it from Effect › " + (tool.menu || "Sinew") + "."); return; }
     if (tool.kind === "cep") {
       try { cs.requestOpenExtension(tool.extensionId, ""); }
       catch (e) { toast("Open it from Window › Extensions › " + tool.name + "."); }
@@ -357,7 +368,7 @@
     }
 
     var updates = [];
-    registry.tools.filter(function (t) { return !t.hidden; }).forEach(function (tool, i) {
+    registry.tools.filter(function (t) { return !t.hidden || t.kind === "plugin"; }).forEach(function (tool, i) {
       var st = statusOf(tool);
       if (st === "update") updates.push(tool);
       var have = state[tool.id];
@@ -366,7 +377,7 @@
       var sub = {
         available: "v" + tool.version + " · free",
         update: (have && have.version) + " → " + tool.version,
-        current: "v" + tool.version + (tool.kind === "cep" ? " · panel" : (have && have.docked ? " · docks" : " · floating")),
+        current: "v" + tool.version + (tool.kind === "plugin" ? " · effect" : tool.kind === "cep" ? " · panel" : (have && have.docked ? " · docks" : " · floating")),
         locked: "Paid · enter your licence"
       }[st];
       var dot = { available: "none", update: "", current: "ok", locked: "none" }[st];

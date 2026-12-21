@@ -51,7 +51,7 @@ async def main():
         async def shot(n): await pg.screenshot(path=f"{SHOTS}/{n}.png")
 
         await pg.goto("http://localhost:8766/index.html"); await pg.wait_for_timeout(900)
-        ntools = len([t for t in json.load(open(ROOT + "/registry.json"))["tools"] if not t.get("hidden")])
+        ntools = len([t for t in json.load(open(ROOT + "/registry.json"))["tools"] if not t.get("hidden") or t.get("kind") == "plugin"])
         check("host script reloaded at start", any(c.startswith('$.evalFile("/ext/Baerista/host/host.jsx")') for c in await pg.evaluate("window.__calls")), await pg.evaluate("window.__calls.slice(0,3)"))
         check("loads, every listed tool", await pg.locator(".tile").count() == ntools, (await pg.locator(".tile").count(), ntools))
         check("switch starts off", await pg.get_attribute("#mw", "aria-checked") == "false")
