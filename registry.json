@@ -2,7 +2,7 @@
   "schema": 1,
   "bar": {
     "name": "Baerista",
-    "version": "0.4.5",
+    "version": "0.4.6",
     "dir": "cep/Baerista",
     "extensionId": "com.designpraise.baerista.panel",
     "site": "https://designpraiseeric.pages.dev/",
@@ -180,7 +180,7 @@
         "sha256": "3f1cd03f1a448c7b204f69bf7006c164e16d035a9e9e4264f58bf72f7b1bda19"
       }
     ],
-    "changelog": "Updates take effect without restarting After Effects, and Mae Way's file pickers use After Effects' own dialogs. Updating also works when Baerista was installed for all users. In 0.4: Mae Way, your off-menu.",
+    "changelog": "Sinew, the new rigging tool, gets its own icon in the bar. 0.4.5: updates take effect without restarting After Effects, and Mae Way's file pickers use After Effects' own dialogs. In 0.4: Mae Way, your off-menu.",
     "gumroad": "https://designpraiseeric.gumroad.com/l/baerista"
   },
   "tools": [
@@ -589,8 +589,8 @@
     },
     {
       "id": "baerista-fix",
-      "name": "Baerista 0.4.5 update",
-      "version": "0.4.5",
+      "name": "Baerista 0.4.6 update",
+      "version": "0.4.6",
       "kind": "cep",
       "tier": "free",
       "hidden": true,
