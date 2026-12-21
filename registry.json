@@ -2,7 +2,7 @@
   "schema": 1,
   "bar": {
     "name": "Baerista",
-    "version": "0.4.7",
+    "version": "0.4.8",
     "dir": "cep/Baerista",
     "extensionId": "com.designpraise.baerista.panel",
     "site": "https://designpraiseeric.pages.dev/",
@@ -180,7 +180,7 @@
         "sha256": "74756f71fbd08df0057dc3dbbbd6dc09a042f19c7d49627905d8ced92d12f96d"
       }
     ],
-    "changelog": "Hover over any tool to see what it does. 0.4.6: Sinew gets its own icon. 0.4.5: updates take effect without restarting After Effects. In 0.4: Mae Way, your off-menu.",
+    "changelog": "Updates always install the newest version, even if Baerista has been open for hours. 0.4.7: hover over any tool to see what it does. 0.4.6: Sinew gets its own icon. In 0.4: Mae Way, your off-menu.",
     "gumroad": "https://designpraiseeric.gumroad.com/l/baerista"
   },
   "tools": [
