@@ -1,3 +1,8 @@
+// TextJam by DesignPraise
+// Required Notice: Copyright (c) 2026 DivinePraise Eric, trading as DesignPraise (https://designpraiseeric.pages.dev)
+// Licensed under the PolyForm Shield License 1.0.0: https://polyformproject.org/licenses/shield/1.0.0
+// Names and logos: https://designpraiseeric.pages.dev/license/
+
 /*
  * TextJam.jsx — v4.1.0
  * Letters, words, lines, shape groups or whole layers burst out, collide like solid objects, and

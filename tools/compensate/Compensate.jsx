@@ -1,3 +1,8 @@
+// Compensate by DesignPraise
+// Required Notice: Copyright (c) 2026 DivinePraise Eric, trading as DesignPraise (https://designpraiseeric.pages.dev)
+// Licensed under the PolyForm Shield License 1.0.0: https://polyformproject.org/licenses/shield/1.0.0
+// Names and logos: https://designpraiseeric.pages.dev/license/
+
 /*
  * Compensate.jsx — v3.0.0
  * Extend or shorten pre-compositions by frames, either by typing a value

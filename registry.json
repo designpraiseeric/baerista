@@ -2,7 +2,7 @@
   "schema": 1,
   "bar": {
     "name": "Baerista",
-    "version": "0.4.10",
+    "version": "0.4.11",
     "dir": "cep/Baerista",
     "extensionId": "com.designpraise.baerista.panel",
     "site": "https://designpraiseeric.pages.dev/",
@@ -195,7 +195,7 @@
         "sha256": "69eebdb7c3ae23d8c2c749d24a9dfd3086068116b374a36d415d06be220d6d4f"
       }
     ],
-    "changelog": "Rhubarb Lip Sync installs from the bar on Apple Silicon Macs, so Sinew can turn dialogue into mouth shapes by itself. 0.4.9: Sinew Skin, the native skinning effect, now installs from the bar on Mac (restart After Effects, then Effect \u203a Sinew). 0.4.8: updates always install the newest version. 0.4.7: hover over any tool to see what it does. In 0.4: Mae Way, your off-menu.",
+    "changelog": "New licence: free tools are under PolyForm Shield (use them for any work, client work included; no competing resale). 0.4.10: Rhubarb Lip Sync installs from the bar on Apple Silicon Macs, so Sinew can turn dialogue into mouth shapes by itself. 0.4.9: Sinew Skin, the native skinning effect, now installs from the bar on Mac (restart After Effects, then Effect \u203a Sinew). 0.4.8: updates always install the newest version. 0.4.7: hover over any tool to see what it does. In 0.4: Mae Way, your off-menu.",
     "gumroad": "https://designpraiseeric.gumroad.com/l/baerista"
   },
   "tools": [
@@ -583,7 +583,7 @@
     {
       "id": "dockview",
       "name": "DockView",
-      "version": "2.0.3",
+      "version": "2.0.4",
       "tier": "free",
       "kind": "cep",
       "tag": "A web browser docked inside After Effects",
@@ -675,12 +675,12 @@
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockview",
-      "changelog": "Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day."
+      "changelog": "Now under the PolyForm Shield licence (free for any work, client work included). Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day."
     },
     {
       "id": "dockdocs",
       "name": "DockDocs",
-      "version": "1.1.3",
+      "version": "1.1.4",
       "tier": "free",
       "kind": "cep",
       "tag": "Briefs and references docked beside your work",
@@ -787,7 +787,7 @@
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockdocs",
-      "changelog": "Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day."
+      "changelog": "Now under the PolyForm Shield licence (free for any work, client work included). Each special day now has its own picture and colours. New: Eid greetings for Muslim neighbours, Armed Forces Remembrance Day and Teachers' Day."
     },
     {
       "id": "baerista-fix",

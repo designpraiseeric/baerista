@@ -1,3 +1,8 @@
+// Aline by DesignPraise
+// Required Notice: Copyright (c) 2026 DivinePraise Eric, trading as DesignPraise (https://designpraiseeric.pages.dev)
+// Licensed under the PolyForm Shield License 1.0.0: https://polyformproject.org/licenses/shield/1.0.0
+// Names and logos: https://designpraiseeric.pages.dev/license/
+
 // ============================================================
 //  AlignPointsToLine_v20_PhysicsNulls.jsx   (Complete, Compact, Tighten)
 // ============================================================
