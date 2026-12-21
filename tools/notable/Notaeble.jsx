@@ -25,7 +25,7 @@
     var NB_MODE = "all";   //@@NB_MODE@@
     //@@VARIANTS: note=Notaeble Note.jsx; sketch=Notaeble Sketch.jsx@@
     var TOOL = NB_MODE === "note" ? "Notaeble Note" : NB_MODE === "sketch" ? "Notaeble Sketch" : "Notaeble";
-    var VERSION = "3.0.3";
+    var VERSION = "3.0.4";
     var FILE_NAME = TOOL + ".jsx";
 
     // ── DesignPraise core (brand mark + update check) ── injected by build.py; edit lib/dp-core.jsxinc ──
@@ -1558,10 +1558,22 @@
         fitPending = false;
         try { onResize(false); } catch (e) {}
     }
+    var docked = !(win instanceof Window);
     win.onResizing = win.onResize = function () {
         if (inLayout) return;
+        // Docked, After Effects does the resizing itself, so the panel is fitted fully every time.
+        // Docked: cheap sizing on every step, and the full fit (which may rebuild rows) once the size has held
+        // still for a moment. Docked panels can't snap their window, so a fit landing mid-drag is harmless.
+        if (docked) {
+            try { onResize(true); } catch (e) {}
+            var fn = "__nbFit_" + NB_MODE;
+            $.global[fn] = function () { try { onResize(false); } catch (e2) {} };
+            try { if ($.global[fn + "_task"]) app.cancelTask($.global[fn + "_task"]); } catch (e3) {}
+            try { $.global[fn + "_task"] = app.scheduleTask("try{$.global." + fn + "();}catch(e){}", 220, false); } catch (e4) { try { onResize(false); } catch (e5) {} }
+            return;
+        }
         fitPending = true; fitSize = "";
-        try { onResize(true); } catch (e) {}   // sizes worked out for the new size, then one cheap re-flow
+        try { onResize(true); } catch (e) {}   // floating: sizes worked out for the new size, then one cheap re-flow
     };
     try { top.addEventListener("mouseover", function () { if (fitPending) fitIfSettled(true); }); } catch (e) {}
 
@@ -2349,6 +2361,7 @@
     if (win instanceof Window) { win.preferredSize = [380, 640]; win.layout.layout(true); win.center(); win.show(); shown = true; }
     else { win.layout.layout(true); win.layout.resize(); }
     rebuild();
+    if (docked) { try { win.layout.resize(); onResize(false); } catch (eD) {} }
     // Opened as a floating window because After Effects hasn't listed the panel in its Window menu yet (it reads
     // ScriptUI Panels only when it starts): say so where it's seen, so nobody thinks it can't dock.
     if (win instanceof Window) {
