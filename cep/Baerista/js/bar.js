@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var BAR_VERSION = "0.4.6";
+  var BAR_VERSION = "0.4.7";
   var ICON_BASE = "https://designpraiseeric.pages.dev/img/icons/";
   var REPO_RAW = "https://raw.githubusercontent.com/designpraiseeric/baerista/main/";
   var SITE = "https://designpraiseeric.pages.dev/";
@@ -229,9 +229,95 @@
     };
   }
 
+  // ── hover notes ──────────────────────────────────────────────────
+  // One card, shared by every tile: what the tool does, in a line and a short paragraph.
+  // Shown after a short hover (straight away on keyboard focus), placed below the tile,
+  // or above it when there's no room. Mae Way uses it too, through window.BaeristaTip.
+  var Tip = (function () {
+    var el = null, timer = 0, owner = null;
+    function card() {
+      if (!el) {
+        el = document.createElement("div");
+        el.className = "tt"; el.id = "tt"; el.setAttribute("role", "tooltip");
+        document.body.appendChild(el);
+      }
+      return el;
+    }
+    function line(tag, cls, text) {
+      if (!text) return;
+      var n = document.createElement(tag); if (cls) n.className = cls; n.textContent = text; el.appendChild(n);
+    }
+    function show(tile, note) {
+      var c = card(), n = typeof note === "function" ? note() : note;
+      if (!n) return;
+      c.innerHTML = "";
+      var head = document.createElement("div"); head.className = "tt-head"; c.appendChild(head);
+      var b = document.createElement("b"); b.textContent = n.name || ""; head.appendChild(b);
+      if (n.badge) { var i = document.createElement("i"); i.textContent = n.badge; head.appendChild(i); }
+      line("span", "tt-tag", n.tag);
+      line("p", "", n.tip);
+      (n.foot || []).forEach(function (f) { line("small", f.cls || "", f.text || f); });
+      owner = tile;
+      c.classList.remove("up");
+      c.classList.add("on");
+      place(tile);
+    }
+    function place(tile) {
+      var r = tile.getBoundingClientRect(), h = el.offsetHeight, H = window.innerHeight;
+      var top = r.bottom + 6;
+      if (top + h > H - 8) { top = r.top - 6 - h; el.classList.add("up"); }
+      if (top < 8) top = 8;
+      el.style.top = Math.round(top) + "px";
+    }
+    function hide() { clearTimeout(timer); owner = null; if (el) el.classList.remove("on"); }
+    function attach(tile, note) {
+      tile.addEventListener("mouseenter", function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () { show(tile, note); }, 420);
+      });
+      tile.addEventListener("mouseleave", hide);
+      tile.addEventListener("contextmenu", hide);
+      var btn = tile.querySelector("button");
+      if (btn) {
+        btn.removeAttribute("title");
+        btn.setAttribute("aria-describedby", "tt");
+        btn.addEventListener("focus", function () { show(tile, note); });
+        btn.addEventListener("blur", hide);
+        btn.addEventListener("click", hide);
+      }
+    }
+    window.addEventListener("blur", hide);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") hide(); });
+    return { attach: attach, hide: hide, isOn: function () { return !!owner; } };
+  })();
+  window.BaeristaTip = Tip;
+
+  var KIND_LABEL = { "scriptui-panel": "ScriptUI panel", "scriptui": "Script", "cep": "Extension panel" };
+  function toolNote(tool, st, have) {
+    var foot = [];
+    var bits = [KIND_LABEL[tool.kind] || "Tool", "v" + tool.version, tool.tier === "paid" ? "paid" : "free"];
+    foot.push(bits.join(" · "));
+    if (st === "update" && tool.changelog) foot.push({ cls: "tt-new", text: "New in " + tool.version + ": " + tool.changelog });
+    var hint = {
+      available: "Click to install.",
+      update: "Click to update from " + (have && have.version) + ".",
+      current: "Click to open.",
+      locked: "Click to enter your Gumroad licence."
+    }[st];
+    if (hint) foot.push({ cls: "tt-hint", text: hint });
+    return {
+      name: tool.name,
+      badge: st === "update" ? "update" : (st === "locked" ? "paid" : ""),
+      tag: tool.tag || "",
+      tip: tool.tip || (tool.tag ? "" : tool.changelog || ""),
+      foot: foot
+    };
+  }
+
   // ── rendering ────────────────────────────────────────────────────
   function render() {
     var grid = $("grid");
+    Tip.hide();
     grid.innerHTML = "";
     if (!registry) {
       grid.innerHTML = '<p class="meta">Couldn\'t reach the tool list. Check your connection.</p>';
@@ -274,12 +360,12 @@
       tile.querySelector(".sub").textContent = sub;
       var btn = tile.querySelector("button");
       btn.setAttribute("aria-label", verb + " " + tool.name);
-      btn.title = tool.changelog || tool.name;
       btn.addEventListener("click", function () {
         if (st === "current") launch(tool);
         else if (st === "locked") askLicence(tool, tile);
         else runInstall(tool, tile);
       });
+      Tip.attach(tile, toolNote(tool, st, have));
       grid.appendChild(tile);
     });
     if (window.MaeWay) { try { MaeWay.decorate(grid); } catch (e) { toast("Mae Way: " + e.message, 5000); } }
@@ -317,6 +403,7 @@
 
   // ── start ────────────────────────────────────────────────────────
   applyTheme();
+  $("grid").addEventListener("scroll", Tip.hide, { passive: true });
   inlineSVG("mark.svg", "mark");
   inlineSVG("wordmark.svg", "wordmark");
   if (window.DPSeasonUI) { try { DPSeasonUI.mount(document.querySelector(".foot")); } catch (e) {} }

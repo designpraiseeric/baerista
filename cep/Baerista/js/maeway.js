@@ -130,6 +130,12 @@
   }
   var BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18h16M6 18a6 6 0 0 1 12 0M12 9V7M10 7h4"/></svg>';
 
+  // Hover note through the bar's shared card; plain title text if the bar didn't provide one.
+  function note(tile, n, fallback) {
+    if (window.BaeristaTip) window.BaeristaTip.attach(tile, n);
+    else if (fallback) tile.title = fallback;
+  }
+
   function decorate(grid) {
     if (!store.on) return;
     var head = document.createElement("div");
@@ -142,7 +148,6 @@
       var tile = document.createElement("div");
       tile.className = "tile off" + (missing ? " missing" : "");
       tile.style.animationDelay = (80 + i * 60) + "ms";
-      tile.title = it.name + " — right-click to edit";
       var verb = missing ? "Find file" : (it.kind === "panel" ? "Open" : "Run");
       var sub = missing ? "file moved or renamed" : (it.kind === "panel" ? "ScriptUI panel" : "runs once");
       tile.innerHTML =
@@ -157,6 +162,13 @@
       btn.setAttribute("aria-label", verb + " " + it.name);
       btn.addEventListener("click", function () { if (missing) openEdit(it); else runItem(it); });
       tile.addEventListener("contextmenu", function (e) { e.preventDefault(); openEdit(it); });
+      note(tile, {
+        name: it.name, badge: missing ? "moved" : "yours",
+        tag: missing ? "Can't find this file" : (it.kind === "panel" ? "Your ScriptUI panel" : "Your script — runs once per click"),
+        tip: missing ? "It was moved or renamed. Click to point Mae Way to it again; nothing else is lost."
+                     : "Served from where it lives, so edits to the file are picked up next time you click.",
+        foot: [it.file, { cls: "tt-hint", text: "Right-click to edit or remove (removing never deletes the file)." }]
+      }, it.name + " — right-click to edit");
       grid.appendChild(tile);
     });
     var add = document.createElement("div");
@@ -164,6 +176,12 @@
     add.style.animationDelay = (80 + store.items.length * 60) + "ms";
     add.innerHTML = '<div class="cube"><div class="face front"><b>+</b>Add a script or tool</div><div class="face action"><span class="verb">Add</span><span class="sub">.jsx · .jsxbin · panel</span><button aria-label="Add a script or tool"></button></div></div>';
     add.querySelector("button").addEventListener("click", function () { openEdit(null); });
+    note(add, {
+      name: "Add a script or tool",
+      tag: "Put your own tools on the off-menu",
+      tip: "Pick a .jsx or .jsxbin to run once per click, or a ScriptUI panel to open. Choose a name and icon; it shows only while Mae Way is on, and bar updates never touch it.",
+      foot: [{ cls: "tt-hint", text: "Export or import a whole setup from Mae Way settings." }]
+    }, "");
     grid.appendChild(add);
     $("mwGear").addEventListener("click", openSettings);
   }

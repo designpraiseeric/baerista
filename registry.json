@@ -190,6 +190,8 @@
       "version": "2.1.4",
       "tier": "free",
       "kind": "scriptui-panel",
+      "tag": "Animate path points onto a straight line",
+      "tip": "Select vertices, set a stagger and travel time, and Aline lines them up at any angle through any reference point. An optional elastic or bounce rig adds follow-through you can tune afterwards.",
       "files": [
         {
           "path": "tools/aline/Aline.jsx",
@@ -206,6 +208,8 @@
       "version": "3.0.3",
       "tier": "free",
       "kind": "scriptui-panel",
+      "tag": "Change a precomp's length; its contents follow",
+      "tip": "Type a frame count or drag the layer's out edge as usual. Compensate carries every layer inside along with it, down through nested precomps.",
       "files": [
         {
           "path": "tools/compensate/Compensate.jsx",
@@ -222,6 +226,8 @@
       "version": "2.0.3",
       "tier": "free",
       "kind": "scriptui-panel",
+      "tag": "Notes and sketches docked beside your comp",
+      "tip": "Named notes, each with its own sketch, kept between sessions. Copy a note to paste anywhere, or post it as a text layer, into a selected text layer, or as a marker. Sketches land as shape layers.",
       "files": [
         {
           "path": "tools/notable/Notable.jsx",
@@ -238,6 +244,8 @@
       "version": "2.0.1",
       "tier": "free",
       "kind": "scriptui-panel",
+      "tag": "Overshoot and bounce on any keyframed property",
+      "tip": "Set the overshoot and number of bounces and watch the curve. Live adds an expression with sliders; Bake writes the same curve as keyframes. Starts at rest and lands exactly on your key, Easy Ease included.",
       "files": [
         {
           "path": "tools/bouncer/Bouncer.jsx",
@@ -254,6 +262,8 @@
       "version": "1.0.3",
       "tier": "free",
       "kind": "scriptui-panel",
+      "tag": "Duplicate, rename and clean up precomps",
+      "tip": "Deep Duplicate makes a fully independent copy, nested comps included. Sync Names copies names between layers and their sources. Delete & Clean removes layers, then any sources nothing else uses.",
       "files": [
         {
           "path": "tools/precompkit/PrecompKit.jsx",
@@ -270,6 +280,8 @@
       "version": "2.0.3",
       "tier": "free",
       "kind": "scriptui-panel",
+      "tag": "Mute a project's audio, except the layers you keep",
+      "tip": "Choose the whole project, the active comp or selected comps, exempt layers by name or from the timeline, then switch audio off \u2014 or back on \u2014 in one step.",
       "files": [
         {
           "path": "tools/auff/Auff.jsx",
@@ -286,6 +298,8 @@
       "version": "1.1.3",
       "tier": "free",
       "kind": "scriptui-panel",
+      "tag": "Save chosen comps as their own projects",
+      "tip": "Pick comps from a searchable list and Compyle saves a reduced project with only what they use, together or one file per comp. Your original project reopens untouched.",
       "files": [
         {
           "path": "tools/compyle/Compyle.jsx",
@@ -302,6 +316,8 @@
       "version": "2.0.1",
       "tier": "free",
       "kind": "scriptui-panel",
+      "tag": "Carry guides from one comp to another",
+      "tip": "Export a comp's guides and import them anywhere, scaled to fit or matched point for point through nested precomps. Also makes grids, thirds, safe zones and layer-edge guides, and tidies them.",
       "files": [
         {
           "path": "tools/guided/LetsBeGuided.jsx",
@@ -318,6 +334,8 @@
       "version": "1.1.3",
       "tier": "free",
       "kind": "scriptui-panel",
+      "tag": "Match one shot's colour to another; convert to log",
+      "tip": "Pick a source and a reference layer: it samples both at the current frame and sets a Levels effect to bring the source close. Convert to Log adds a Cineon Converter in one click.",
       "files": [
         {
           "path": "tools/footlogwork/FootLogWork.jsx",
@@ -334,6 +352,8 @@
       "version": "1.1.3",
       "tier": "free",
       "kind": "scriptui-panel",
+      "tag": "Shape-group properties as one-click buttons",
+      "tip": "Select shape groups or a shape layer and every property, to the depth you choose, becomes a toggle. Click to reveal it in the timeline; click again to hide it.",
       "files": [
         {
           "path": "tools/propup/PropUp.jsx",
@@ -350,6 +370,8 @@
       "version": "4.1.1",
       "tier": "free",
       "kind": "scriptui-panel",
+      "tag": "Pieces burst, collide and settle into place",
+      "tip": "Letters, words, shape groups or layers get mass and gravity. Burst them from a point or drop them from the layout, then land them home or let them stay where they fall. Any layer can be a collider. Baked to keyframes.",
       "files": [
         {
           "path": "tools/textjam/TextJam.jsx",
@@ -366,6 +388,8 @@
       "version": "2.0.3",
       "tier": "free",
       "kind": "scriptui-panel",
+      "tag": "Split a self-crossing path so shadows read right",
+      "tip": "Finds where an animated path crosses itself and makes one layer per segment with keyed Trim Paths, so a Drop Shadow or Bevel on each reads over and under. Works on shape paths and masks.",
       "files": [
         {
           "path": "tools/slicer/Slicer.jsx",
@@ -382,6 +406,8 @@
       "version": "1.1.0",
       "tier": "free",
       "kind": "scriptui-panel",
+      "tag": "Character, face and vehicle rigs from your layer names",
+      "tip": "Name layers plainly (Hips, L Hand, FL Paw) and Auto-Rig builds a biped or four-legged rig with IK limbs. Plus a face rig with lip sync, rolling wheels, walk cycles \u2014 and removing a rig keeps your pose.",
       "files": [
         {
           "path": "tools/sinew/Sinew.jsx",
@@ -398,6 +424,8 @@
       "version": "2.0.3",
       "tier": "free",
       "kind": "cep",
+      "tag": "A web browser docked inside After Effects",
+      "tip": "Drop a review link on it to open a tab. Tabs stay loaded, split view shows two at once, saved links sit in a drawer, and pages scale to fit narrow docks.",
       "dir": "cep/DockView",
       "extensionId": "com.designpraise.dockview.panel",
       "files": [
@@ -488,6 +516,8 @@
       "version": "1.1.3",
       "tier": "free",
       "kind": "cep",
+      "tag": "Briefs and references docked beside your work",
+      "tip": "Open PDFs (searchable), Word files, Markdown, text and images in tabs. Zoom, find in page, and reload when the file changes on disk.",
       "dir": "cep/DockDocs",
       "extensionId": "com.designpraise.dockdocs.panel",
       "files": [

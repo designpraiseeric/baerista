@@ -68,10 +68,19 @@ def build_cep(reg):
         entry["files"] = files
         print(f"built {entry['dir']}  {entry['version']}  {len(files)} files")
 
+def check_notes(reg):
+    """Every tool the bar lists needs its hover note: "tag" (one line) and "tip" (a short paragraph)."""
+    bad = [t["id"] for t in reg["tools"]
+           if not t.get("hidden") and not (str(t.get("tag", "")).strip() and str(t.get("tip", "")).strip())]
+    if bad:
+        sys.exit("hover note missing (add \"tag\" and \"tip\" in registry.json): " + ", ".join(bad))
+
+
 def main():
     core = build_core()
     reg_path = os.path.join(ROOT, "registry.json")
     reg = json.load(open(reg_path))
+    check_notes(reg)
     by_id = {t["id"]: t for t in reg["tools"]}
     for tool_id in sorted(os.listdir(os.path.join(ROOT, "src"))):
         src_dir = os.path.join(ROOT, "src", tool_id)
