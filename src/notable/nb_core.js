@@ -212,7 +212,23 @@
     }
     function nbPath(st) {   // any stroke → AE-style path (frame units)
         if (st.k && st.k !== "pen") return nbShapePath(st);
-        var f = nbFit(st.p, st.sm === undefined ? 40 : st.sm); f.closed = false; return f;
+        var f = nbFit(st.p, st.sm === undefined ? 40 : st.sm); f.closed = false;
+        if (st.cl && f.v.length >= 3) {
+            // a path drawn back to its own start: the last point is the first, so drop it and close the shape,
+            // smoothing the seam unless it was drawn as a corner
+            var n = f.v.length - 1, i0 = f.i[n], o0 = f.o[0];
+            f.v.pop(); f.i.pop(); f.o.pop(); f.i[0] = i0; f.closed = true;
+            var li = Math.sqrt(i0[0] * i0[0] + i0[1] * i0[1]), lo = Math.sqrt(o0[0] * o0[0] + o0[1] * o0[1]);
+            if (li > 1e-9 && lo > 1e-9) {
+                var dot = (-i0[0] * o0[0] - i0[1] * o0[1]) / (li * lo);
+                if (dot > 0.5) {   // under ~60° apart: one smooth direction through the seam
+                    var dx = o0[0] / lo - i0[0] / li, dy = o0[1] / lo - i0[1] / li, dl = Math.sqrt(dx * dx + dy * dy) || 1;
+                    dx /= dl; dy /= dl;
+                    f.o[0] = [dx * lo, dy * lo]; f.i[0] = [-dx * li, -dy * li];
+                }
+            }
+        }
+        return f;
     }
     function nbPolyline(st) {   // any stroke → polyline for drawing / hit-testing (frame units)
         var path = nbPath(st), out = nbSample(path, 0.005);
@@ -283,7 +299,7 @@
     // in list), joined: how many ends snapped }.
     function nbJoinEnds(list, st, tol) {
         if (!st || (st.k && st.k !== "pen" && st.k !== "line") || !st.p || st.p.length < 4) return { stroke: st, joined: 0 };
-        function open(s) { return s && s !== st && (!s.k || s.k === "pen" || s.k === "line") && s.p && s.p.length >= 4; }
+        function open(s) { return s && s !== st && !s.cl && (!s.k || s.k === "pen" || s.k === "line") && s.p && s.p.length >= 4; }
         function end(s, e) { var p = s.p; return e === 0 ? [p[0], p[1]] : [p[p.length - 2], p[p.length - 1]]; }
         function near(x, y, skip) {
             var best = null, bd = tol;
@@ -315,8 +331,15 @@
             target.p = target.p.concat(bp.slice(2));
             for (var i = 0; i < list.length; i++) if (list[i] === B) { list.splice(i, 1); break; }
         }
+        // drawn back to its own start: the path closes
+        var tp2 = target.p, m = tp2.length;
+        if ((!target.k || target.k === "pen") && m >= 8 && !target.cl) {
+            var dx0 = tp2[m - 2] - tp2[0], dy0 = tp2[m - 1] - tp2[1];
+            if (Math.sqrt(dx0 * dx0 + dy0 * dy0) <= tol && nbFlatLen(tp2) > 4 * tol) { tp2[m - 2] = tp2[0]; tp2[m - 1] = tp2[1]; target.cl = true; joined++; }
+        }
         return { stroke: target === st ? st : null, joined: joined };
     }
+    function nbFlatLen(p) { var L = 0; for (var i = 2; i + 1 < p.length; i += 2) L += Math.sqrt((p[i] - p[i - 2]) * (p[i] - p[i - 2]) + (p[i + 1] - p[i - 1]) * (p[i + 1] - p[i - 1])); return L; }
     function nbStrokeLen(path) {   // approximate length of an AE-style path, for timing "animate on"
         var L = 0, V = path.v;
         for (var k = 0; k + 1 < V.length; k++) {

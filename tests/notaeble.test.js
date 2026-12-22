@@ -1,7 +1,7 @@
 // Notaeble core: curve fitting, smoothing, eraser, timecodes, checklists, list filtering, sync merge, migration.
 const fs = require("fs"), path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "src", "notable", "nb_core.js"), "utf8");
-const NB = new Function(src + "\nreturn { nbTolerance, nbStabilize, nbCatchUp, nbFit, nbSample, nbShapePath, nbPath, nbPolyline, nbConstrain, nbBBox, nbPolyDist, nbErase, nbStrokeLen, nbChecklist, nbToggleLine, nbFindTimes, nbParseTime, nbTimecode, nbMatches, nbInScope, nbVisible, nbClone, nbMerge, nbMigrate, nbCorners, nbPts, nbSerialize, nbSource, nbRepairSource, nbQuote, nbJoinEnds };")();
+const NB = new Function(src + "\nreturn { nbTolerance, nbStabilize, nbCatchUp, nbFit, nbSample, nbShapePath, nbPath, nbPolyline, nbConstrain, nbBBox, nbPolyDist, nbErase, nbStrokeLen, nbChecklist, nbToggleLine, nbFindTimes, nbParseTime, nbTimecode, nbMatches, nbInScope, nbVisible, nbClone, nbMerge, nbMigrate, nbCorners, nbPts, nbSerialize, nbSource, nbRepairSource, nbQuote, nbJoinEnds, nbPath };")();
 
 let pass = 0, fail = 0;
 function check(ok, msg) { if (ok) pass++; else { fail++; console.log("  FAIL " + msg); } }
@@ -253,6 +253,23 @@ sec("join ends");
   st = pen([0.5, 0.501, 0.0, 0.5, 0.001, 0.002]);
   r = NB.nbJoinEnds(list, st, 0.02);
   check(r.stroke === null && A.p[0] === A.p[A.p.length - 2] && A.p[1] === A.p[A.p.length - 1], "closing a shape: the path ends where it began");
+  check(A.cl === true && NB.nbPath(A).closed === true, "…and is marked closed, so it comes out as a closed shape");
+  // one stroke drawn back to its own start closes by itself
+  const loop = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 1.97; loop.push(0.5 + 0.2 * Math.cos(a), 0.5 + 0.2 * Math.sin(a)); }
+  st = pen(loop.slice()); list = [];
+  r = NB.nbJoinEnds(list, st, 0.02);
+  const P = NB.nbPath(st);
+  check(r.stroke === st && st.cl === true && st.p[st.p.length - 2] === st.p[0] && st.p[st.p.length - 1] === st.p[1], "a path drawn back to its own start closes");
+  check(P.closed === true && P.v.length >= 2 && !(P.v[0][0] === P.v[P.v.length - 1][0] && P.v[0][1] === P.v[P.v.length - 1][1]), "the closed shape has no doubled point at the seam");
+  { const o = P.o[0], i0 = P.i[0], cr = o[0] * i0[1] - o[1] * i0[0], dt = o[0] * i0[0] + o[1] * i0[1];
+    check(Math.abs(cr) < 1e-9 * Math.max(1, Math.hypot(...o) * Math.hypot(...i0)) + 1e-12 && dt < 0, "a smooth loop gets a smooth seam"); }
+  st = pen([0.5, 0.5, 0.51, 0.5, 0.505, 0.501, 0.501, 0.501]); r = NB.nbJoinEnds([], st, 0.02);
+  check(!st.cl, "a tiny scribble doesn't close itself");
+  st = pen([0.1, 0.1, 0.5, 0.1, 0.5, 0.5, 0.3, 0.6]); r = NB.nbJoinEnds([], st, 0.02);
+  check(!st.cl, "an open path whose end is far from its start stays open");
+  const Cl = pen(loop.slice()); NB.nbJoinEnds([], Cl, 0.02);
+  st = pen([Cl.p[0] + 0.004, Cl.p[1], 0.95, 0.95]); list = [Cl]; r = NB.nbJoinEnds(list, st, 0.02);
+  check(r.stroke === st && st.p[0] === Cl.p[0] + 0.004 && Cl.cl, "closed shapes aren't joined onto");
   const R = { k: "rect", c: [1, 0, 0], w: 0.01, p: [0.5, 0, 0.7, 0.2] }; list = [R];
   st = pen([0.501, 0.001, 0.9, 0.9]);
   r = NB.nbJoinEnds(list, st, 0.02);

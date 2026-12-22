@@ -20,7 +20,7 @@
     var NB_MODE = "all";   //@@NB_MODE@@
     //@@VARIANTS: note=Notaeble Note.jsx; sketch=Notaeble Sketch.jsx@@
     var TOOL = NB_MODE === "note" ? "Notaeble Note" : NB_MODE === "sketch" ? "Notaeble Sketch" : "Notaeble";
-    var VERSION = "3.0.6";
+    var VERSION = "3.0.7";
     var FILE_NAME = TOOL + ".jsx";
 
 //@@DP_CORE@@
@@ -455,7 +455,7 @@
         W.eraseDD.selection = pref("erase") === "whole" ? 1 : 0; W.eraseDD.helpTip = "Eraser: rub out the part you touch, or whole strokes";
         W.taperCb = r3.add("checkbox", undefined, "Taper"); W.taperCb.value = !!pref("taper"); W.taperCb.helpTip = "Strokes thin out at their ends";
         W.joinCb = r3.add("checkbox", undefined, small ? "Join" : "Join ends"); W.joinCb.value = pref("join") !== false;
-        W.joinCb.helpTip = "A new stroke that starts or ends right by another stroke's end snaps onto it, and joins it into one path when it's the same colour and brush";
+        W.joinCb.helpTip = "A new stroke that starts or ends right by another stroke's end snaps onto it, and joins it into one path when it's the same colour and brush. Drawn back to its own start, a path closes.";
 
         var r4 = row(sec);
         r4.add("statictext", undefined, small ? "Smooth" : "Smoothness");
@@ -1084,6 +1084,10 @@
             var pieces = nbErase(pts, x, y, r + st.w / 2);
             if (pieces === null) { out.push(st); continue; }
             hit = true;
+            // a closed path cut once comes back as its two ends meeting at the seam: they're one piece
+            if (st.cl && pieces.length >= 2 && pieces[0][0] === pts[0] && pieces[0][1] === pts[1] && pieces[pieces.length - 1][pieces[pieces.length - 1].length - 2] === pts[pts.length - 2]) {
+                var last = pieces.pop(); pieces[0] = last.concat(pieces[0].slice(2));
+            }
             for (var k = 0; k < pieces.length; k++) out.push({ id: uid("s"), k: "pen", c: st.c, w: st.w, sm: (st.k && st.k !== "pen") ? 0 : st.sm, tp: st.tp, p: pieces[k] });
         }
         if (hit) n.strokes = out;

@@ -252,6 +252,20 @@ A.select([sqId]); click(A.W().delSelBtn); check(!sq(), "Delete removes the selec
 click(A.W().allBtn); check(/pts$/.test(A.W().smoothVal.text), "All selects every stroke");
 
 // ─────────────────────────────────────────────────────────────────────
+// a loop drawn back to its start closes; cut once with the eraser it opens into one path
+A.setPref("join", true); A.setPref("sm", 0); A.setTool("pen");
+{ const loop = []; for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 1.98; loop.push([200 + 50 * Math.cos(a), 200 + 50 * Math.sin(a)]); }
+  stroke(A, loop);
+  const L = A.note().strokes[A.note().strokes.length - 1];
+  check(L.cl === true, "a loop drawn back to its start closes");
+  const cnt = A.note().strokes.length;
+  A.setPref("erase", "part"); A.setTool("erase");
+  stroke(A, [[200, 250], [200, 251]]);
+  const after = A.note().strokes.length;
+  const cut = A.note().strokes[A.note().strokes.length - 1];
+  check(after === cnt && !cut.cl, "erased once, the closed loop opens into one path, not two (" + cnt + " → " + after + ")");
+  A.setTool("pen"); A.setPref("sm", 90);
+}
 sec("Sketch → Comp");
 const fresh = () => { const c = new CompItem("Send", 1920, 1080, 10, 25); app.project.activeItem = c; return c; };
 // a known drawing: one silky stroke + a square + a red line
