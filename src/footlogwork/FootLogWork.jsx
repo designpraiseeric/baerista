@@ -1,6 +1,6 @@
 
 (function (thisObj) {
-    var TOOL = "FootLogWork", VERSION = "1.1.4";
+    var TOOL = "FootLogWork", VERSION = "1.1.5";
 
 //@@DP_CORE@@
     // ---------- UI Construction ----------

@@ -17,7 +17,7 @@
 
 (function (thisObj) {
     var TOOL = "Precomp Kit";
-    var VERSION = "1.0.4";
+    var VERSION = "1.0.5";
     var SETTINGS = "DesignPraise_PrecompKit";
 
 //@@DP_CORE@@

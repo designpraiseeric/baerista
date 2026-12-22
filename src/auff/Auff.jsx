@@ -13,7 +13,7 @@
 
 (function (thisObj) {
     var TOOL = "Auff";
-    var VERSION = "2.0.4";
+    var VERSION = "2.0.5";
 
 //@@DP_CORE@@
 

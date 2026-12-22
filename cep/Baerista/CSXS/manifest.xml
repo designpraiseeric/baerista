@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="7.0" ExtensionBundleId="com.designpraise.baerista" ExtensionBundleVersion="0.4.14" ExtensionBundleName="Baerista">
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.designpraise.baerista" ExtensionBundleVersion="0.4.15" ExtensionBundleName="Baerista">
   <ExtensionList>
-    <Extension Id="com.designpraise.baerista.panel" Version="0.4.14" />
+    <Extension Id="com.designpraise.baerista.panel" Version="0.4.15" />
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>

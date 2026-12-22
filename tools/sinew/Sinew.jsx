@@ -53,7 +53,7 @@
 
 (function sinewMain(thisObj) {
 
-    var VERSION = "1.2.3";
+    var VERSION = "1.2.4";
     var TAG = "SINEW";
 
     // ── DesignPraise core (brand mark + update check) ── injected by build.py; edit lib/dp-core.jsxinc ──
@@ -140,73 +140,73 @@
         var list = [
             { id: "goodfriday", kind: "solemn", from: add(e, -2), to: add(e, -2), title: "Good Friday", accent: MUTE,
               line: "Remembering the cross, where Christ gave himself for us.",
-              ref: "Isaiah 53:5", verse: "He was wounded for our transgressions, he was bruised for our iniquities… and with his stripes we are healed." },
+              ref: "Isaiah 53:5", verse: "But he was pierced for our transgressions; he was crushed for our iniquities; upon him was the chastisement that brought us peace, and with his wounds we are healed." },
             { id: "easter", kind: "feast", from: e, to: add(e, 1), title: "Happy Easter", accent: AMBER,
               line: "Christ is risen. Death did not have the last word.",
-              ref: "Matthew 28:6", verse: "He is not here: for he is risen, as he said." },
+              ref: "Matthew 28:6", verse: "He is not here, for he has risen, as he said." },
             { id: "palmsunday", kind: "feast", from: add(e, -7), to: add(e, -7), title: "Palm Sunday", accent: LILAC,
               line: "The King came riding in humility.",
-              ref: "Matthew 21:9", verse: "Hosanna to the Son of David: Blessed is he that cometh in the name of the Lord." },
+              ref: "Matthew 21:9", verse: "Hosanna to the Son of David! Blessed is he who comes in the name of the Lord! Hosanna in the highest!" },
             { id: "ascension", kind: "feast", from: add(e, 39), to: add(e, 39), title: "Ascension Day", accent: LILAC,
               line: "Christ reigns, and he is coming again.",
-              ref: "Acts 1:11", verse: "This same Jesus, which is taken up from you into heaven, shall so come in like manner as ye have seen him go into heaven." },
+              ref: "Acts 1:11", verse: "This Jesus, who was taken up from you into heaven, will come in the same way as you saw him go into heaven." },
             { id: "pentecost", kind: "feast", from: add(e, 49), to: add(e, 50), title: "Pentecost", accent: AMBER,
               line: "Celebrating the gift of the Holy Spirit.",
-              ref: "Acts 2:4", verse: "And they were all filled with the Holy Ghost." },
+              ref: "Acts 2:4", verse: "And they were all filled with the Holy Spirit." },
             { id: "trinity", kind: "feast", from: add(e, 56), to: add(e, 56), title: "Trinity Sunday", accent: LILAC,
               line: "One God, Father, Son and Holy Spirit.",
-              ref: "2 Corinthians 13:14", verse: "The grace of the Lord Jesus Christ, and the love of God, and the communion of the Holy Ghost, be with you all." },
+              ref: "2 Corinthians 13:14", verse: "The grace of the Lord Jesus Christ and the love of God and the fellowship of the Holy Spirit be with you all." },
             { id: "christmas", kind: "feast", from: ymd(y, 12, 24), to: ymd(y, 12, 30), title: "Merry Christmas", accent: AMBER,
               line: "God with us. Joy to you and yours this Christmas.",
-              ref: "Luke 2:11", verse: "For unto you is born this day in the city of David a Saviour, which is Christ the Lord." },
+              ref: "Luke 2:11", verse: "For unto you is born this day in the city of David a Savior, who is Christ the Lord." },
             { id: "advent", kind: "season", from: adv, to: ymd(y, 12, 23), title: "Advent", accent: LILAC,
               line: "Waiting, with hope, for the coming of Christ.",
-              ref: "Isaiah 9:2", verse: "The people that walked in darkness have seen a great light." },
+              ref: "Isaiah 9:2", verse: "The people who walked in darkness have seen a great light; those who dwelt in a land of deep darkness, on them has light shone." },
             { id: "watchnight", kind: "season", from: ymd(y, 12, 31), to: ymd(y, 12, 31), title: "Goodbye, " + y, accent: AQUA,
               line: "Thank you for this year. See you in the next.",
-              ref: "Psalm 90:12", verse: "So teach us to number our days, that we may apply our hearts unto wisdom." },
+              ref: "Psalm 90:12", verse: "So teach us to number our days that we may get a heart of wisdom." },
             { id: "newyear", kind: "feast", from: ymd(y, 1, 1), to: ymd(y, 1, 3), title: "Happy New Year", accent: AQUA,
               line: "A new year to make good things, by God’s mercy.",
-              ref: "Lamentations 3:22–23", verse: "His compassions fail not. They are new every morning: great is thy faithfulness." },
+              ref: "Lamentations 3:22–23", verse: "The steadfast love of the LORD never ceases; his mercies never come to an end; they are new every morning; great is your faithfulness." },
             { id: "epiphany", kind: "feast", from: ymd(y, 1, 6), to: ymd(y, 1, 6), title: "Epiphany", accent: AMBER,
               line: "The light of Christ, shown to every nation.",
-              ref: "Isaiah 60:3", verse: "And the Gentiles shall come to thy light, and kings to the brightness of thy rising." },
+              ref: "Isaiah 60:3", verse: "And nations shall come to your light, and kings to the brightness of your rising." },
             { id: "reformation", kind: "feast", from: ymd(y, 10, 31), to: ymd(y, 10, 31), title: "Reformation Day", accent: AMBER,
               line: "Giving thanks for the recovery of the gospel of grace.",
-              ref: "Romans 1:17", verse: "The just shall live by faith." },
+              ref: "Romans 1:17", verse: "The righteous shall live by faith." },
             { id: "mothering", kind: "civic", from: add(e, -21), to: add(e, -21), title: "Happy Mothering Sunday", accent: LILAC,
               line: "To every mother: thank you.",
-              ref: "Proverbs 31:28", verse: "Her children arise up, and call her blessed." },
+              ref: "Proverbs 31:28", verse: "Her children rise up and call her blessed." },
             { id: "fathers", kind: "civic", from: nthSunday(y, 6, 3), to: nthSunday(y, 6, 3), title: "Happy Father’s Day", accent: LILAC,
               line: "To every father: thank you.",
-              ref: "Psalm 103:13", verse: "Like as a father pitieth his children, so the LORD pitieth them that fear him." },
+              ref: "Psalm 103:13", verse: "As a father shows compassion to his children, so the LORD shows compassion to those who fear him." },
             { id: "independence", kind: "civic", from: ymd(y, 10, 1), to: ymd(y, 10, 1), title: "Happy Independence Day, Nigeria", accent: NG_GREEN,
               line: "Praying for peace and good leadership across our land.",
               ref: "Psalm 33:12", verse: "Blessed is the nation whose God is the LORD." },
             { id: "democracy", kind: "civic", from: ymd(y, 6, 12), to: ymd(y, 6, 12), title: "Happy Democracy Day", accent: NG_GREEN,
               line: "Praying for justice and freedom in Nigeria.",
-              ref: "Proverbs 14:34", verse: "Righteousness exalteth a nation." },
+              ref: "Proverbs 14:34", verse: "Righteousness exalts a nation, but sin is a reproach to any people." },
             { id: "workers", kind: "civic", from: ymd(y, 5, 1), to: ymd(y, 5, 1), title: "Happy Workers’ Day", accent: NG_GREEN,
               line: "Here’s to everyone who builds, mends and makes.",
-              ref: "Colossians 3:23", verse: "And whatsoever ye do, do it heartily, as to the Lord, and not unto men." },
+              ref: "Colossians 3:23", verse: "Whatever you do, work heartily, as for the Lord and not for men." },
             { id: "children", kind: "civic", from: ymd(y, 5, 27), to: ymd(y, 5, 27), title: "Happy Children’s Day", accent: NG_GREEN,
               line: "Every child is a gift.",
-              ref: "Psalm 127:3", verse: "Lo, children are an heritage of the LORD." },
+              ref: "Psalm 127:3", verse: "Behold, children are a heritage from the LORD, the fruit of the womb a reward." },
             { id: "remembrance", kind: "solemn", from: ymd(y, 1, 15), to: ymd(y, 1, 15), title: "Armed Forces Remembrance Day", accent: "",
               line: "Remembering those who served and gave their lives for Nigeria.",
-              ref: "John 15:13", verse: "Greater love hath no man than this, that a man lay down his life for his friends." },
+              ref: "John 15:13", verse: "Greater love has no one than this, that someone lay down his life for his friends." },
             { id: "teachers", kind: "civic", from: ymd(y, 10, 5), to: ymd(y, 10, 5), title: "Happy Teachers\u2019 Day", accent: "",
               line: "To everyone who teaches, and to the ones who taught me: thank you.",
-              ref: "Proverbs 9:9", verse: "Give instruction to a wise man, and he will be yet wiser: teach a just man, and he will increase in learning." }
+              ref: "Proverbs 9:9", verse: "Give instruction to a wise man, and he will be still wiser; teach a righteous man, and he will increase in learning." }
         ];
         // Neighbourly greetings for Nigeria's Muslim public holidays: a wish of peace to neighbours,
         // with a verse on loving one's neighbour. (Eid-el-Maulud is left out: it honours Muhammad as prophet.)
         for (var f = 0; f < fitr.length; f++) list.push({ id: "eidfitr", kind: "neighbour", from: add(fitr[f], -1), to: add(fitr[f], 1), title: "Eid al-Fitr", accent: "",
               line: "Wishing our Muslim neighbours a peaceful holiday with family and friends.",
-              ref: "Romans 12:18", verse: "If it be possible, as much as lieth in you, live peaceably with all men." });
+              ref: "Romans 12:18", verse: "If possible, so far as it depends on you, live peaceably with all." });
         for (var a = 0; a < adha.length; a++) list.push({ id: "eidadha", kind: "neighbour", from: add(adha[a], -1), to: add(adha[a], 1), title: "Eid al-Adha", accent: "",
               line: "Wishing our Muslim neighbours a peaceful holiday with family and friends.",
-              ref: "Matthew 22:39", verse: "Thou shalt love thy neighbour as thyself." });
+              ref: "Matthew 22:39", verse: "You shall love your neighbor as yourself." });
         // Neighbour greetings sit after the church year but before the civic days (Children's Day can share a date with Eid).
         var ordered = [], late = [];
         for (var i = 0; i < list.length; i++) {
@@ -422,7 +422,10 @@
                 var t = d.add("statictext", undefined, s.title + "  \u00b7  " + s.ref);
                 try { t.graphics.font = ScriptUI.newFont("dialog", "BOLD", 12); } catch (eF) {}
                 d.add("statictext", undefined, s.line, { multiline: true }).preferredSize.width = 300;
-                d.add("statictext", undefined, "\u201c" + s.verse + "\u201d\n\u2014 " + s.ref + " (KJV)", { multiline: true }).preferredSize.width = 300;
+                d.add("statictext", undefined, "\u201c" + s.verse + "\u201d\n\u2014 " + s.ref + " (ESV)", { multiline: true }).preferredSize.width = 300;
+                var cr = d.add("statictext", undefined, "Scripture quotations are from the ESV\u00ae Bible (The Holy Bible, English Standard Version\u00ae), \u00a9 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.", { multiline: true });
+                cr.preferredSize = [300, 44];
+                try { cr.graphics.font = ScriptUI.newFont("dialog", "REGULAR", 9); cr.graphics.foregroundColor = cr.graphics.newPen(cr.graphics.PenType.SOLID_COLOR, [0.55, 0.55, 0.6], 1); } catch (eC) {}
                 var btns = d.add("group"); btns.alignment = ["right", "top"];
                 var hide = btns.add("button", undefined, "Hide for now");
                 hide.helpTip = "Hide the dot until this panel is opened again";

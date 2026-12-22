@@ -48,7 +48,7 @@
 
 (function sinewMain(thisObj) {
 
-    var VERSION = "1.2.3";
+    var VERSION = "1.2.4";
     var TAG = "SINEW";
 
 //@@DP_CORE@@

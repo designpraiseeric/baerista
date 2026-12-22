@@ -68,7 +68,7 @@
     if (!sp) {
       sp = document.createElement("div");
       sp.id = "mwSplash"; sp.className = "mw-splash"; sp.setAttribute("role", "status");
-      sp.innerHTML = '<div class="emo"></div><p class="line"></p><div class="verse">And whatsoever ye do, do it heartily, as to the Lord, and not unto men.<cite>Colossians 3:23 (KJV)</cite></div><p class="tap">click to carry on</p>';
+      sp.innerHTML = '<div class="emo"></div><p class="line"></p><div class="verse">Whatever you do, work heartily, as for the Lord and not for men.<cite>Colossians 3:23 (ESV)</cite></div><p class="tap">click to carry on</p>';
       document.body.appendChild(sp);
       sp.addEventListener("click", hideSplash);
       sp.addEventListener("mouseover", function (e) { if (e.target.closest(".vh")) { clearTimeout(splashTimer); sp.querySelector(".verse").classList.add("on"); } });

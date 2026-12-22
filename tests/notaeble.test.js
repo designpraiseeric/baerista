@@ -1,7 +1,7 @@
 // Notaeble core: curve fitting, smoothing, eraser, timecodes, checklists, list filtering, sync merge, migration.
 const fs = require("fs"), path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "src", "notable", "nb_core.js"), "utf8");
-const NB = new Function(src + "\nreturn { nbTolerance, nbStabilize, nbCatchUp, nbFit, nbSample, nbShapePath, nbPath, nbPolyline, nbConstrain, nbBBox, nbPolyDist, nbErase, nbStrokeLen, nbChecklist, nbToggleLine, nbFindTimes, nbParseTime, nbTimecode, nbMatches, nbInScope, nbVisible, nbClone, nbMerge, nbMigrate, nbCorners, nbPts, nbSerialize, nbSource, nbRepairSource, nbQuote };")();
+const NB = new Function(src + "\nreturn { nbTolerance, nbStabilize, nbCatchUp, nbFit, nbSample, nbShapePath, nbPath, nbPolyline, nbConstrain, nbBBox, nbPolyDist, nbErase, nbStrokeLen, nbChecklist, nbToggleLine, nbFindTimes, nbParseTime, nbTimecode, nbMatches, nbInScope, nbVisible, nbClone, nbMerge, nbMigrate, nbCorners, nbPts, nbSerialize, nbSource, nbRepairSource, nbQuote, nbJoinEnds };")();
 
 let pass = 0, fail = 0;
 function check(ok, msg) { if (ok) pass++; else { fail++; console.log("  FAIL " + msg); } }
@@ -225,5 +225,42 @@ sec("storage text survives real ExtendScript (raw line breaks in toSource output
   }
 }
 
+
+sec("join ends");
+{
+  const pen = (p, extra) => Object.assign({ k: "pen", c: [1, 0, 0], w: 0.01, tp: false, p }, extra || {});
+  let A = pen([0, 0, 0.5, 0]), list = [A];
+  let st = pen([0.505, 0.004, 0.8, 0.3]);
+  let r = NB.nbJoinEnds(list, st, 0.02);
+  check(r.stroke === null && list.length === 1 && A.p.length === 6 && A.p[2] === 0.5 && A.p[3] === 0 && A.p[4] === 0.8, "starts by another stroke's end: snaps and carries on as one path");
+  A = pen([0, 0, 0.5, 0]); list = [A];
+  st = pen([0.8, 0.3, 0.003, -0.002]);
+  r = NB.nbJoinEnds(list, st, 0.02);
+  check(r.stroke === st && list.length === 0 && st.p[0] === 0.8 && st.p[st.p.length - 2] === 0.5 && st.p.length === 6, "ends by another stroke's start: the two become one path");
+  A = pen([0, 0, 0.5, 0]); const Bs = pen([0.9, 0.9, 0.6, 0.6]); list = [A, Bs];
+  st = pen([0.502, 0, 0.598, 0.601]);
+  r = NB.nbJoinEnds(list, st, 0.02);
+  check(r.stroke === null && list.length === 1 && list[0] === A && A.p[A.p.length - 2] === 0.9 && A.p[A.p.length - 1] === 0.9, "bridges two strokes into one");
+  A = pen([0, 0, 0.5, 0]); list = [A];
+  st = pen([0.501, 0.001, 0.8, 0.3], { c: [0, 0, 1] });
+  r = NB.nbJoinEnds(list, st, 0.02);
+  check(r.stroke === st && list.length === 1 && st.p[0] === 0.5 && st.p[1] === 0 && A.p.length === 4, "a different colour snaps onto the end but stays its own stroke");
+  A = pen([0, 0, 0.5, 0]); list = [A];
+  st = pen([0.6, 0, 0.9, 0]);
+  r = NB.nbJoinEnds(list, st, 0.02);
+  check(r.stroke === st && r.joined === 0 && st.p[0] === 0.6, "too far away: untouched");
+  A = pen([0, 0, 0.5, 0, 0.5, 0.5]); list = [A];
+  st = pen([0.5, 0.501, 0.0, 0.5, 0.001, 0.002]);
+  r = NB.nbJoinEnds(list, st, 0.02);
+  check(r.stroke === null && A.p[0] === A.p[A.p.length - 2] && A.p[1] === A.p[A.p.length - 1], "closing a shape: the path ends where it began");
+  const R = { k: "rect", c: [1, 0, 0], w: 0.01, p: [0.5, 0, 0.7, 0.2] }; list = [R];
+  st = pen([0.501, 0.001, 0.9, 0.9]);
+  r = NB.nbJoinEnds(list, st, 0.02);
+  check(r.stroke === st && st.p[0] === 0.501, "rectangles and ellipses aren't joined to");
+  const L = { k: "line", c: [1, 0, 0], w: 0.01, p: [0, 0, 0.5, 0] }; list = [L];
+  st = pen([0.505, 0.003, 0.9, 0.9]);
+  r = NB.nbJoinEnds(list, st, 0.02);
+  check(r.stroke === st && st.p[0] === 0.5 && st.p[1] === 0 && list.length === 1, "a straight line's end: snaps on, stays a line");
+}
 console.log(`\nNotaeble core: ${pass} passed, ${fail} failed`);
 if (fail) process.exitCode = 1;

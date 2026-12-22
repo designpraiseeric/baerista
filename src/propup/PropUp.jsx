@@ -6,7 +6,7 @@
  */
 
 (function(thisObj) {
-    var TOOL = "Prop Up", VERSION = "1.1.4";
+    var TOOL = "Prop Up", VERSION = "1.1.5";
     var COLUMNS = 4;
 
 //@@DP_CORE@@

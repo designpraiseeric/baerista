@@ -20,7 +20,7 @@
     var NB_MODE = "all";   //@@NB_MODE@@
     //@@VARIANTS: note=Notaeble Note.jsx; sketch=Notaeble Sketch.jsx@@
     var TOOL = NB_MODE === "note" ? "Notaeble Note" : NB_MODE === "sketch" ? "Notaeble Sketch" : "Notaeble";
-    var VERSION = "3.0.5";
+    var VERSION = "3.0.6";
     var FILE_NAME = TOOL + ".jsx";
 
 //@@DP_CORE@@
@@ -454,6 +454,8 @@
         W.eraseDD = r3.add("dropdownlist", undefined, ["Rub out part", "Whole strokes"]);
         W.eraseDD.selection = pref("erase") === "whole" ? 1 : 0; W.eraseDD.helpTip = "Eraser: rub out the part you touch, or whole strokes";
         W.taperCb = r3.add("checkbox", undefined, "Taper"); W.taperCb.value = !!pref("taper"); W.taperCb.helpTip = "Strokes thin out at their ends";
+        W.joinCb = r3.add("checkbox", undefined, small ? "Join" : "Join ends"); W.joinCb.value = pref("join") !== false;
+        W.joinCb.helpTip = "A new stroke that starts or ends right by another stroke's end snaps onto it, and joins it into one path when it's the same colour and brush";
 
         var r4 = row(sec);
         r4.add("statictext", undefined, small ? "Smooth" : "Smoothness");
@@ -1171,6 +1173,7 @@
             setPref("taper", W.taperCb.value);
             if (selCount()) { snapshot(); var n = note(); for (var i = 0; i < n.strokes.length; i++) if (sel[n.strokes[i].id]) n.strokes[i].tp = W.taperCb.value; changed(); }
         };
+        W.joinCb.onClick = function () { setPref("join", W.joinCb.value); };
         W.smooth.onChanging = function () {
             var v = Math.round(W.smooth.value);
             data.prefs.sm = v;
@@ -1204,7 +1207,16 @@
             if (st.k === "pen" && !st._shift && st._raw) nbCatchUp(st.p, st._raw[0], st._raw[1], st.sm);
             delete st._raw; delete st._shift;
             var ok = st.k === "pen" ? st.p.length >= 2 : (Math.abs(st.p[2] - st.p[0]) + Math.abs(st.p[3] - st.p[1]) > 0.002);
-            if (ok) { snapshot(); note().strokes.push(st); changed(); } else redraw();
+            if (ok) {
+                snapshot();
+                // Join ends: within ~8 px of another stroke's start or end, this one snaps on (and joins it into one
+                // path when it's the same colour, width and taper)
+                if (pref("join") !== false && W.canvas) {
+                    var jr = nbJoinEnds(note().strokes, st, 8 / Math.max(1, frameRect().w));
+                    if (jr.stroke) note().strokes.push(jr.stroke);
+                } else note().strokes.push(st);
+                changed();
+            } else redraw();
             return;
         }
         if (!gesture) return;

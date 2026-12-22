@@ -31,6 +31,7 @@
     ".dp-season-card.open .more{display:block}" +
     ".dp-season-card q{display:block;color:var(--ink,#f4f0ff);quotes:'\\201C' '\\201D'}" +
     ".dp-season-card cite{display:block;font:500 10px var(--mono,monospace);margin-top:4px;font-style:normal;color:var(--mute,#b9aee0)}" +
+    ".dp-season-card .cr{margin:6px 0 0;font:9px/1.35 var(--sans,system-ui);color:var(--mute,#b9aee0);opacity:.8}" +
     ".dp-season-card .hint{margin-top:6px;font:500 10px var(--mono,monospace);color:var(--mute,#b9aee0)}" +
     ".dp-season-card.open .hint{display:none}" +
     "@keyframes dpSeasonGlow{0%,100%{box-shadow:0 0 0 2px var(--dp-g1),0 0 6px 1px var(--dp-g2)}" +
@@ -71,13 +72,14 @@
     colours(card);
     var art = (typeof DPSeasonArt !== "undefined") ? DPSeasonArt.svg(s) : "";
     card.innerHTML = '<div class="hd"><i></i><b></b><button class="x" title="Hide until this panel is opened again" aria-label="Hide">✕</button></div>' +
-      '<small></small><p class="ln"></p><div class="more"><q></q><cite></cite></div><div class="hint">Click the dot for the verse</div>';
+      '<small></small><p class="ln"></p><div class="more"><q></q><cite></cite><p class="cr"></p></div><div class="hint">Click the dot for the verse</div>';
     card.querySelector("i").innerHTML = art;
     card.querySelector("b").textContent = s.title;
     card.querySelector("small").textContent = s.ref;
     card.querySelector(".ln").textContent = s.line;
     card.querySelector("q").textContent = s.verse;
-    card.querySelector("cite").textContent = s.ref + " (KJV)";
+    card.querySelector("cite").textContent = s.ref + " (ESV)";
+    card.querySelector(".cr").textContent = "Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.";
 
     // keep both just above the footer, whatever its height
     function place() {

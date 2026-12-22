@@ -277,6 +277,46 @@
         if (cur.length >= 4) pieces.push(cur);
         return hit ? pieces : null;      // null: not touched
     }
+    // Join ends: a new pen or line stroke that starts or ends within tol of another open stroke's start or end
+    // snaps exactly onto it; with a pen stroke of the same colour, width and taper the two become one path.
+    // Changes list and st in place. Returns { stroke: the stroke to add (null if st was merged into one already
+    // in list), joined: how many ends snapped }.
+    function nbJoinEnds(list, st, tol) {
+        if (!st || (st.k && st.k !== "pen" && st.k !== "line") || !st.p || st.p.length < 4) return { stroke: st, joined: 0 };
+        function open(s) { return s && s !== st && (!s.k || s.k === "pen" || s.k === "line") && s.p && s.p.length >= 4; }
+        function end(s, e) { var p = s.p; return e === 0 ? [p[0], p[1]] : [p[p.length - 2], p[p.length - 1]]; }
+        function near(x, y, skip) {
+            var best = null, bd = tol;
+            for (var i = 0; i < list.length; i++) {
+                var s = list[i]; if (!open(s) || s === skip) continue;
+                for (var e = 0; e < 2; e++) { var q = end(s, e), d = Math.sqrt((q[0] - x) * (q[0] - x) + (q[1] - y) * (q[1] - y)); if (d <= bd) { bd = d; best = { s: s, e: e }; } }
+            }
+            return best;
+        }
+        function same(a, b) {
+            if ((a.k && a.k !== "pen") || (b.k && b.k !== "pen")) return false;
+            var ca = a.c || [0, 0, 0], cb = b.c || [0, 0, 0];
+            return Math.abs(ca[0] - cb[0]) < 0.01 && Math.abs(ca[1] - cb[1]) < 0.01 && Math.abs(ca[2] - cb[2]) < 0.01 &&
+                Math.abs((a.w || 0) - (b.w || 0)) <= 0.02 * Math.max(a.w || 0, b.w || 0, 1e-9) && !!a.tp === !!b.tp;
+        }
+        function reverse(p) { var o = []; for (var i = p.length - 2; i >= 0; i -= 2) o.push(p[i], p[i + 1]); return o; }
+        var n = st.p.length, a = near(st.p[0], st.p[1], null), b = near(st.p[n - 2], st.p[n - 1], null), joined = 0;
+        if (a) { var qa = end(a.s, a.e); st.p[0] = qa[0]; st.p[1] = qa[1]; joined++; }
+        if (b) { var qb = end(b.s, b.e); st.p[n - 2] = qb[0]; st.p[n - 1] = qb[1]; joined++; }
+        var target = st;
+        if (a && same(a.s, st)) {           // carry on from that stroke's end
+            if (a.e === 0) a.s.p = reverse(a.s.p);
+            a.s.p = a.s.p.concat(st.p.slice(2));
+            target = a.s;
+            if (b && b.s === a.s) b = null;   // it closed the loop on itself: the point already snapped
+        }
+        if (b && b.s !== target && same(b.s, target)) {   // and runs on into the stroke it ends at
+            var B = b.s, bp = b.e === 1 ? reverse(B.p) : B.p;
+            target.p = target.p.concat(bp.slice(2));
+            for (var i = 0; i < list.length; i++) if (list[i] === B) { list.splice(i, 1); break; }
+        }
+        return { stroke: target === st ? st : null, joined: joined };
+    }
     function nbStrokeLen(path) {   // approximate length of an AE-style path, for timing "animate on"
         var L = 0, V = path.v;
         for (var k = 0; k + 1 < V.length; k++) {
