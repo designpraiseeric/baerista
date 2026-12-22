@@ -390,7 +390,7 @@ function install(opts) {
   const g = globalThis;
   Object.assign(g, { PropertyValueType, PropertyType, KeyframeInterpolationType, ParagraphJustification, CompItem, TextLayer, AVLayer, ShapeLayer, Window, Panel, TextDocument, Shape, MaskMode, TrackMatteType });
   g.KeyframeEase = function (speed, influence) { this.speed = speed; this.influence = influence; };
-  g.ScriptUI = { newFont() { return {}; }, newImage() { return {}; } };
+  g.ScriptUI = { newFont(name, style, size) { return { name: name, style: style, size: size }; }, newImage() { return {}; } };
   g.system = { callSystem() { return ""; } };
   if (opts.fs) {
     // A tiny in-memory file system: enough for tools that keep their data in files (Notaeble).

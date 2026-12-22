@@ -27,6 +27,7 @@ function open(mode, w, h) {
 function resize(api, w, h) { api.panel.size = [w, h]; api.onResize(); }
 const kidsOf = c => M.kids(c);
 const byText = (api, type, re) => kidsOf(api.panel).find(c => c.type === type && re.test(c.text || ""));
+const BR = A => [1, 2, 3, 5, 8, 13, 21][A.W().brushDD.selection.index];
 function click(btn) { if (!btn) throw new Error("no such button"); btn.notify("onClick"); }
 function pick(dd, text) { let i = dd.items.findIndex(it => it.text === text); if (i < 0) { const alt = { "This comp": "Comp", "This project": "Project", "All notes": "All", "A layer per stroke": "Per stroke", "A layer per colour": "Per colour", "Masks on the selected layer": "Masks", "Comp centre": "Centre", "At the selected layer": "At layer" }[text]; i = dd.items.findIndex(it => it.text === alt); } if (i < 0) throw new Error("no item " + text); dd.selection = i; dd.notify("onChange"); }
 // draw on the canvas in canvas px
@@ -265,6 +266,42 @@ A.setPref("join", true); A.setPref("sm", 0); A.setTool("pen");
   const cut = A.note().strokes[A.note().strokes.length - 1];
   check(after === cnt && !cut.cl, "erased once, the closed loop opens into one path, not two (" + cnt + " → " + after + ")");
   A.setTool("pen"); A.setPref("sm", 90);
+}
+sec("sketch: zoom and pan; text size");
+{ A.setTool("pen"); A.setPref("join", false);
+  const f1 = A.frameRect();
+  click(A.W().zoomIn); click(A.W().zoomIn);
+  const f2 = A.frameRect();
+  check(near(f2.w / f1.w, 2, 1e-9) && A.W().zoomReset.text === "200%", "+ twice zooms to 200% (" + A.W().zoomReset.text + ")");
+  // a stroke drawn while zoomed lands on the frame where the cursor is, at the same brush size in frame terms
+  const n0 = A.note().strokes.length;
+  stroke(A, [[100, 100], [130, 110], [160, 120]]);
+  const z = A.note().strokes[A.note().strokes.length - 1];
+  check(A.note().strokes.length === n0 + 1 && near(z.p[0], (100 - f2.x) / f2.w, 1e-9), "drawing while zoomed maps the cursor onto the frame");
+  check(near(z.w * f1.w, BR(A), 1e-6), "the brush keeps its size in the frame when zoomed");
+  // Alt-drag pans
+  const cv = A.W().canvas, before = A.frameRect();
+  cv.fire("mousedown", { clientX: 150, clientY: 150, altKey: true }); cv.fire("mousemove", { clientX: 190, clientY: 170 }); cv.fire("mouseup", {});
+  const after = A.frameRect();
+  check(near(after.x - before.x, 40, 1e-6) && near(after.y - before.y, 20, 1e-6) && A.note().strokes.length === n0 + 1, "Alt-drag pans without drawing");
+  A.setTool("pan"); cv.fire("mousedown", { clientX: 150, clientY: 150 }); cv.fire("mousemove", { clientX: 140, clientY: 150 }); cv.fire("mouseup", {});
+  check(near(A.frameRect().x - after.x, -10, 1e-6), "the ✋ tool pans too");
+  for (let i = 0; i < 9; i++) click(A.W().zoomIn);
+  check(A.W().zoomReset.text === "800%", "zoom tops out at 800%");
+  click(A.W().zoomReset);
+  const f3 = A.frameRect();
+  check(near(f3.w, f1.w, 1e-9) && near(f3.x, f1.x, 1e-9) && A.W().zoomReset.text === "100%", "100% fits the whole frame again");
+  A.setTool("pen"); A.setPref("join", true);
+  // text size
+  const layout0 = A.W().layoutDD.selection.text; pick(A.W().layoutDD, "Stacked");
+  click(A.W().fsUp); click(A.W().fsUp);
+  check(A.data().prefs.fs === (A.W().fsBase || 12) + 2 && A.W().noteInput.graphics.font.size === A.data().prefs.fs, "A+ makes the note text bigger (" + A.data().prefs.fs + " pt)");
+  check(A.W().checkList.graphics.font.size === A.data().prefs.fs, "the tick list follows");
+  A.rebuild();
+  check(A.W().noteInput.graphics.font.size === A.data().prefs.fs, "the size is kept after the panel rebuilds");
+  for (let i = 0; i < 40; i++) click(A.W().fsDown);
+  check(A.data().prefs.fs === 9 && !A.W().fsDown.enabled, "A− stops at 9 pt");
+  A.setPref("fs", 0); pick(A.W().layoutDD, layout0);
 }
 sec("Sketch → Comp");
 const fresh = () => { const c = new CompItem("Send", 1920, 1080, 10, 25); app.project.activeItem = c; return c; };

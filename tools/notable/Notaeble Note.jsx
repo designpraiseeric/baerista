@@ -25,7 +25,7 @@
     var NB_MODE = "note";
     //@@VARIANTS: note=Notaeble Note.jsx; sketch=Notaeble Sketch.jsx@@
     var TOOL = NB_MODE === "note" ? "Notaeble Note" : NB_MODE === "sketch" ? "Notaeble Sketch" : "Notaeble";
-    var VERSION = "3.0.7";
+    var VERSION = "3.0.8";
     var FILE_NAME = TOOL + ".jsx";
 
     // ── DesignPraise core (brand mark + update check) ── injected by build.py; edit lib/dp-core.jsxinc ──
@@ -1377,6 +1377,8 @@
         W.viewBtn.helpTip = "Switch between writing the note and ticking its checklist / clicking its timecodes";
         W.itemBtn = bar.add("button", undefined, small ? "+☐" : "+ Item"); W.itemBtn.helpTip = "Add a checklist item ([ ] …)";
         W.timeBtn = bar.add("button", undefined, small ? "+⏱" : "+ Time"); W.timeBtn.helpTip = "Add the playhead's time to the note";
+        W.fsDown = bar.add("button", undefined, "A−"); W.fsDown.preferredSize = [30, 22]; W.fsDown.helpTip = "Smaller text";
+        W.fsUp = bar.add("button", undefined, "A+"); W.fsUp.preferredSize = [30, 22]; W.fsUp.helpTip = "Bigger text";
         var post = cls !== "l" ? sec.add("group") : bar;
         if (cls !== "l") { post.orientation = "row"; post.alignChildren = ["left", "center"]; post.spacing = 3; }
         W.copyBtn = post.add("button", undefined, "Copy"); W.copyBtn.helpTip = "Copy this note to the clipboard";
@@ -1391,6 +1393,7 @@
         W.checkList = W.noteBox.add("listbox", undefined, []);
         W.checkList.alignment = ["fill", "fill"]; W.checkList.minimumSize = [80, 20];
         W.noteInput.visible = pref("view") !== "check"; W.checkList.visible = pref("view") === "check";
+        applyTextSize();
 
         W.guideCb = sec.add("checkbox", undefined, small ? "Text layers as guides" : "Text layers as guide layers (won't render)");
         W.guideCb.value = pref("guide") !== false;
@@ -1409,7 +1412,7 @@
         function row(p) { var r = p.add("group"); r.orientation = "row"; r.alignChildren = ["left", "center"]; r.spacing = 3; return r; }
         var r1 = row(sec);
         W.toolBtns = {};
-        var tools = [["pen", "✎", "Pen"], ["erase", "⌫", "Eraser"], ["select", "⬚", "Select: click or drag a box; drag to move, the corner to scale"], ["line", "╱", "Line (Shift: 45°)"], ["rect", "▭", "Rectangle (Shift: square)"], ["ellipse", "◯", "Ellipse (Shift: circle)"]];
+        var tools = [["pen", "✎", "Pen"], ["erase", "⌫", "Eraser"], ["select", "⬚", "Select: click or drag a box; drag to move, the corner to scale"], ["line", "╱", "Line (Shift: 45°)"], ["rect", "▭", "Rectangle (Shift: square)"], ["ellipse", "◯", "Ellipse (Shift: circle)"], ["pan", "✋", "Pan the zoomed canvas (or hold Alt and drag with any tool)"]];
         for (var i = 0; i < tools.length; i++) W.toolBtns[tools[i][0]] = makeToolButton(r1, tools[i][0], tools[i][1], tools[i][2]);
         var r1b = wide ? r1 : row(sec);
         W.undoBtn = r1b.add("button", undefined, "↶"); W.undoBtn.preferredSize = [28, 22]; W.undoBtn.helpTip = "Undo";
@@ -1417,6 +1420,10 @@
         W.delSelBtn = r1b.add("button", undefined, small ? "✕" : "Delete"); W.delSelBtn.helpTip = "Delete the selected strokes"; if (small) W.delSelBtn.preferredSize = [28, 22];
         W.allBtn = r1b.add("button", undefined, "All"); W.allBtn.helpTip = "Select every stroke"; W.allBtn.preferredSize = [34, 22];
         W.clearBtn = r1b.add("button", undefined, small ? "⌧" : "Clear"); W.clearBtn.helpTip = "Clear this sketch"; if (small) W.clearBtn.preferredSize = [28, 22];
+        var zr = small ? row(sec) : r1b;
+        W.zoomOut = zr.add("button", undefined, "−"); W.zoomOut.preferredSize = [24, 22]; W.zoomOut.helpTip = "Zoom out";
+        W.zoomReset = zr.add("button", undefined, "100%"); W.zoomReset.preferredSize = [48, 22]; W.zoomReset.helpTip = "Fit the whole frame (100%)";
+        W.zoomIn = zr.add("button", undefined, "+"); W.zoomIn.preferredSize = [24, 22]; W.zoomIn.helpTip = "Zoom in (then pan with ✋, or Alt-drag)";
 
         var r2 = row(sec);
         W.swatches = [];
@@ -1835,6 +1842,8 @@
             n.text = t + (t && !/\n$/.test(t) ? "\n" : "") + "[ ] "; touch(n, "tT"); showNote(); save();
             if (W.noteInput.visible) W.noteInput.active = true;
         };
+        W.fsUp.onClick = function () { textSizeStep(pref("fs") >= 18 ? 2 : 1); };
+        W.fsDown.onClick = function () { textSizeStep(pref("fs") > 18 ? -2 : -1); };
         W.timeBtn.onClick = function () {
             var c = activeComp(); if (!c) { alert("Open a composition first."); return; }
             flushText();
@@ -1936,12 +1945,39 @@
     var hist = {};           // undo / redo per note id (this session only)
     var fitCache = {};       // stroke id + smoothness → polyline
 
-    function frameRect() {   // the drawing frame inside the canvas, in canvas px
+    // Zoom and pan, per note, for this panel session. z: 1 = the whole frame fits; cx, cy: the frame point
+    // (frame units) at the canvas's centre.
+    var views = {}, ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8];
+    function view() { var id = note().id; return views[id] || (views[id] = { z: 1 }); }
+    function frameRect() {   // the drawing frame inside the canvas, in canvas px (zoomed and panned)
         var s = W.canvas.size, asp = frameAspect(note()), m = 6;
         var w = s[0] - 2 * m, h = w * asp;
         if (h > s[1] - 2 * m) { h = s[1] - 2 * m; w = h / asp; }
-        return { x: (s[0] - w) / 2, y: (s[1] - h) / 2, w: w, h: h, asp: asp };
+        var v = view(), r = { x: (s[0] - w) / 2, y: (s[1] - h) / 2, w: w, h: h, asp: asp, z: v.z, bw: w };
+        if (v.z !== 1 || v.cx !== undefined) {
+            var cx = v.cx === undefined ? 0.5 : v.cx, cy = v.cy === undefined ? asp / 2 : v.cy, W2 = w * v.z;
+            r.x = s[0] / 2 - cx * W2; r.y = s[1] / 2 - cy * W2; r.w = W2; r.h = W2 * asp;
+        }
+        return r;
     }
+    function clampView(v, asp) {
+        if (v.cx === undefined) return;
+        v.cx = Math.max(0, Math.min(1, v.cx)); v.cy = Math.max(0, Math.min(asp, v.cy));
+    }
+    function zoomTo(z) {
+        var v = view(), asp = frameAspect(note());
+        v.z = Math.max(ZOOMS[0], Math.min(ZOOMS[ZOOMS.length - 1], z));
+        if (v.z === 1) { delete v.cx; delete v.cy; }
+        else if (v.cx === undefined) { v.cx = 0.5; v.cy = asp / 2; }
+        updateZoomLabel(); redraw();
+    }
+    function zoomStep(dir) {
+        var z = view().z, i, next = z;
+        if (dir > 0) { for (i = 0; i < ZOOMS.length; i++) if (ZOOMS[i] > z + 1e-6) { next = ZOOMS[i]; break; } }
+        else { for (i = ZOOMS.length - 1; i >= 0; i--) if (ZOOMS[i] < z - 1e-6) { next = ZOOMS[i]; break; } }
+        zoomTo(next);
+    }
+    function updateZoomLabel() { if (W.zoomReset) try { W.zoomReset.text = Math.round(view().z * 100) + "%"; } catch (e) {} }
     function toFrame(ev, fr) { return [(ev.clientX - fr.x) / fr.w, (ev.clientY - fr.y) / fr.w]; }
 
     function snapshot() {
@@ -2071,14 +2107,43 @@
         return hit;
     }
 
+    // Text size for the writing area and the tick list (pref "fs": points; 0 = the panel's own size).
+    var FS_MIN = 9, FS_MAX = 32;
+    function baseFontSize() {
+        if (W.fsBase) return W.fsBase;
+        var b = 12; try { b = W.noteInput.graphics.font.size || 12; } catch (e) {}
+        return (W.fsBase = b);
+    }
+    function applyTextSize() {
+        if (!W.noteInput) return;
+        var base = baseFontSize(), size = pref("fs") || base;
+        try {
+            var f = W.noteInput.graphics.font || {}, nf = ScriptUI.newFont(f.name || f.family || "dialog", f.style || "REGULAR", size);
+            W.noteInput.graphics.font = nf;
+            if (W.checkList) W.checkList.graphics.font = nf;
+        } catch (e) {}
+        if (W.fsDown) { W.fsDown.enabled = size > FS_MIN; W.fsUp.enabled = size < FS_MAX; W.fsDown.helpTip = "Smaller text (now " + size + " pt)"; W.fsUp.helpTip = "Bigger text (now " + size + " pt)"; }
+    }
+    function textSizeStep(d) {
+        var size = (pref("fs") || baseFontSize()) + d;
+        size = Math.max(FS_MIN, Math.min(FS_MAX, size));
+        setPref("fs", size); applyTextSize();
+        try { W.noteInput.hide(); W.noteInput.show(); if (W.checkList) { W.checkList.hide(); W.checkList.show(); } } catch (e) {}
+    }
+
     function wireSketch() {
         var cv = W.canvas;
         cv.onDraw = function () { try { drawCanvas(); } catch (e) {} };
         cv.addEventListener("mousedown", function (ev) {
             var fr = frameRect(), pt = toFrame(ev, fr), tool = pref("tool");
+            if (tool === "pan" || ev.altKey) {
+                var v0 = view(); if (v0.cx === undefined) { v0.cx = 0.5; v0.cy = fr.asp / 2; }
+                gesture = { kind: "pan", sx: ev.clientX, sy: ev.clientY, cx: v0.cx, cy: v0.cy };
+                return;
+            }
             var wpx = BRUSHES[W.brushDD.selection.index];
             if (tool === "pen" || tool === "line" || tool === "rect" || tool === "ellipse") {
-                current = { id: uid("s"), k: tool, c: pref("pen").slice(0), w: wpx / fr.w, sm: pref("sm"), tp: !!pref("taper"), p: tool === "pen" ? [pt[0], pt[1]] : [pt[0], pt[1], pt[0], pt[1]], _raw: pt };
+                current = { id: uid("s"), k: tool, c: pref("pen").slice(0), w: wpx / fr.bw, sm: pref("sm"), tp: !!pref("taper"), p: tool === "pen" ? [pt[0], pt[1]] : [pt[0], pt[1], pt[0], pt[1]], _raw: pt };
             } else if (tool === "erase") {
                 snapshot(); W._erased = false;
                 if (eraseAt(pt[0], pt[1], fr)) { W._erased = true; redraw(); }
@@ -2100,6 +2165,10 @@
         });
         cv.addEventListener("mousemove", function (ev) {
             var fr = frameRect(), pt = toFrame(ev, fr);
+            if (gesture && gesture.kind === "pan") {
+                var v1 = view(); v1.cx = gesture.cx - (ev.clientX - gesture.sx) / fr.w; v1.cy = gesture.cy - (ev.clientY - gesture.sy) / fr.w;
+                clampView(v1, fr.asp); redraw(); return;
+            }
             if (pref("tool") === "erase") { W._hover = pt; if (gesture && gesture.kind === "erase") { if (eraseAt(pt[0], pt[1], fr)) W._erased = true; } redraw(); return; }
             if (current) {
                 if (current.k === "pen") {
@@ -2128,6 +2197,10 @@
         });
         cv.addEventListener("mouseup", endGesture);
 
+        W.zoomIn.onClick = function () { zoomStep(1); };
+        W.zoomOut.onClick = function () { zoomStep(-1); };
+        W.zoomReset.onClick = function () { zoomTo(1); };
+        updateZoomLabel();
         W.undoBtn.onClick = function () {
             var n = note(), h = hist[n.id]; if (!h || !h.u.length) return;
             h.r.push(nbClone(n.strokes)); n.strokes = h.u.pop(); sel = {}; changed();
@@ -2183,6 +2256,7 @@
         W.sendBtn.onClick = function () { save(); sendToComp(); };
     }
     function endGesture() {
+        if (gesture && gesture.kind === "pan") { gesture = null; return; }
         if (current) {
             var st = current; current = null;
             if (st.k === "pen" && !st._shift && st._raw) nbCatchUp(st.p, st._raw[0], st._raw[1], st.sm);

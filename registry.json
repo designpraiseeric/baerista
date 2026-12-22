@@ -238,7 +238,7 @@
     {
       "id": "notable",
       "name": "Notaeble",
-      "version": "3.0.7",
+      "version": "3.0.8",
       "tier": "free",
       "kind": "scriptui-panel",
       "tag": "Notes, checklists and sketches docked beside your comp",
@@ -247,21 +247,21 @@
         {
           "path": "tools/notable/Notaeble.jsx",
           "installAs": "ScriptUI Panels/Notaeble.jsx",
-          "sha256": "23e121a6760b18ec68c171dabedac52521759dcad925d93ef4e617fb1b2ae30d"
+          "sha256": "e0fec950be7c0ec6cf3101bd002797120774a1c9801b67c2ad20e105a2b1676d"
         },
         {
           "path": "tools/notable/Notaeble Note.jsx",
           "installAs": "ScriptUI Panels/Notaeble Note.jsx",
-          "sha256": "7cd0fe7b6da0e3489598f4dd790e851db593028d4c37052f18a1dc34a9cb81b5"
+          "sha256": "ed243fc2b6280c978998feb2c24188dc4d610a12adcf95a41e09552b334dfe95"
         },
         {
           "path": "tools/notable/Notaeble Sketch.jsx",
           "installAs": "ScriptUI Panels/Notaeble Sketch.jsx",
-          "sha256": "b7bd417f8babf018f536941d404d46e6ee7cbfac1e50f0c06bc7f8f6df07d26f"
+          "sha256": "662c36cb87e1d1d145511e5a5e35406ed6990e074413608dfffda7dee9c46035"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/notable",
-      "changelog": "3.0.7: Join ends also closes a path \u2014 draw back to its own start and it becomes a closed shape (Sketch \u2192 Comp makes a closed path, with a smooth seam); erasing through a closed shape once opens it into one path. 3.0.6: Join ends \u2014 a new stroke that starts or ends right by another stroke's end snaps onto it and joins it into one path (same colour and brush); turn it off with the Join ends box. Special-day verses now from the ESV. 3.0.5: clicking its Baerista tile while it's open no longer closes it; drag the canvas's bottom edge for a taller canvas (the tool rows tuck or move up to make room); special days show as a small glowing dot in the footer instead of a line. 3.0.4: docked, the panel fills its frame from the moment it opens and follows every resize, tucking and bringing back rows as it grows and shrinks. 3.0.3: when the panel is short, the brush, frame and smoothness rows tuck under Options instead of being cut off, and it never stops you making it smaller; a floating Notaeble says when a restart will let it dock. 3.0.2: the panel drags bigger and smaller freely and smoothly (no more fighting or flicker while you stretch it), and a test run can never again point an open panel at someone else's notes. 3.0.1: the text box, tick list and canvas now fill the panel at every size, nothing is cut off in short panels (the frame and brush rows tuck under Options), the Tabs layout redraws cleanly, and a floating Notaeble window always closes. Notable is now Notaeble. Lay it out as tabs, stacked, side by side or one section (or let it choose), with Note and Sketch also as their own dockable panels. A smoothness slider steadies the pen and sets how many points the shape gets. New: eraser, select, move and scale, redo, line/rectangle/ellipse, taper, comp-shaped frame with safe areas, trace a frame, Sketch to Comp as one layer, per stroke, per colour or as masks, animated on with Trim Paths; checklists, clickable timecodes, notes tied to a comp or project, search, pins, export and import, light and dark. Your notes come along.",
+      "changelog": "3.0.8: zoom the sketch canvas (\u2212 100% +, up to 800%) and pan it with the \u270b tool or Alt-drag; brush sizes stay true when zoomed. A\u2212 / A+ make the note and tick-list text smaller or bigger (9\u201332 pt), remembered. 3.0.7: Join ends also closes a path \u2014 draw back to its own start and it becomes a closed shape (Sketch \u2192 Comp makes a closed path, with a smooth seam); erasing through a closed shape once opens it into one path. 3.0.6: Join ends \u2014 a new stroke that starts or ends right by another stroke's end snaps onto it and joins it into one path (same colour and brush); turn it off with the Join ends box. Special-day verses now from the ESV. 3.0.5: clicking its Baerista tile while it's open no longer closes it; drag the canvas's bottom edge for a taller canvas (the tool rows tuck or move up to make room); special days show as a small glowing dot in the footer instead of a line. 3.0.4: docked, the panel fills its frame from the moment it opens and follows every resize, tucking and bringing back rows as it grows and shrinks. 3.0.3: when the panel is short, the brush, frame and smoothness rows tuck under Options instead of being cut off, and it never stops you making it smaller; a floating Notaeble says when a restart will let it dock. 3.0.2: the panel drags bigger and smaller freely and smoothly (no more fighting or flicker while you stretch it), and a test run can never again point an open panel at someone else's notes. 3.0.1: the text box, tick list and canvas now fill the panel at every size, nothing is cut off in short panels (the frame and brush rows tuck under Options), the Tabs layout redraws cleanly, and a floating Notaeble window always closes. Notable is now Notaeble. Lay it out as tabs, stacked, side by side or one section (or let it choose), with Note and Sketch also as their own dockable panels. A smoothness slider steadies the pen and sets how many points the shape gets. New: eraser, select, move and scale, redo, line/rectangle/ellipse, taper, comp-shaped frame with safe areas, trace a frame, Sketch to Comp as one layer, per stroke, per colour or as masks, animated on with Trim Paths; checklists, clickable timecodes, notes tied to a comp or project, search, pins, export and import, light and dark. Your notes come along.",
       "removes": [
         "ScriptUI Panels/Notable.jsx"
       ]
