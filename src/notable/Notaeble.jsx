@@ -20,7 +20,7 @@
     var NB_MODE = "all";   //@@NB_MODE@@
     //@@VARIANTS: note=Notaeble Note.jsx; sketch=Notaeble Sketch.jsx@@
     var TOOL = NB_MODE === "note" ? "Notaeble Note" : NB_MODE === "sketch" ? "Notaeble Sketch" : "Notaeble";
-    var VERSION = "3.0.8";
+    var VERSION = "3.0.9";
     var FILE_NAME = TOOL + ".jsx";
 
 //@@DP_CORE@@
@@ -415,7 +415,11 @@
         W.noteInput.alignment = ["fill", "fill"]; W.noteInput.minimumSize = [80, 20];
         W.checkList = W.noteBox.add("listbox", undefined, []);
         W.checkList.alignment = ["fill", "fill"]; W.checkList.minimumSize = [80, 20];
-        W.noteInput.visible = pref("view") !== "check"; W.checkList.visible = pref("view") === "check";
+        // After Effects draws its own text boxes at one size whatever font they're given, so a chosen text size
+        // is shown in a view Notaeble draws itself; click it to edit (the edit box is at the usual size).
+        W.bigView = W.noteBox.add("group"); W.bigView.orientation = "row"; W.bigView.alignment = ["fill", "fill"]; W.bigView.alignChildren = ["fill", "fill"]; W.bigView.spacing = 2;
+        W.bigCanvas = W.bigView.add("panel"); W.bigCanvas.alignment = ["fill", "fill"]; W.bigCanvas.minimumSize = [60, 20];
+        W.bigSB = W.bigView.add("scrollbar", undefined, 0, 0, 0); W.bigSB.alignment = ["right", "fill"]; W.bigSB.preferredSize.width = 14; W.bigSB.minimumSize.width = 14; W.bigSB.maximumSize.width = 14;
         applyTextSize();
 
         W.guideCb = sec.add("checkbox", undefined, small ? "Text layers as guides" : "Text layers as guide layers (won't render)");
@@ -435,7 +439,7 @@
         function row(p) { var r = p.add("group"); r.orientation = "row"; r.alignChildren = ["left", "center"]; r.spacing = 3; return r; }
         var r1 = row(sec);
         W.toolBtns = {};
-        var tools = [["pen", "✎", "Pen"], ["erase", "⌫", "Eraser"], ["select", "⬚", "Select: click or drag a box; drag to move, the corner to scale"], ["line", "╱", "Line (Shift: 45°)"], ["rect", "▭", "Rectangle (Shift: square)"], ["ellipse", "◯", "Ellipse (Shift: circle)"], ["pan", "✋", "Pan the zoomed canvas (or hold Alt and drag with any tool)"]];
+        var tools = [["pen", "✎", "Pen"], ["erase", "⌫", "Eraser"], ["select", "⬚", "Select: click or drag a box; drag to move, the corner to scale"], ["line", "╱", "Line (Shift: 45°)"], ["rect", "▭", "Rectangle (Shift: square)"], ["ellipse", "◯", "Ellipse (Shift: circle)"], ["zoom", "⊕", "Zoom: click to zoom in there, drag up or down to zoom smoothly; two-finger click (right-click) zooms out"], ["pan", "✋", "Pan the zoomed canvas (double-click: whole frame)"]];
         for (var i = 0; i < tools.length; i++) W.toolBtns[tools[i][0]] = makeToolButton(r1, tools[i][0], tools[i][1], tools[i][2]);
         var r1b = wide ? r1 : row(sec);
         W.undoBtn = r1b.add("button", undefined, "↶"); W.undoBtn.preferredSize = [28, 22]; W.undoBtn.helpTip = "Undo";
@@ -609,7 +613,7 @@
             e.sec.minimumSize.height = 0; e.sec.maximumSize.height = 10000; e.sec.preferredSize.height = -1;
             for (var r = 0; r < e.sec.children.length; r++) { var rc = e.sec.children[r]; if (rc !== e.fill && rc.type === "group" && rc.visible) rc.preferredSize = [-1, -1]; }
             want(e.fill, 20, 20);
-            if (e.fill === W.noteBox) { want(W.noteInput, 20, 20); want(W.checkList, 20, 20); }
+            if (e.fill === W.noteBox) { want(W.noteInput, 20, 20); want(W.checkList, 20, 20); if (W.bigView) want(W.bigView, 20, 20); }
         }
         layoutKeepingSize();
         var m = { rest: {}, tuck: 0, below: 0, head: (W.body && W.body.location) ? W.body.location[1] : (W.header ? W.header.size[1] + top.spacing : 0), tabs: W.tabRow ? W.tabRow.size[1] : 0 };
@@ -684,7 +688,7 @@
             var isNote = e.sec === W.noteSec, H = isNote ? hN : hS, rest = isNote ? restN : restS;
             var f = Math.max(isNote ? NOTE_MIN : CANVAS_MIN, H - rest);
             want(e.fill, f);
-            if (e.fill === W.noteBox) { want(W.noteInput, f); want(W.checkList, f); }
+            if (e.fill === W.noteBox) { want(W.noteInput, f); want(W.checkList, f); if (W.bigView) want(W.bigView, f); }
             want(e.sec, rest + f);
         }
         if (live) { try { win.layout.resize(); } catch (e2) {} }
@@ -825,7 +829,7 @@
     var inputNote = null;   // the note the text box is showing, so its text never lands in another note
     function showNote() {
         var n = note();
-        if (W.noteInput) { W.noteInput.text = n.text; inputNote = n.id; fillChecklist(); }
+        if (W.noteInput) { W.noteInput.text = n.text; inputNote = n.id; fillChecklist(); drawBig(); }
         if (W.canvas) { updateSmoothLabel(); redraw(); }
     }
     function flushText() {
@@ -863,10 +867,18 @@
             flushText();
             var n = note(), t = n.text;
             n.text = t + (t && !/\n$/.test(t) ? "\n" : "") + "[ ] "; touch(n, "tT"); showNote(); save();
+            if (bigText() && pref("view") !== "check") { W.editing = true; applyTextSize(); relayout(); }
             if (W.noteInput.visible) W.noteInput.active = true;
         };
-        W.fsUp.onClick = function () { textSizeStep(pref("fs") >= 18 ? 2 : 1); };
-        W.fsDown.onClick = function () { textSizeStep(pref("fs") > 18 ? -2 : -1); };
+        W.fsUp.onClick = function () { textSizeStep(textSize() >= 18 ? 2 : 1); };
+        W.fsDown.onClick = function () { textSizeStep(textSize() > 18 ? -2 : -1); };
+        W.bigCanvas.onDraw = function () { try { paintBig(); } catch (e) {} };
+        W.bigCanvas.addEventListener("mousedown", bigClick);
+        W.bigSB.onChanging = W.bigSB.onChange = function () { W.bigScroll = W.bigSB.value; drawBig(); };
+        W.noteInput.onDeactivate = function () {   // done editing: back to the big text
+            if (!W.editing) return;
+            flushText(); save(); W.editing = false; applyTextSize(); relayout();
+        };
         W.timeBtn.onClick = function () {
             var c = activeComp(); if (!c) { alert("Open a composition first."); return; }
             flushText();
@@ -993,6 +1005,19 @@
         if (v.z === 1) { delete v.cx; delete v.cy; }
         else if (v.cx === undefined) { v.cx = 0.5; v.cy = asp / 2; }
         updateZoomLabel(); redraw();
+    }
+    function zoomAt(z, cxPx, cyPx) {
+        var fr = frameRect(), v = view(), s = W.canvas.size;
+        var qx = (cxPx - fr.x) / fr.w, qy = (cyPx - fr.y) / fr.w;
+        v.z = Math.max(ZOOMS[0], Math.min(ZOOMS[ZOOMS.length - 1], z));
+        if (Math.abs(v.z - 1) < 1e-6) { v.z = 1; delete v.cx; delete v.cy; }
+        else { var W2 = fr.bw * v.z; v.cx = qx - (cxPx - s[0] / 2) / W2; v.cy = qy - (cyPx - s[1] / 2) / W2; clampView(v, fr.asp); }
+        updateZoomLabel(); redraw();
+    }
+    function nextZoom(z, dir) {
+        var i;
+        if (dir > 0) { for (i = 0; i < ZOOMS.length; i++) if (ZOOMS[i] > z + 1e-6) return ZOOMS[i]; return z; }
+        for (i = ZOOMS.length - 1; i >= 0; i--) if (ZOOMS[i] < z - 1e-6) return ZOOMS[i]; return z;
     }
     function zoomStep(dir) {
         var z = view().z, i, next = z;
@@ -1131,27 +1156,90 @@
     }
 
     // Text size for the writing area and the tick list (pref "fs": points; 0 = the panel's own size).
-    var FS_MIN = 9, FS_MAX = 32;
-    function baseFontSize() {
-        if (W.fsBase) return W.fsBase;
-        var b = 12; try { b = W.noteInput.graphics.font.size || 12; } catch (e) {}
-        return (W.fsBase = b);
-    }
+    var FS_MIN = 9, FS_MAX = 32, FS_BASE = 12;
+    function textSize() { return pref("fs") || FS_BASE; }
+    function bigText() { return textSize() !== FS_BASE; }
+    // Which of the three share the slot: the edit box, the native tick list, or the drawn view.
     function applyTextSize() {
         if (!W.noteInput) return;
-        var base = baseFontSize(), size = pref("fs") || base;
-        try {
-            var f = W.noteInput.graphics.font || {}, nf = ScriptUI.newFont(f.name || f.family || "dialog", f.style || "REGULAR", size);
-            W.noteInput.graphics.font = nf;
-            if (W.checkList) W.checkList.graphics.font = nf;
-        } catch (e) {}
+        var check = pref("view") === "check", big = bigText();
+        W.noteInput.visible = !check && (!big || !!W.editing);
+        W.checkList.visible = check && !big;
+        if (W.bigView) W.bigView.visible = big && (check || !W.editing);
+        var size = textSize();
         if (W.fsDown) { W.fsDown.enabled = size > FS_MIN; W.fsUp.enabled = size < FS_MAX; W.fsDown.helpTip = "Smaller text (now " + size + " pt)"; W.fsUp.helpTip = "Bigger text (now " + size + " pt)"; }
+        drawBig();
     }
     function textSizeStep(d) {
-        var size = (pref("fs") || baseFontSize()) + d;
-        size = Math.max(FS_MIN, Math.min(FS_MAX, size));
-        setPref("fs", size); applyTextSize();
-        try { W.noteInput.hide(); W.noteInput.show(); if (W.checkList) { W.checkList.hide(); W.checkList.show(); } } catch (e) {}
+        flushText();
+        var size = Math.max(FS_MIN, Math.min(FS_MAX, textSize() + d));
+        setPref("fs", size === FS_BASE ? 0 : size); W.editing = false; W.bigScroll = 0;
+        applyTextSize(); relayout();
+    }
+    function drawBig() { if (W.bigCanvas && W.bigView && W.bigView.visible) { try { W.bigCanvas.hide(); W.bigCanvas.show(); } catch (e) {} } }
+    // Lines laid out for the drawn view: wrapped words, each piece with its colour role, and per source line
+    // the rows it took (for clicks in the tick list).
+    // After Effects measures text at its default size whatever font it's given (it draws at the right size),
+    // so measurements are scaled by the chosen size.
+    function measureText(g, str, font) { var m = g.measureString(str, font), k = textSize() / FS_BASE; return [m[0] * k, m[1] * k]; }
+    function layoutBig(g, width, font) {
+        var check = pref("view") === "check", lines = note().text.split(/\r\n|\r|\n/), fps = (activeComp() || { frameRate: 25 }).frameRate;
+        var rows = [], lh = measureText(g, "Ag", font)[1] + Math.max(2, Math.round(textSize() * 0.25)), space = measureText(g, " ", font)[0];
+        var box = check ? measureText(g, "☐ ", font)[0] : 0;
+        for (var li = 0; li < lines.length; li++) {
+            var line = lines[li], c = check ? nbChecklist(line) : null, txt = c ? c.text : line, times = nbFindTimes(line, fps), done = !!(c && c.done);
+            var words = txt.split(/ /), cur = [], curW = 0, first = true, indent = check ? box : 0;
+            var isTime = {}; for (var t = 0; t < times.length; t++) isTime[times[t].text] = true;
+            function flush() { rows.push({ line: li, first: first, check: c, pieces: cur, done: done }); cur = []; curW = 0; first = false; }
+            for (var w = 0; w < words.length; w++) {
+                var word = words[w], ww = measureText(g, word || " ", font)[0];
+                if (cur.length && curW + space + ww > width - indent) flush();
+                cur.push({ t: word, w: ww, time: !!isTime[word.replace(/[.,;:)]+$/, "")] }); curW += (cur.length > 1 ? space : 0) + ww;
+            }
+            flush();
+        }
+        return { rows: rows, lh: lh, space: space, box: box };
+    }
+    function paintBig() {
+        var cv = W.bigCanvas, g = cv.graphics, sz = cv.size, th = TH();
+        if (!sz || sz[0] <= 0) return;
+        var night = themeName() !== "day", pad = 6, font = ScriptUI.newFont("dialog", "REGULAR", textSize());
+        g.newPath(); g.rectPath(0, 0, sz[0], sz[1]); g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, night ? [0.09, 0.09, 0.1] : [1, 1, 1]));
+        var L = layoutBig(g, sz[0] - 2 * pad, font), total = L.rows.length * L.lh + 2 * pad;
+        var maxScroll = Math.max(0, total - sz[1]);
+        W.bigScroll = Math.max(0, Math.min(maxScroll, W.bigScroll || 0));
+        try { W.bigSB.maxvalue = maxScroll; W.bigSB.value = W.bigScroll; W.bigSB.visible = maxScroll > 0; W.bigSB.stepdelta = L.lh; W.bigSB.jumpdelta = Math.max(L.lh, sz[1] - L.lh); } catch (e) {}
+        var ink = g.newPen(g.PenType.SOLID_COLOR, th.tabText, 1), mute = g.newPen(g.PenType.SOLID_COLOR, th.mute, 1), link = g.newPen(g.PenType.SOLID_COLOR, th.tab, 1);
+        W._bigRows = [];
+        var empty = !note().text;
+        if (empty) { g.drawString(pref("view") === "check" ? "Nothing to tick yet" : "Click to write", mute, pad, pad, font); }
+        for (var r = 0; r < L.rows.length; r++) {
+            var row = L.rows[r], y = pad + r * L.lh - W.bigScroll;
+            W._bigRows.push({ y0: y, y1: y + L.lh, line: row.line });
+            if (y + L.lh < 0 || y > sz[1]) continue;
+            var x = pad;
+            if (row.check && row.first) g.drawString(row.done ? "☑" : "☐", row.done ? mute : ink, x, y, font);
+            if (row.check || pref("view") === "check") x += L.box;
+            for (var k = 0; k < row.pieces.length; k++) {
+                var pc = row.pieces[k], pen = row.done ? mute : (pc.time ? link : ink);
+                g.drawString(pc.t, pen, x, y, font);
+                if (row.done && pc.t) { var sy = y + L.lh * 0.5; g.newPath(); g.moveTo(x, sy); g.lineTo(x + pc.w, sy); g.strokePath(g.newPen(g.PenType.SOLID_COLOR, th.mute, 1)); }
+                x += pc.w + L.space;
+            }
+        }
+    }
+    function bigClick(ev) {
+        if (pref("view") !== "check") {   // writing: open the edit box
+            W.editing = true; applyTextSize(); relayout();
+            try { W.noteInput.active = true; } catch (e) {}
+            return;
+        }
+        var rows = W._bigRows || [], li = -1;
+        for (var i = 0; i < rows.length; i++) if (ev.clientY >= rows[i].y0 && ev.clientY < rows[i].y1) { li = rows[i].line; break; }
+        if (li < 0) return;
+        var lines = note().text.split(/\r\n|\r|\n/), line = lines[li], c = nbChecklist(line), times = nbFindTimes(line, (activeComp() || { frameRate: 25 }).frameRate);
+        if (c) { lines[li] = nbToggleLine(line); var n = note(); n.text = lines.join("\n"); touch(n, "tT"); save(); showNote(); }
+        else if (times.length) jumpTo(times[0].s);
     }
 
     function wireSketch() {
@@ -1159,6 +1247,12 @@
         cv.onDraw = function () { try { drawCanvas(); } catch (e) {} };
         cv.addEventListener("mousedown", function (ev) {
             var fr = frameRect(), pt = toFrame(ev, fr), tool = pref("tool");
+            // two-finger click (right button) with any tool: zoom out where you clicked
+            if (ev.button === 2) { zoomAt(nextZoom(view().z, -1), ev.clientX, ev.clientY); return; }
+            // ⊕ zoom tool: click to zoom in there; drag up or down to zoom smoothly around that spot
+            if (tool === "zoom") { gesture = { kind: "zoom", sx: ev.clientX, sy: ev.clientY, z0: view().z, moved: false }; return; }
+            // ✋ double-click: back to the whole frame
+            if (tool === "pan" && ev.detail === 2) { zoomTo(1); return; }
             if (tool === "pan" || ev.altKey) {
                 var v0 = view(); if (v0.cx === undefined) { v0.cx = 0.5; v0.cy = fr.asp / 2; }
                 gesture = { kind: "pan", sx: ev.clientX, sy: ev.clientY, cx: v0.cx, cy: v0.cy };
@@ -1188,6 +1282,12 @@
         });
         cv.addEventListener("mousemove", function (ev) {
             var fr = frameRect(), pt = toFrame(ev, fr);
+            if (gesture && gesture.kind === "zoom") {
+                var dy = gesture.sy - ev.clientY;
+                if (Math.abs(dy) > 3) gesture.moved = true;
+                if (gesture.moved) zoomAt(gesture.z0 * Math.pow(2, dy / 120), gesture.sx, gesture.sy);
+                return;
+            }
             if (gesture && gesture.kind === "pan") {
                 var v1 = view(); v1.cx = gesture.cx - (ev.clientX - gesture.sx) / fr.w; v1.cy = gesture.cy - (ev.clientY - gesture.sy) / fr.w;
                 clampView(v1, fr.asp); redraw(); return;
@@ -1280,6 +1380,7 @@
     }
     function endGesture() {
         if (gesture && gesture.kind === "pan") { gesture = null; return; }
+        if (gesture && gesture.kind === "zoom") { var gz = gesture; gesture = null; if (!gz.moved) zoomAt(nextZoom(view().z, 1), gz.sx, gz.sy); return; }
         if (current) {
             var st = current; current = null;
             if (st.k === "pen" && !st._shift && st._raw) nbCatchUp(st.p, st._raw[0], st._raw[1], st.sm);

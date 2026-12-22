@@ -1,3 +1,4 @@
+import re
 #!/usr/bin/env python3
 """Build shipping tools from src/ and refresh registry.json checksums.
 
@@ -68,6 +69,19 @@ def build_cep(reg):
         entry["files"] = files
         print(f"built {entry['dir']}  {entry['version']}  {len(files)} files")
 
+def check_dup_functions():
+    """Two functions with the same name at the same level: ExtendScript keeps the last one, silently."""
+    import glob, collections
+    bad = []
+    for f in glob.glob("src/*/*.jsx") + glob.glob("src/*/*.js") + ["lib/dp-core.jsxinc"]:
+        for indent in ("", "    "):
+            names = collections.Counter(re.findall(r"^" + indent + r"function (\w+)\(", open(f, encoding="utf-8").read(), re.M))
+            dup = [n for n, c in names.items() if c > 1]
+            if dup: bad.append("%s: %s" % (f, ", ".join(dup)))
+    if bad:
+        raise SystemExit("Duplicate function names (the later one wins silently):\n  " + "\n  ".join(bad))
+
+
 def check_notes(reg):
     """Every tool the bar lists needs its hover note: "tag" (one line) and "tip" (a short paragraph)."""
     bad = [t["id"] for t in reg["tools"]
@@ -114,6 +128,7 @@ def main():
     core = build_core()
     reg_path = os.path.join(ROOT, "registry.json")
     reg = json.load(open(reg_path))
+    check_dup_functions()
     check_notes(reg)
     by_id = {t["id"]: t for t in reg["tools"]}
     for tool_id in sorted(os.listdir(os.path.join(ROOT, "src"))):
