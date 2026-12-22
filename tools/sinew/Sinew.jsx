@@ -53,7 +53,7 @@
 
 (function sinewMain(thisObj) {
 
-    var VERSION = "1.2.2";
+    var VERSION = "1.2.3";
     var TAG = "SINEW";
 
     // ── DesignPraise core (brand mark + update check) ── injected by build.py; edit lib/dp-core.jsxinc ──
@@ -393,48 +393,48 @@
             try { return DPSeasons.get(when || new Date()); } catch (e2) { return null; }
         }
 
-        /** A quiet one-line greeting above the footer on special days. Click it for the verse. */
-        function greeting(parent) {
+        /** On special days: a small glowing dot in the footer's corner. Hover for the day, click for the verse
+         *  (and to hide it until the panel is opened again). Takes no room of its own. */
+        function bubble(row) {
             var s = season();
             if (!s) return null;
-            var row = parent.add("group");
-            row.orientation = "row";
-            row.alignment = ["fill", "bottom"];
-            row.alignChildren = ["left", "center"];
-            row.margins = [0, 4, 0, 0];
-            // The day's picture: downloaded once from the site into the user's data folder, shown from then on.
-            var key = s.id === "advent" ? "advent-" + Math.max(1, Math.min(4, s.week || 1)) : s.id;
-            var dir = Folder(Folder.userData.fsName + "/DesignPraise/seasons");
-            var png = File(dir.fsName + "/" + key + ".png");
-            if (png.exists && png.length > 100) {
-                try { var im = row.add("image", undefined, png); im.helpTip = s.title; } catch (eI) {}
-            } else if (netAllowed()) {
-                var cb = "__dpSeasonArt_" + key;
-                $.global[cb] = function () {
-                    try { if (!dir.exists) dir.create(); } catch (eD) {}
-                    sh((IS_WIN ? "curl.exe" : "curl") + ' -fsSL -m 6 -o "' + png.fsName + '" "' + ART_BASE + key + '.png"');
-                };
-                try { app.scheduleTask("try{$.global." + cb + "();}catch(e){}", 2500, false); } catch (eS) {}
-            }
-            var t = row.add("statictext", undefined, s.title + "  \u00b7  " + s.ref);
-            t.alignment = ["fill", "center"];
-            t.helpTip = s.line + "\n\n\u201c" + s.verse + "\u201d\n\u2014 " + s.ref + " (KJV)";
-            try {
-                t.graphics.font = ScriptUI.newFont("dialog", "BOLD", 10);
-                // AE panels are dark: use the day's brightest colour so the line stays readable.
-                var pick = null, best = 0, cs = s.colors || [s.accent];
-                for (var ci = 0; ci < cs.length; ci++) { var L = lum(cs[ci]); if (L > best && L < 0.95) { best = L; pick = cs[ci]; } if (ci === 0 && L > 0.3) break; }
-                t.graphics.foregroundColor = pick ? hexPen(t.graphics, pick) : t.graphics.newPen(t.graphics.PenType.SOLID_COLOR, [0.7, 0.7, 0.75], 1);
-            } catch (e) {}
-            t.addEventListener("click", function () {
-                alert(s.title + "\n\n" + s.line + "\n\n\u201c" + s.verse + "\u201d\n\u2014 " + s.ref + " (KJV)\n\nFrom DesignPraise");
+            var cs = s.colors || [s.accent], pick = null, best = 0;
+            for (var ci = 0; ci < cs.length; ci++) { var L = lum(cs[ci]); if (L > best && L < 0.95) { best = L; pick = cs[ci]; } if (ci === 0 && L > 0.3) break; }
+            var rgb = (function (h) { var m = /^#?([0-9a-f]{6})$/i.exec(String(pick || s.accent || "#a57bff")); var n = m ? parseInt(m[1], 16) : 0xa57bff; return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; })();
+            var b = row.add("group");
+            b.preferredSize = [14, 14]; b.minimumSize = [14, 14]; b.maximumSize = [14, 14];
+            b.alignment = ["right", "center"];
+            b.helpTip = s.title + "  \u00b7  " + s.ref + "\n" + s.line + "\n\nClick for the verse.";
+            b.onDraw = function () {
+                var g = this.graphics;
+                try {
+                    // soft glow, then the dot
+                    var rings = [[0, 14, 0.14], [2, 10, 0.3], [3.5, 7, 1]];
+                    for (var k = 0; k < rings.length; k++) {
+                        g.newPath(); g.ellipsePath(rings[k][0], rings[k][0], rings[k][1], rings[k][1]);
+                        g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, [rgb[0], rgb[1], rgb[2], rings[k][2]]));
+                    }
+                } catch (e) {}
+            };
+            b.addEventListener("click", function () {
+                var d = new Window("dialog", s.title);
+                d.orientation = "column"; d.alignChildren = ["fill", "top"]; d.margins = 14; d.spacing = 8;
+                var t = d.add("statictext", undefined, s.title + "  \u00b7  " + s.ref);
+                try { t.graphics.font = ScriptUI.newFont("dialog", "BOLD", 12); } catch (eF) {}
+                d.add("statictext", undefined, s.line, { multiline: true }).preferredSize.width = 300;
+                d.add("statictext", undefined, "\u201c" + s.verse + "\u201d\n\u2014 " + s.ref + " (KJV)", { multiline: true }).preferredSize.width = 300;
+                var btns = d.add("group"); btns.alignment = ["right", "top"];
+                var hide = btns.add("button", undefined, "Hide for now");
+                hide.helpTip = "Hide the dot until this panel is opened again";
+                btns.add("button", undefined, "OK", { name: "ok" });
+                hide.onClick = function () { b.visible = false; b.maximumSize = [0, 0]; try { row.parent.layout.layout(true); row.parent.layout.resize(); } catch (eL) {} d.close(); };
+                d.show();
             });
-            return row;
+            return b;
         }
 
         /** Adds the footer (update button + dp mark) to a ScriptUI container. */
         function footer(parent, meta) {
-            greeting(parent);
             var row = parent.add("group");
             row.orientation = "row";
             row.alignment = ["fill", "bottom"];
@@ -459,10 +459,21 @@
             var spacer = row.add("group");
             spacer.alignment = ["fill", "center"];
 
+            bubble(row);
             var mark = row.add("iconbutton", undefined, ScriptUI.newImage(MARK_LILAC, MARK_LILAC, MARK_WHITE, MARK_WHITE), { style: "toolbutton" });
             mark.alignment = ["right", "center"];
             mark.helpTip = "designpraise — click to visit the site";
             mark.onClick = function () { openURL(SITE); };
+
+            // Tell Baerista this panel is open, so clicking its tile again doesn't close it. Keyed by file name
+            // (what the Window menu lists); After Effects runs every panel in the same engine, so $.global is shared.
+            try {
+                var reg = $.global.__dpPanels || ($.global.__dpPanels = {});
+                var host = parent; try { if (parent.window) host = parent.window; } catch (eW) {}
+                var fname = ""; try { fname = File($.fileName).name; } catch (eF) {}
+                if (!fname && meta.file) fname = meta.file;
+                if (fname) reg[decodeURI(fname).toLowerCase()] = host;
+            } catch (eR) {}
 
             // Test harness hook (only defined while Baerista's test script runs).
             if (typeof $.global.__dpTestHook === "function") { try { $.global.__dpTestHook(meta.id, parent); } catch (eH) {} }

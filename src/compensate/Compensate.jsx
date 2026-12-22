@@ -23,7 +23,7 @@
 
 (function (thisObj) {
     var TOOL = "Compensate";
-    var VERSION = "3.0.3";
+    var VERSION = "3.0.4";
     var SETTINGS_SECTION = "DesignPraise_Compensate";
 
 //@@DP_CORE@@

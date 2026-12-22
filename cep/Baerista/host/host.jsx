@@ -36,7 +36,23 @@ function baerista_panelsFolder() {
 function baerista_aeVersion() { return app.version; }
 
 // Opens a tool. Prefers the docked Window-menu entry; otherwise runs the file as a floating panel.
+// Is this tool's panel open right now? Each tool registers itself in $.global.__dpPanels (dp-core) by file
+// name; a closed panel's object turns invalid, and a closed floating window stops being visible.
+function baerista_isOpen(menuName) {
+    try {
+        var p = ($.global.__dpPanels || {})[decodeURI(String(menuName)).toLowerCase()];
+        if (!p) return false;
+        return p.visible === true;   // throws "Object is invalid" once the panel is closed
+    } catch (e) { return false; }
+}
+
 function baerista_launch(menuName, path) {
+    // Already open: running the Window-menu command again would close it, so leave it be (and bring a
+    // floating window forward where After Effects allows).
+    if (baerista_isOpen(menuName)) {
+        try { var w = $.global.__dpPanels[decodeURI(String(menuName)).toLowerCase()]; if (w instanceof Window) { w.show(); w.active = true; } } catch (eA) {}
+        return "open";
+    }
     try {
         var id = app.findMenuCommandId(menuName);
         if (id) { app.executeCommand(id); return "docked"; }

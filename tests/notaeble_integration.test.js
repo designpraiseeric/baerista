@@ -79,6 +79,29 @@ const grip = A.W().grip; A.W().body.size = [984, 520];
 grip.fire("mousedown", { screenX: 400 }); A.panel.children[0].fire("mousemove", { screenX: 500 }); A.panel.children[0].fire("mouseup", {});
 check(A.ui().split > 0.5 && A.ui().split < 0.56, "dragging the divider moves the split (" + A.ui().split.toFixed(3) + ")");
 check(JSON.parse(FS.read(DATA).slice(1, -1)).ui.all.split === A.ui().split, "the split is saved");
+// the canvas's bottom edge: drag down for a taller canvas, double-click to hand it back
+pick(A.W().layoutDD, "Stacked"); resize(A, 420, 700);
+{ const W0 = A.W(), split0 = A.ui().split, cg = W0.canvasGrip;
+  check(!!cg, "the sketch has a grip under its canvas");
+  cg.fire("mousedown", { screenY: 300 }); A.panel.children[0].fire("mousemove", { screenY: 420 }); A.panel.children[0].fire("mouseup", {});
+  check(A.ui().canvasH >= 150 && A.ui().split !== split0, "dragging it down asks for a taller canvas and moves the split (" + A.ui().canvasH + ", split " + A.ui().split.toFixed(2) + ")");
+  check(JSON.parse(FS.read(DATA).slice(1, -1)).ui.all.canvasH === A.ui().canvasH, "the canvas height is saved");
+  A.W().canvasGrip.fire("mousedown", { screenY: 300, detail: 2 });
+  check(A.ui().canvasH === undefined, "double-click hands the canvas back to the layout");
+  A.W().canvasGrip.fire("mousedown", { screenY: 300 }); A.panel.children[0].fire("mousemove", { screenY: 360 }); A.panel.children[0].fire("mouseup", {});
+  A.W().grip.fire("mousedown", { screenY: 300 }); A.panel.children[0].fire("mouseup", {});
+  check(A.ui().canvasH === undefined, "the divider takes over from a hand-set canvas height");
+}
+// wide panel, Tabs › Sketch: asking for a taller canvas moves Sketch → Comp and Options up beside the colours
+pick(A.W().layoutDD, "Tabs"); resize(A, 760, 460); A.W().tabs[1].fire("mousedown");
+{ const before = A.W().canvas.preferredSize[1];
+  A.W().canvasGrip.fire("mousedown", { screenY: 300 }); A.panel.children[0].fire("mousemove", { screenY: 400 }); A.panel.children[0].fire("mouseup", {});
+  check(A.W().merged && A.built().merged, "wide panel: the buttons move up beside the colours");
+  // (canvas height checked in real After Effects: the mock does not measure rows)
+  A.W().canvasGrip.fire("mousedown", { screenY: 300, detail: 2 });
+  check(!A.W().merged, "double-click puts the rows back");
+}
+pick(A.W().layoutDD, "Auto");
 // size classes rebuild the controls: compact labels when narrow
 pick(A.W().layoutDD, "Stacked");
 resize(A, 290, 800); check(A.W().renBtn.text === "✎", "narrow: compact header buttons");

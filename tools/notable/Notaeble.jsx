@@ -25,7 +25,7 @@
     var NB_MODE = "all";   //@@NB_MODE@@
     //@@VARIANTS: note=Notaeble Note.jsx; sketch=Notaeble Sketch.jsx@@
     var TOOL = NB_MODE === "note" ? "Notaeble Note" : NB_MODE === "sketch" ? "Notaeble Sketch" : "Notaeble";
-    var VERSION = "3.0.4";
+    var VERSION = "3.0.5";
     var FILE_NAME = TOOL + ".jsx";
 
     // ── DesignPraise core (brand mark + update check) ── injected by build.py; edit lib/dp-core.jsxinc ──
@@ -365,48 +365,48 @@
             try { return DPSeasons.get(when || new Date()); } catch (e2) { return null; }
         }
 
-        /** A quiet one-line greeting above the footer on special days. Click it for the verse. */
-        function greeting(parent) {
+        /** On special days: a small glowing dot in the footer's corner. Hover for the day, click for the verse
+         *  (and to hide it until the panel is opened again). Takes no room of its own. */
+        function bubble(row) {
             var s = season();
             if (!s) return null;
-            var row = parent.add("group");
-            row.orientation = "row";
-            row.alignment = ["fill", "bottom"];
-            row.alignChildren = ["left", "center"];
-            row.margins = [0, 4, 0, 0];
-            // The day's picture: downloaded once from the site into the user's data folder, shown from then on.
-            var key = s.id === "advent" ? "advent-" + Math.max(1, Math.min(4, s.week || 1)) : s.id;
-            var dir = Folder(Folder.userData.fsName + "/DesignPraise/seasons");
-            var png = File(dir.fsName + "/" + key + ".png");
-            if (png.exists && png.length > 100) {
-                try { var im = row.add("image", undefined, png); im.helpTip = s.title; } catch (eI) {}
-            } else if (netAllowed()) {
-                var cb = "__dpSeasonArt_" + key;
-                $.global[cb] = function () {
-                    try { if (!dir.exists) dir.create(); } catch (eD) {}
-                    sh((IS_WIN ? "curl.exe" : "curl") + ' -fsSL -m 6 -o "' + png.fsName + '" "' + ART_BASE + key + '.png"');
-                };
-                try { app.scheduleTask("try{$.global." + cb + "();}catch(e){}", 2500, false); } catch (eS) {}
-            }
-            var t = row.add("statictext", undefined, s.title + "  \u00b7  " + s.ref);
-            t.alignment = ["fill", "center"];
-            t.helpTip = s.line + "\n\n\u201c" + s.verse + "\u201d\n\u2014 " + s.ref + " (KJV)";
-            try {
-                t.graphics.font = ScriptUI.newFont("dialog", "BOLD", 10);
-                // AE panels are dark: use the day's brightest colour so the line stays readable.
-                var pick = null, best = 0, cs = s.colors || [s.accent];
-                for (var ci = 0; ci < cs.length; ci++) { var L = lum(cs[ci]); if (L > best && L < 0.95) { best = L; pick = cs[ci]; } if (ci === 0 && L > 0.3) break; }
-                t.graphics.foregroundColor = pick ? hexPen(t.graphics, pick) : t.graphics.newPen(t.graphics.PenType.SOLID_COLOR, [0.7, 0.7, 0.75], 1);
-            } catch (e) {}
-            t.addEventListener("click", function () {
-                alert(s.title + "\n\n" + s.line + "\n\n\u201c" + s.verse + "\u201d\n\u2014 " + s.ref + " (KJV)\n\nFrom DesignPraise");
+            var cs = s.colors || [s.accent], pick = null, best = 0;
+            for (var ci = 0; ci < cs.length; ci++) { var L = lum(cs[ci]); if (L > best && L < 0.95) { best = L; pick = cs[ci]; } if (ci === 0 && L > 0.3) break; }
+            var rgb = (function (h) { var m = /^#?([0-9a-f]{6})$/i.exec(String(pick || s.accent || "#a57bff")); var n = m ? parseInt(m[1], 16) : 0xa57bff; return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; })();
+            var b = row.add("group");
+            b.preferredSize = [14, 14]; b.minimumSize = [14, 14]; b.maximumSize = [14, 14];
+            b.alignment = ["right", "center"];
+            b.helpTip = s.title + "  \u00b7  " + s.ref + "\n" + s.line + "\n\nClick for the verse.";
+            b.onDraw = function () {
+                var g = this.graphics;
+                try {
+                    // soft glow, then the dot
+                    var rings = [[0, 14, 0.14], [2, 10, 0.3], [3.5, 7, 1]];
+                    for (var k = 0; k < rings.length; k++) {
+                        g.newPath(); g.ellipsePath(rings[k][0], rings[k][0], rings[k][1], rings[k][1]);
+                        g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, [rgb[0], rgb[1], rgb[2], rings[k][2]]));
+                    }
+                } catch (e) {}
+            };
+            b.addEventListener("click", function () {
+                var d = new Window("dialog", s.title);
+                d.orientation = "column"; d.alignChildren = ["fill", "top"]; d.margins = 14; d.spacing = 8;
+                var t = d.add("statictext", undefined, s.title + "  \u00b7  " + s.ref);
+                try { t.graphics.font = ScriptUI.newFont("dialog", "BOLD", 12); } catch (eF) {}
+                d.add("statictext", undefined, s.line, { multiline: true }).preferredSize.width = 300;
+                d.add("statictext", undefined, "\u201c" + s.verse + "\u201d\n\u2014 " + s.ref + " (KJV)", { multiline: true }).preferredSize.width = 300;
+                var btns = d.add("group"); btns.alignment = ["right", "top"];
+                var hide = btns.add("button", undefined, "Hide for now");
+                hide.helpTip = "Hide the dot until this panel is opened again";
+                btns.add("button", undefined, "OK", { name: "ok" });
+                hide.onClick = function () { b.visible = false; b.maximumSize = [0, 0]; try { row.parent.layout.layout(true); row.parent.layout.resize(); } catch (eL) {} d.close(); };
+                d.show();
             });
-            return row;
+            return b;
         }
 
         /** Adds the footer (update button + dp mark) to a ScriptUI container. */
         function footer(parent, meta) {
-            greeting(parent);
             var row = parent.add("group");
             row.orientation = "row";
             row.alignment = ["fill", "bottom"];
@@ -431,10 +431,21 @@
             var spacer = row.add("group");
             spacer.alignment = ["fill", "center"];
 
+            bubble(row);
             var mark = row.add("iconbutton", undefined, ScriptUI.newImage(MARK_LILAC, MARK_LILAC, MARK_WHITE, MARK_WHITE), { style: "toolbutton" });
             mark.alignment = ["right", "center"];
             mark.helpTip = "designpraise — click to visit the site";
             mark.onClick = function () { openURL(SITE); };
+
+            // Tell Baerista this panel is open, so clicking its tile again doesn't close it. Keyed by file name
+            // (what the Window menu lists); After Effects runs every panel in the same engine, so $.global is shared.
+            try {
+                var reg = $.global.__dpPanels || ($.global.__dpPanels = {});
+                var host = parent; try { if (parent.window) host = parent.window; } catch (eW) {}
+                var fname = ""; try { fname = File($.fileName).name; } catch (eF) {}
+                if (!fname && meta.file) fname = meta.file;
+                if (fname) reg[decodeURI(fname).toLowerCase()] = host;
+            } catch (eR) {}
 
             // Test harness hook (only defined while Baerista's test script runs).
             if (typeof $.global.__dpTestHook === "function") { try { $.global.__dpTestHook(meta.id, parent); } catch (eH) {} }
@@ -1145,7 +1156,7 @@
         var layout = effectiveLayout(), sw = sectionWidths(layout);
         var cls = sizeClass(Math.max(sw[0], sw[1])), ncls = sizeClass(ui().swap ? sw[1] : sw[0]), scls = sizeClass(ui().swap ? sw[0] : sw[1]);
         if (layout === "tabs" || layout === "stacked") { ncls = scls = cls; }
-        built = { layout: layout, n: ncls, s: scls };
+        built = { layout: layout, n: ncls, s: scls, merged: scls === "l" && !!ui().canvasH };
 
         buildHeader(sizeClass(panelSize()[0] - 16));
         var body = top.add("group");
@@ -1245,22 +1256,49 @@
         };
         g.addEventListener("mousedown", function (ev) {
             var s = W.body.size;
+            delete ui().canvasH;   // the divider takes over from a canvas height set by hand
             drag = { vertical: vertical, start: vertical ? ev.screenX : ev.screenY, split: ui().split, total: vertical ? s[0] : s[1] };
+        });
+        return g;
+    }
+    // The canvas's own bottom edge: drag it down for a bigger canvas (the tool rows tuck away and the note
+    // gives up room as needed), up to give the room back. Double-click hands the size back to the layout.
+    var cdrag = null;
+    function buildCanvasGrip(parent) {
+        var g = parent.add("panel");
+        g.helpTip = "Drag to make the canvas taller or shorter (double-click: automatic)";
+        g.preferredSize = [40, 8]; g.minimumSize.height = g.maximumSize.height = 8; g.alignment = ["fill", "top"];
+        g.onDraw = function () {
+            var gr = this.graphics, sz = this.size, th = TH();
+            if (!sz || sz[0] <= 0) return;
+            var pen = gr.newPen(gr.PenType.SOLID_COLOR, th.dot, 2);
+            gr.newPath(); gr.moveTo(sz[0] / 2 - 14, sz[1] / 2); gr.lineTo(sz[0] / 2 + 14, sz[1] / 2); gr.strokePath(pen);
+        };
+        g.addEventListener("mousedown", function (ev) {
+            if (ev.detail === 2) { delete ui().canvasH; cdrag = null; ui().t = NOW(); save(); if (built && built.merged) rebuild(); else applySizes(); return; }
+            cdrag = { start: ev.screenY, h: W.canvas ? W.canvas.size[1] : 100 };
         });
         return g;
     }
     // Listened for on the panel's contents, not the window: mouse listeners on the window itself took the
     // window's edges away from the person trying to drag them.
     top.addEventListener("mousemove", function (ev) {
+        if (cdrag) { ui().canvasH = Math.max(50, Math.round(cdrag.h + ev.screenY - cdrag.start)); applySizes(); return; }
         if (!drag) return;
         var d = (drag.vertical ? ev.screenX : ev.screenY) - drag.start, usable = Math.max(1, drag.total - 10);
         ui().split = Math.max(0.12, Math.min(0.88, drag.split + d / usable));
         applySizes();
     });
     top.addEventListener("mouseup", function () {
+        if (cdrag) {
+            cdrag = null; ui().t = NOW(); save();
+            if (built && built.s === "l" && !!ui().canvasH !== !!built.merged) rebuild();   // rows rearrange for the bigger canvas
+            return;
+        }
         endGesture();
         if (!drag) return;
         drag = null; ui().t = NOW(); save();
+        if (built && built.merged && !ui().canvasH) { rebuild(); return; }
         if (built && built.layout === "side") { var sw = sectionWidths("side"); if (sizeClass(ui().swap ? sw[1] : sw[0]) !== built.n || sizeClass(ui().swap ? sw[0] : sw[1]) !== built.s) rebuild(); }
     });
 
@@ -1300,6 +1338,7 @@
         var small = cls === "s", wide = cls === "l";
         W.canvas = sec.add("panel");
         W.canvas.alignment = ["fill", "fill"]; W.canvas.minimumSize = [120, 90]; W.canvas.preferredSize = [300, 200];
+        W.canvasGrip = buildCanvasGrip(sec);
 
         function row(p) { var r = p.add("group"); r.orientation = "row"; r.alignChildren = ["left", "center"]; r.spacing = 3; return r; }
         var r1 = row(sec);
@@ -1341,9 +1380,15 @@
         W.traceCb = r5.add("checkbox", undefined, small ? "" : "Show"); W.traceCb.value = pref("showTrace") !== false; W.traceCb.helpTip = "Show the traced frame";
 
         W.optRows = [r5, r3, r4];   // tucked under Options when the panel is short
-        var r6 = row(sec);
+        // Asked for a taller canvas in a wide panel: Sketch → Comp and Options move up beside the colours,
+        // which gives the canvas a whole row more.
+        var merge = wide && !!ui().canvasH;
+        W.merged = merge;
+        var r6 = merge ? r2 : row(sec);
+        if (merge) { var gap = r2.add("group"); gap.alignment = ["fill", "center"]; }
         W.sendBtn = r6.add("button", undefined, "Sketch → Comp"); W.sendBtn.helpTip = "Make shape layers (or masks) from the sketch";
         W.optBtn = r6.add("button", undefined, optsOpen ? "Options ▴" : "Options ▾");
+        if (merge) { W.sendBtn.alignment = W.optBtn.alignment = ["right", "center"]; W.sendBtn.maximumSize.width = 130; W.optBtn.maximumSize.width = 100; }
         W.opts = sec.add("group"); W.opts.orientation = "column"; W.opts.alignChildren = ["fill", "top"]; W.opts.spacing = 3;
         var o1 = row(W.opts);
         o1.add("statictext", undefined, "Make");
@@ -1497,8 +1542,22 @@
         if (L === "stacked") sketchShare = (bh - 10) * (W.first === W.sketchSec ? ui().split : 1 - ui().split);
         else if (L === "tabs") sketchShare = bh - m.tabs;
         var restS = restFull;
+        var cw = (W.sketchSec && ui().canvasH) ? ui().canvasH : 0;
+        if (cw) {
+            // a canvas height set by dragging its bottom edge: tuck the tool rows if that's what it takes, and in a
+            // stacked layout move the split so the sketch gets the room (the note keeps its minimum)
+            var tuckIt = !optsOpen && restFull + cw > (L === "stacked" ? bh - 10 - (restN + 40) : (L === "tabs" ? bh - m.tabs : bh));
+            var rs = tuckIt ? restFull - m.tuck : restFull;
+            if (L === "stacked") {
+                var tot = Math.max(1, bh - 10), sh = Math.max(rs + 50, Math.min(tot - (restN + 40), rs + cw));
+                var frac = Math.max(0.12, Math.min(0.88, sh / tot));
+                ui().split = W.first === W.sketchSec ? frac : 1 - frac;
+                sketchShare = tot * frac;
+            }
+        }
         if (W.sketchSec && W.optRows) {
             var show = optsOpen || sketchShare - restFull >= 90;
+            if (cw) show = optsOpen || !tuckIt;
             // stacked and short: tuck them too rather than cut the last rows off
             if (!optsOpen && L === "stacked" && restN + 40 + restFull + 50 + 10 > bh) show = false;
             if (show !== !!W.optRows[0].visible) showOpt(show);

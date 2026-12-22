@@ -13,7 +13,7 @@
 
 (function (thisObj) {
     var TOOL = "Slicer";
-    var VERSION = "2.0.3";
+    var VERSION = "2.0.4";
 
 //@@DP_CORE@@
 

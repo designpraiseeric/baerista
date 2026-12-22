@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var BAR_VERSION = "0.4.13";
+  var BAR_VERSION = "0.4.14";
   var ICON_BASE = "https://designpraiseeric.pages.dev/img/icons/";
   var REPO_RAW = "https://raw.githubusercontent.com/designpraiseeric/baerista/main/";
   var SITE = "https://designpraiseeric.pages.dev/";
@@ -300,6 +300,7 @@
     evalHost("baerista_launch", [path.basename(file), file]).then(function (res) {
       if (res === "missing") { toast("The file is missing — reinstalling."); delete state[tool.id]; writeJSON(STATE_FILE, state); render(); }
       else if (res && res.indexOf("error:") === 0) toast(tool.name + " couldn't open: " + res.slice(6), 5000);
+      else if (res === "open") toast(tool.name + " is already open.", 2500);
       else if (res === "floating" && have.docked) toast(tool.name + " opened floating for now: restart After Effects once and it docks.", 5500);
     });
   }

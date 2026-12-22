@@ -173,4 +173,4 @@ async def main():
     print(f"Hover notes tests: {passed} passed, {len(failed)} failed")
     for f in failed: print("  FAIL", f)
 
-asyncio.run(main())
+if __name__ == "__main__": asyncio.run(main())

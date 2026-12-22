@@ -20,7 +20,7 @@
     var NB_MODE = "all";   //@@NB_MODE@@
     //@@VARIANTS: note=Notaeble Note.jsx; sketch=Notaeble Sketch.jsx@@
     var TOOL = NB_MODE === "note" ? "Notaeble Note" : NB_MODE === "sketch" ? "Notaeble Sketch" : "Notaeble";
-    var VERSION = "3.0.4";
+    var VERSION = "3.0.5";
     var FILE_NAME = TOOL + ".jsx";
 
 //@@DP_CORE@@
@@ -245,7 +245,7 @@
         var layout = effectiveLayout(), sw = sectionWidths(layout);
         var cls = sizeClass(Math.max(sw[0], sw[1])), ncls = sizeClass(ui().swap ? sw[1] : sw[0]), scls = sizeClass(ui().swap ? sw[0] : sw[1]);
         if (layout === "tabs" || layout === "stacked") { ncls = scls = cls; }
-        built = { layout: layout, n: ncls, s: scls };
+        built = { layout: layout, n: ncls, s: scls, merged: scls === "l" && !!ui().canvasH };
 
         buildHeader(sizeClass(panelSize()[0] - 16));
         var body = top.add("group");
@@ -345,22 +345,49 @@
         };
         g.addEventListener("mousedown", function (ev) {
             var s = W.body.size;
+            delete ui().canvasH;   // the divider takes over from a canvas height set by hand
             drag = { vertical: vertical, start: vertical ? ev.screenX : ev.screenY, split: ui().split, total: vertical ? s[0] : s[1] };
+        });
+        return g;
+    }
+    // The canvas's own bottom edge: drag it down for a bigger canvas (the tool rows tuck away and the note
+    // gives up room as needed), up to give the room back. Double-click hands the size back to the layout.
+    var cdrag = null;
+    function buildCanvasGrip(parent) {
+        var g = parent.add("panel");
+        g.helpTip = "Drag to make the canvas taller or shorter (double-click: automatic)";
+        g.preferredSize = [40, 8]; g.minimumSize.height = g.maximumSize.height = 8; g.alignment = ["fill", "top"];
+        g.onDraw = function () {
+            var gr = this.graphics, sz = this.size, th = TH();
+            if (!sz || sz[0] <= 0) return;
+            var pen = gr.newPen(gr.PenType.SOLID_COLOR, th.dot, 2);
+            gr.newPath(); gr.moveTo(sz[0] / 2 - 14, sz[1] / 2); gr.lineTo(sz[0] / 2 + 14, sz[1] / 2); gr.strokePath(pen);
+        };
+        g.addEventListener("mousedown", function (ev) {
+            if (ev.detail === 2) { delete ui().canvasH; cdrag = null; ui().t = NOW(); save(); if (built && built.merged) rebuild(); else applySizes(); return; }
+            cdrag = { start: ev.screenY, h: W.canvas ? W.canvas.size[1] : 100 };
         });
         return g;
     }
     // Listened for on the panel's contents, not the window: mouse listeners on the window itself took the
     // window's edges away from the person trying to drag them.
     top.addEventListener("mousemove", function (ev) {
+        if (cdrag) { ui().canvasH = Math.max(50, Math.round(cdrag.h + ev.screenY - cdrag.start)); applySizes(); return; }
         if (!drag) return;
         var d = (drag.vertical ? ev.screenX : ev.screenY) - drag.start, usable = Math.max(1, drag.total - 10);
         ui().split = Math.max(0.12, Math.min(0.88, drag.split + d / usable));
         applySizes();
     });
     top.addEventListener("mouseup", function () {
+        if (cdrag) {
+            cdrag = null; ui().t = NOW(); save();
+            if (built && built.s === "l" && !!ui().canvasH !== !!built.merged) rebuild();   // rows rearrange for the bigger canvas
+            return;
+        }
         endGesture();
         if (!drag) return;
         drag = null; ui().t = NOW(); save();
+        if (built && built.merged && !ui().canvasH) { rebuild(); return; }
         if (built && built.layout === "side") { var sw = sectionWidths("side"); if (sizeClass(ui().swap ? sw[1] : sw[0]) !== built.n || sizeClass(ui().swap ? sw[0] : sw[1]) !== built.s) rebuild(); }
     });
 
@@ -400,6 +427,7 @@
         var small = cls === "s", wide = cls === "l";
         W.canvas = sec.add("panel");
         W.canvas.alignment = ["fill", "fill"]; W.canvas.minimumSize = [120, 90]; W.canvas.preferredSize = [300, 200];
+        W.canvasGrip = buildCanvasGrip(sec);
 
         function row(p) { var r = p.add("group"); r.orientation = "row"; r.alignChildren = ["left", "center"]; r.spacing = 3; return r; }
         var r1 = row(sec);
@@ -441,9 +469,15 @@
         W.traceCb = r5.add("checkbox", undefined, small ? "" : "Show"); W.traceCb.value = pref("showTrace") !== false; W.traceCb.helpTip = "Show the traced frame";
 
         W.optRows = [r5, r3, r4];   // tucked under Options when the panel is short
-        var r6 = row(sec);
+        // Asked for a taller canvas in a wide panel: Sketch → Comp and Options move up beside the colours,
+        // which gives the canvas a whole row more.
+        var merge = wide && !!ui().canvasH;
+        W.merged = merge;
+        var r6 = merge ? r2 : row(sec);
+        if (merge) { var gap = r2.add("group"); gap.alignment = ["fill", "center"]; }
         W.sendBtn = r6.add("button", undefined, "Sketch → Comp"); W.sendBtn.helpTip = "Make shape layers (or masks) from the sketch";
         W.optBtn = r6.add("button", undefined, optsOpen ? "Options ▴" : "Options ▾");
+        if (merge) { W.sendBtn.alignment = W.optBtn.alignment = ["right", "center"]; W.sendBtn.maximumSize.width = 130; W.optBtn.maximumSize.width = 100; }
         W.opts = sec.add("group"); W.opts.orientation = "column"; W.opts.alignChildren = ["fill", "top"]; W.opts.spacing = 3;
         var o1 = row(W.opts);
         o1.add("statictext", undefined, "Make");
@@ -597,8 +631,22 @@
         if (L === "stacked") sketchShare = (bh - 10) * (W.first === W.sketchSec ? ui().split : 1 - ui().split);
         else if (L === "tabs") sketchShare = bh - m.tabs;
         var restS = restFull;
+        var cw = (W.sketchSec && ui().canvasH) ? ui().canvasH : 0;
+        if (cw) {
+            // a canvas height set by dragging its bottom edge: tuck the tool rows if that's what it takes, and in a
+            // stacked layout move the split so the sketch gets the room (the note keeps its minimum)
+            var tuckIt = !optsOpen && restFull + cw > (L === "stacked" ? bh - 10 - (restN + 40) : (L === "tabs" ? bh - m.tabs : bh));
+            var rs = tuckIt ? restFull - m.tuck : restFull;
+            if (L === "stacked") {
+                var tot = Math.max(1, bh - 10), sh = Math.max(rs + 50, Math.min(tot - (restN + 40), rs + cw));
+                var frac = Math.max(0.12, Math.min(0.88, sh / tot));
+                ui().split = W.first === W.sketchSec ? frac : 1 - frac;
+                sketchShare = tot * frac;
+            }
+        }
         if (W.sketchSec && W.optRows) {
             var show = optsOpen || sketchShare - restFull >= 90;
+            if (cw) show = optsOpen || !tuckIt;
             // stacked and short: tuck them too rather than cut the last rows off
             if (!optsOpen && L === "stacked" && restN + 40 + restFull + 50 + 10 > bh) show = false;
             if (show !== !!W.optRows[0].visible) showOpt(show);

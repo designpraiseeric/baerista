@@ -428,32 +428,44 @@ var DPSeasonArt = (function () {
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = DPSeasonArt;
 
-/* DesignPraise season strip for CEP panels. build.py writes dp/dp-season.js = lib/dp-seasons.js + this file.
- * DPSeasonUI.mount(footerEl) puts a one-line greeting just above the footer on special days.
- * Click it for the verse. Preview a date: localStorage.setItem("dp.seasonDate", "2026-12-25") then reload. */
+/* DesignPraise special-days bubble for CEP panels. build.py writes dp/dp-season.js = lib/dp-seasons.js + this file.
+ * DPSeasonUI.mount(footerEl) puts a small, softly glowing dot in the panel's bottom-right corner, just above the
+ * footer, on special days. Hover it for the day; click it for the verse; ✕ hides it until the panel is opened again.
+ * It floats over the panel and takes no room of its own.
+ * Preview a date: localStorage.setItem("dp.seasonDate", "2026-12-25") then reload. */
 (function () {
   "use strict";
   if (typeof DPSeasons === "undefined") return;
 
   var CSS =
-    ".dp-season{display:flex;align-items:center;gap:8px;padding:6px 10px;border-top:1px solid var(--line);background:var(--bg);" +
-    "font:600 11px/1.3 var(--sans,system-ui);color:var(--ink);cursor:pointer;user-select:none;flex:0 0 auto;position:relative;overflow:hidden}" +
-    ".dp-season:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--dp-s),var(--dp-s2) 60%,var(--dp-s3));opacity:.12;transition:opacity .4s cubic-bezier(.16,1,.3,1)}" +
-    ".dp-season:hover:before{opacity:.2}" +
-    ".dp-season:after{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--dp-s),var(--dp-s2),var(--dp-s3))}" +
-    ".dp-season i{width:22px;height:22px;flex:none;position:relative;animation:dpSeasonTurn .9s cubic-bezier(.7,0,.2,1) both}" +
-    ".dp-season i svg{width:100%;height:100%;display:block}" +
-    ".dp-season-more .art{float:left;width:54px;height:54px;margin:0 10px 4px 0}.dp-season-more .art svg{width:100%;height:100%}" +
-    ".dp-season-more:after{content:'';display:block;clear:both}" +
-    ".dp-season b{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
-    ".dp-season small{margin-left:auto;font:500 10px var(--mono,monospace);color:var(--mute);white-space:nowrap}" +
-    ".dp-season-more{display:none;padding:8px 10px 10px;border-top:1px dashed var(--line);background:var(--bg);font:11px/1.45 var(--sans,system-ui);color:var(--mute);flex:0 0 auto}" +
-    ".dp-season-more q{display:block;color:var(--ink);margin-top:4px;quotes:'\\201C' '\\201D'}" +
-    ".dp-season-more cite{display:block;font:500 10px var(--mono,monospace);margin-top:4px;font-style:normal}" +
-    ".dp-season.open+.dp-season-more{display:block;animation:dpSeasonRise .35s cubic-bezier(.16,1,.3,1) both}" +
-    "@keyframes dpSeasonTurn{from{transform:perspective(80px) rotateY(-90deg);opacity:0}}" +
-    "@keyframes dpSeasonRise{from{opacity:0;transform:translateY(6px)}}" +
-    "@media (prefers-reduced-motion:reduce){.dp-season i,.dp-season.open+.dp-season-more{animation:none}}";
+    ".dp-season{position:fixed;right:10px;z-index:40;width:11px;height:11px;border-radius:50%;cursor:pointer;" +
+    "background:radial-gradient(circle at 35% 35%,#fff8 0,var(--dp-s) 45%,var(--dp-s2) 100%);" +
+    "box-shadow:0 0 0 2px var(--dp-g1),0 0 10px 2px var(--dp-g2);" +
+    "animation:dpSeasonGlow 3.2s ease-in-out infinite;outline:none}" +
+    ".dp-season[hidden]{display:none}" +
+    ".dp-season:focus-visible{box-shadow:0 0 0 2px var(--ink,#fff),0 0 10px 2px var(--dp-s)}" +
+    ".dp-season-card{position:fixed;right:8px;z-index:41;width:min(260px,calc(100vw - 16px));box-sizing:border-box;padding:10px 12px 11px;" +
+    "border-radius:10px;border:1px solid var(--line,#ffffff22);background:var(--bg,#1a0d3e);color:var(--ink,#f4f0ff);" +
+    "box-shadow:0 8px 28px #0007;font:11px/1.45 var(--sans,system-ui);opacity:0;transform:translateY(4px);pointer-events:none;" +
+    "transition:opacity .18s cubic-bezier(.16,1,.3,1),transform .18s cubic-bezier(.16,1,.3,1)}" +
+    ".dp-season-card.show{opacity:1;transform:none;pointer-events:auto}" +
+    ".dp-season-card:before{content:'';position:absolute;left:0;right:0;top:0;height:2px;border-radius:10px 10px 0 0;background:linear-gradient(90deg,var(--dp-s),var(--dp-s2),var(--dp-s3))}" +
+    ".dp-season-card .hd{display:flex;align-items:center;gap:8px}" +
+    ".dp-season-card .hd i{width:22px;height:22px;flex:none}.dp-season-card .hd i svg{width:100%;height:100%;display:block}" +
+    ".dp-season-card b{font-weight:650;flex:1;min-width:0}" +
+    ".dp-season-card small{display:block;font:500 10px var(--mono,monospace);color:var(--mute,#b9aee0)}" +
+    ".dp-season-card .x{flex:none;width:20px;height:20px;border:0;border-radius:6px;background:transparent;color:var(--mute,#b9aee0);cursor:pointer;font:13px/1 system-ui}" +
+    ".dp-season-card .x:hover{background:#ffffff14;color:var(--ink,#fff)}" +
+    ".dp-season-card .ln{margin:6px 0 0;color:var(--mute,#b9aee0)}" +
+    ".dp-season-card .more{display:none;margin-top:6px}" +
+    ".dp-season-card.open .more{display:block}" +
+    ".dp-season-card q{display:block;color:var(--ink,#f4f0ff);quotes:'\\201C' '\\201D'}" +
+    ".dp-season-card cite{display:block;font:500 10px var(--mono,monospace);margin-top:4px;font-style:normal;color:var(--mute,#b9aee0)}" +
+    ".dp-season-card .hint{margin-top:6px;font:500 10px var(--mono,monospace);color:var(--mute,#b9aee0)}" +
+    ".dp-season-card.open .hint{display:none}" +
+    "@keyframes dpSeasonGlow{0%,100%{box-shadow:0 0 0 2px var(--dp-g1),0 0 6px 1px var(--dp-g2)}" +
+    "50%{box-shadow:0 0 0 2px var(--dp-g1),0 0 12px 3px var(--dp-g3)}}" +
+    "@media (prefers-reduced-motion:reduce){.dp-season{animation:none}.dp-season-card{transition:none}}";
 
   function today() {
     var when = null;
@@ -463,42 +475,76 @@ if (typeof module !== "undefined" && module.exports) module.exports = DPSeasonAr
 
   function mount(footer) {
     var s = today();
-    if (!s || !footer || !footer.parentNode) return null;
+    if (!s || !footer) return null;
     if (!document.getElementById("dp-season-css")) {
       var st = document.createElement("style"); st.id = "dp-season-css"; st.textContent = CSS;
       document.head.appendChild(st);
     }
-    var strip = document.createElement("div");
-    strip.className = "dp-season";
-    strip.setAttribute("role", "button");
-    strip.setAttribute("tabindex", "0");
-    strip.setAttribute("aria-expanded", "false");
     var c = s.colors || [s.accent, s.accent, s.accent];
-    strip.style.setProperty("--dp-s", c[0]); strip.style.setProperty("--dp-s2", c[1]); strip.style.setProperty("--dp-s3", c[2]);
-    var art = (typeof DPSeasonArt !== "undefined") ? DPSeasonArt.svg(s) : "";
-    strip.innerHTML = "<i></i><b></b><small></small>";
-    strip.querySelector("i").innerHTML = art;
-    strip.querySelector("b").textContent = s.title;
-    strip.querySelector("small").textContent = s.ref;
-    strip.title = s.line;
-
-    var more = document.createElement("div");
-    more.className = "dp-season-more";
-    more.innerHTML = (art ? '<div class="art"></div>' : "") + "<span></span><q></q><cite></cite>";
-    if (art) more.querySelector(".art").innerHTML = art;
-    more.querySelector("span").textContent = s.line;
-    more.querySelector("q").textContent = s.verse;
-    more.querySelector("cite").textContent = s.ref + " (KJV)";
-
-    function toggle() {
-      var open = strip.classList.toggle("open");
-      strip.setAttribute("aria-expanded", open ? "true" : "false");
+    function rgba(hex, a) { var m = /^#?([0-9a-f]{6})$/i.exec(String(hex)); var n = m ? parseInt(m[1], 16) : 0xa57bff; return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")"; }
+    function colours(el) {
+      el.style.setProperty("--dp-s", c[0]); el.style.setProperty("--dp-s2", c[1] || c[0]); el.style.setProperty("--dp-s3", c[2] || c[0]);
+      el.style.setProperty("--dp-g1", rgba(c[0], 0.25)); el.style.setProperty("--dp-g2", rgba(c[0], 0.45)); el.style.setProperty("--dp-g3", rgba(c[0], 0.7));
     }
-    strip.addEventListener("click", toggle);
-    strip.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
 
-    footer.parentNode.insertBefore(strip, footer);
-    footer.parentNode.insertBefore(more, footer);
+    var dot = document.createElement("div");
+    dot.className = "dp-season";
+    dot.setAttribute("role", "button");
+    dot.setAttribute("tabindex", "0");
+    dot.setAttribute("aria-label", s.title + " — show more");
+    colours(dot);
+
+    var card = document.createElement("div");
+    card.className = "dp-season-card";
+    card.setAttribute("role", "dialog");
+    card.setAttribute("aria-label", s.title);
+    colours(card);
+    var art = (typeof DPSeasonArt !== "undefined") ? DPSeasonArt.svg(s) : "";
+    card.innerHTML = '<div class="hd"><i></i><b></b><button class="x" title="Hide until this panel is opened again" aria-label="Hide">✕</button></div>' +
+      '<small></small><p class="ln"></p><div class="more"><q></q><cite></cite></div><div class="hint">Click the dot for the verse</div>';
+    card.querySelector("i").innerHTML = art;
+    card.querySelector("b").textContent = s.title;
+    card.querySelector("small").textContent = s.ref;
+    card.querySelector(".ln").textContent = s.line;
+    card.querySelector("q").textContent = s.verse;
+    card.querySelector("cite").textContent = s.ref + " (KJV)";
+
+    // keep both just above the footer, whatever its height
+    function place() {
+      var fh = footer.getBoundingClientRect ? Math.max(0, window.innerHeight - footer.getBoundingClientRect().top) : 30;
+      dot.style.bottom = (fh + 8) + "px";
+      card.style.bottom = (fh + 28) + "px";
+    }
+    place();
+    window.addEventListener("resize", place);
+
+    var pinned = false, hideTimer = null;
+    function show() { clearTimeout(hideTimer); place(); card.classList.add("show"); }
+    function hideSoon() { if (pinned) return; clearTimeout(hideTimer); hideTimer = setTimeout(function () { card.classList.remove("show"); card.classList.remove("open"); }, 220); }
+    function toggleOpen() {
+      pinned = !card.classList.contains("open");
+      card.classList.toggle("open", pinned);
+      if (pinned) show(); else hideSoon();
+    }
+    function dismiss() {
+      if (dot.parentNode) dot.parentNode.removeChild(dot);
+      if (card.parentNode) card.parentNode.removeChild(card);
+      window.removeEventListener("resize", place);
+    }
+    dot.addEventListener("mouseenter", show);
+    dot.addEventListener("mouseleave", hideSoon);
+    card.addEventListener("mouseenter", function () { clearTimeout(hideTimer); });
+    card.addEventListener("mouseleave", hideSoon);
+    dot.addEventListener("click", function (e) { e.stopPropagation(); toggleOpen(); });
+    dot.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleOpen(); }
+      else if (e.key === "Escape") { pinned = false; card.classList.remove("show", "open"); }
+    });
+    card.querySelector(".x").addEventListener("click", function (e) { e.stopPropagation(); dismiss(); });
+    document.addEventListener("click", function (e) { if (pinned && !card.contains(e.target) && e.target !== dot) { pinned = false; card.classList.remove("show", "open"); } });
+
+    document.body.appendChild(card);
+    document.body.appendChild(dot);
     return s;
   }
 

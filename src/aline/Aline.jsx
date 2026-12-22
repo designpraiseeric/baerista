@@ -1092,7 +1092,7 @@
         } return str;
     }
 
-    DP.footer(win, { id: "aline", name: "Aline", version: "2.1.4" });
+    DP.footer(win, { id: "aline", name: "Aline", version: "2.1.5" });
 
     if (win instanceof Window) { win.center(); win.show(); } else { win.layout.layout(true); }
 
