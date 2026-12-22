@@ -15,7 +15,7 @@
       {
         "path": "cep/Baerista/CSXS/manifest.xml",
         "installAs": "SELF/CSXS/manifest.xml",
-        "sha256": "6afdae328e2f5a6fb7542f973deaccc886f497c8b4fdc21952f01c7321d5d824"
+        "sha256": "5e45b97969a9a7303d451cb1a53fd4e43695d8bc4fb61fd30b9952403e88cf3a"
       },
       {
         "path": "cep/Baerista/css/bar.css",
@@ -45,7 +45,7 @@
       {
         "path": "cep/Baerista/dp/dp-season.js",
         "installAs": "SELF/dp/dp-season.js",
-        "sha256": "6fad47b323271be9d0ef9dc90e70960c267ea7f5acb99956bb8d45bfe15e2859"
+        "sha256": "75a7d52d1f2c3c4ad05eb76dce8e66ac2556ec1dcf8823d903aacad669109095"
       },
       {
         "path": "cep/Baerista/dp/fonts/DesignPraiseSans.woff2",
@@ -170,7 +170,7 @@
       {
         "path": "cep/Baerista/js/bar.js",
         "installAs": "SELF/js/bar.js",
-        "sha256": "88a3b1847120dda3fe9ba5bcee1ec1b8d70cc442384ff5eb4e0f168bcfcd5f9e"
+        "sha256": "86609e6e6ba251088e452092f25d2d6f3743dba95221f795ae99b84b8ba34103"
       },
       {
         "path": "cep/Baerista/js/maeway-art.js",
@@ -180,19 +180,19 @@
       {
         "path": "cep/Baerista/js/maeway.js",
         "installAs": "SELF/js/maeway.js",
-        "sha256": "395b7e1e56f53ae82da61b542f5a5d6df733a34854a773c5102a053f9cbdae54"
+        "sha256": "b84bcd14b2f07b6056bcbe9c46ca9022884a1eec33b48d200821c33f952d8e1f"
       },
       {
         "path": "cep/_signed/Baerista/mac/signatures.xml",
         "installAs": "SELF/META-INF/signatures.xml",
         "platform": "mac",
-        "sha256": "ee7ba91f3b630c6228b08d9ce18066bb4ffc81939e79dfdb958c15479e3d225f"
+        "sha256": "526232c7ee3dd8328a8243abd9c5efbbeeae35c82da493303bdb2faa25a4416b"
       },
       {
         "path": "cep/_signed/Baerista/win/signatures.xml",
         "installAs": "SELF/META-INF/signatures.xml",
         "platform": "win",
-        "sha256": "eb084da966ca29de8c8c6ecdd7128e9e54cd719eabc6b05b87058edc12f23012"
+        "sha256": "97663dd1305e9856103b742e8d8e8f768a7dab9dc45167e768f05ce410ce99cb"
       }
     ],
     "changelog": "0.4.14: clicking the tile of a panel that's already open no longer closes it; special days show as a small glowing dot in the corner (hover for the day, click for the verse, \u2715 to hide) instead of a strip. 0.4.13: panels dock again. Baerista now puts a dockable copy of each panel in your own ScriptUI Panels folder (no admin rights needed) and gives panels you already have one too: restart After Effects once and open them docked. New licence: free tools are under PolyForm Shield (use them for any work, client work included; no competing resale). 0.4.10: Rhubarb Lip Sync installs from the bar on Apple Silicon Macs, so Sinew can turn dialogue into mouth shapes by itself. 0.4.9: Sinew Skin, the native skinning effect, now installs from the bar on Mac (restart After Effects, then Effect \u203a Sinew). 0.4.8: updates always install the newest version. 0.4.7: hover over any tool to see what it does. In 0.4: Mae Way, your off-menu.",
@@ -211,7 +211,7 @@
         {
           "path": "tools/aline/Aline.jsx",
           "installAs": "ScriptUI Panels/Aline.jsx",
-          "sha256": "2f85008f128f86d193d43cfdb6106f56fc359dfc000b6e04f9dd331fd0fc52bf"
+          "sha256": "21cce4dc5d194f1d967cd6b7bf2f6cb4451d3957d0c125169422ad0297875a93"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/wlaaw",
@@ -229,7 +229,7 @@
         {
           "path": "tools/compensate/Compensate.jsx",
           "installAs": "ScriptUI Panels/Compensate.jsx",
-          "sha256": "4570e5717ce24cfc750cfaac0c3b45f54eb2e6541d34e559f5a2a0a988c1a041"
+          "sha256": "5f342dd0fd257989aacbb478e7cdc51025b1c583afa58b6b76df48c172a42375"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/compensate",
@@ -247,17 +247,17 @@
         {
           "path": "tools/notable/Notaeble.jsx",
           "installAs": "ScriptUI Panels/Notaeble.jsx",
-          "sha256": "ceac65c0e9909e01a5e7151239bcb3ab5ec0041936194efe985ff521bce721d0"
+          "sha256": "16c621c0ff0313acdf3fbffa8310c7226793333c7188b2c90a4a4c80ea8e1530"
         },
         {
           "path": "tools/notable/Notaeble Note.jsx",
           "installAs": "ScriptUI Panels/Notaeble Note.jsx",
-          "sha256": "f1dedfff0642df6ac9955161ffae95e3ec15f514e9f661dd1cfea97f31464cab"
+          "sha256": "e3f302f8244d15a2459c876a2992afe45cbb76e2c3de6212c02e3dc21330915e"
         },
         {
           "path": "tools/notable/Notaeble Sketch.jsx",
           "installAs": "ScriptUI Panels/Notaeble Sketch.jsx",
-          "sha256": "18708f03f46522dd3d1f2e5c13f2439e6c90ef74f40a8a9a473f3f3f3e8a4563"
+          "sha256": "61ab22dcd8441ed904cc24bdf694a6ccc583fcd5e2e0113c20342461a069c3b6"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/notable",
@@ -278,7 +278,7 @@
         {
           "path": "tools/bouncer/Bouncer.jsx",
           "installAs": "ScriptUI Panels/Bouncer.jsx",
-          "sha256": "66cba6da1c52c28a800b7ee4266a73c576f1690e62372d4378d4ae7e15505539"
+          "sha256": "fe57e7ebb3595c9771f3f7f1a75400943e033ef66ca82852eaeeaedf94b8d299"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/bouncer",
@@ -296,7 +296,7 @@
         {
           "path": "tools/precompkit/PrecompKit.jsx",
           "installAs": "ScriptUI Panels/PrecompKit.jsx",
-          "sha256": "d62112f7a118cbf9105cc46a09521d5ea7cb308f2f7fd898b379630cc3064a35"
+          "sha256": "9d8294de64c5bcb3905e402e1eac0bd5ea29cea80fb5dcf7c0b6a7719b2a66ae"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/precompkit",
@@ -314,7 +314,7 @@
         {
           "path": "tools/auff/Auff.jsx",
           "installAs": "ScriptUI Panels/Auff.jsx",
-          "sha256": "a85dd738dd739bed62d4b474d139ba4d8f81ebab80cbf7cf23a5af0efa6071b0"
+          "sha256": "500415e9de75891878ccc3efa7e90478a994f3f1b1ad36af7f27c25bf5508d43"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/auff",
@@ -332,7 +332,7 @@
         {
           "path": "tools/compyle/Compyle.jsx",
           "installAs": "ScriptUI Panels/Compyle.jsx",
-          "sha256": "f88b05d69813bbd1aded90f37d59ce416bc2ac0e44918b4f8b31c478d0a92272"
+          "sha256": "31b44c8df0c96ec7bffbc72f8d95e6d1509ebb5f9b51d8edece8f3e432d8a24f"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/compyle",
@@ -350,7 +350,7 @@
         {
           "path": "tools/guided/LetsBeGuided.jsx",
           "installAs": "ScriptUI Panels/LetsBeGuided.jsx",
-          "sha256": "7462e16d58abe3cbbeb87dc2c0ac0e7b1381116b069a93a9d251c1b51178b05c"
+          "sha256": "02d7a88d345b6be5e95ba5c2da721c24c7df3bbeb838315f6c0e6214fee99e02"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/letsbeguided",
@@ -368,7 +368,7 @@
         {
           "path": "tools/footlogwork/FootLogWork.jsx",
           "installAs": "ScriptUI Panels/FootLogWork.jsx",
-          "sha256": "2ee298124e6de9419c0168b5090b31ea2e2568d0fcbe15c6cedaa0c4e0a7a80b"
+          "sha256": "cb2da80b64a616c47e66e036a063537bb33c6b4872d8f6851ed81ad83ed48b95"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/footlogwork",
@@ -386,7 +386,7 @@
         {
           "path": "tools/propup/PropUp.jsx",
           "installAs": "ScriptUI Panels/PropUp.jsx",
-          "sha256": "e7b5b1512f1f9f9fc207d271174596d7e7fc34b4d3638aa52fd5fbbac3d284c7"
+          "sha256": "4614a07012dcb159dea22adf68215c9fa613c9715f9b58ba89bd4a49b9e6c56e"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/propup",
@@ -404,7 +404,7 @@
         {
           "path": "tools/textjam/TextJam.jsx",
           "installAs": "ScriptUI Panels/TextJam.jsx",
-          "sha256": "5584ff46b226690241b5d292b1c245ce8f67421973308945febd4b884644a10b"
+          "sha256": "60182b9c6a9e06658612bbbf521003e6fb99f5eb9558c9932fedd6096b23ff20"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/textjam",
@@ -422,7 +422,7 @@
         {
           "path": "tools/slicer/Slicer.jsx",
           "installAs": "ScriptUI Panels/Slicer.jsx",
-          "sha256": "e162ec70ab31110d3d5d368b229a028cfa487e1775918a80170d77aad80a1601"
+          "sha256": "b31b055783b0025a0a219c880b8a58217e408579b025f15d958bdb36605261e2"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/slicer",
@@ -440,7 +440,7 @@
         {
           "path": "tools/sinew/Sinew.jsx",
           "installAs": "ScriptUI Panels/Sinew.jsx",
-          "sha256": "59319dca14e2033ed67a9a1381c7d774c5dc6cce06ef1c73d66bce00eb6adb1f"
+          "sha256": "91034ea137dfcef90e665fc076a64620f87f5b74ba6b859483a090a25dcfc961"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/sinew",
@@ -609,7 +609,7 @@
         {
           "path": "cep/DockView/CSXS/manifest.xml",
           "installAs": "CEP/DockView/CSXS/manifest.xml",
-          "sha256": "1f810c81c5a05ff6b11879727fe22efa78fe7a1cfa96e1131e39f8df4d6eb56e"
+          "sha256": "b18904e05b416778929194bb1b494a04b1ad17b71fe5dfd0598c216926e5e70d"
         },
         {
           "path": "cep/DockView/client/index.html",
@@ -659,7 +659,7 @@
         {
           "path": "cep/DockView/dp/dp-season.js",
           "installAs": "CEP/DockView/dp/dp-season.js",
-          "sha256": "6fad47b323271be9d0ef9dc90e70960c267ea7f5acb99956bb8d45bfe15e2859"
+          "sha256": "75a7d52d1f2c3c4ad05eb76dce8e66ac2556ec1dcf8823d903aacad669109095"
         },
         {
           "path": "cep/DockView/dp/fonts/DesignPraiseSans.woff2",
@@ -680,13 +680,13 @@
           "path": "cep/_signed/DockView/mac/signatures.xml",
           "installAs": "CEP/DockView/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "6928ac4c98cda0437fc23931ab35f879a76a2ffb6c997745fd213eeadc106312"
+          "sha256": "df150a8b0cc5cf70e4a8d765a84142aa594932ae3597901bc49a21820982128d"
         },
         {
           "path": "cep/_signed/DockView/win/signatures.xml",
           "installAs": "CEP/DockView/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "0ed7bea83a263fc6cba3cfe3e3fe4cf870bbe6a1adfb419b5351bed413de8715"
+          "sha256": "03ae3297545356e4abb0510b2a5ce8c484da0b628515463563a254e5e030bffc"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockview",
@@ -711,7 +711,7 @@
         {
           "path": "cep/DockDocs/CSXS/manifest.xml",
           "installAs": "CEP/DockDocs/CSXS/manifest.xml",
-          "sha256": "f0f6e147aa7698c6ca85247d5fd95eff1cf232052856b8fbd4805dd67d3dc34d"
+          "sha256": "a64d03b3abec3c136d7fc906f158d96ca4f684b416209cc6f95a197cc35bef04"
         },
         {
           "path": "cep/DockDocs/css/style.css",
@@ -736,7 +736,7 @@
         {
           "path": "cep/DockDocs/dp/dp-season.js",
           "installAs": "CEP/DockDocs/dp/dp-season.js",
-          "sha256": "6fad47b323271be9d0ef9dc90e70960c267ea7f5acb99956bb8d45bfe15e2859"
+          "sha256": "75a7d52d1f2c3c4ad05eb76dce8e66ac2556ec1dcf8823d903aacad669109095"
         },
         {
           "path": "cep/DockDocs/dp/fonts/DesignPraiseSans.woff2",
@@ -792,13 +792,13 @@
           "path": "cep/_signed/DockDocs/mac/signatures.xml",
           "installAs": "CEP/DockDocs/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "18700567ba9e8ff4922224322f45cfb2da38ae70e1578e1e45911b863529328a"
+          "sha256": "4e437b08bd7aa57169503fb2592d3941ef748ac52b732b9d03cf6a2ef17fef18"
         },
         {
           "path": "cep/_signed/DockDocs/win/signatures.xml",
           "installAs": "CEP/DockDocs/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "d4aa6119e7fcc7d1be5c84f19e806be573c3c76991d594c87956e31fb91d28ef"
+          "sha256": "b13e8f2a98f4e703e85f4ca815037875c7d344f6725230e258670700207c6d7e"
         }
       ],
       "gumroad": "https://designpraiseeric.gumroad.com/l/dockdocs",
@@ -824,7 +824,7 @@
         {
           "path": "cep/Baerista/CSXS/manifest.xml",
           "installAs": "CEP/Baerista/CSXS/manifest.xml",
-          "sha256": "6afdae328e2f5a6fb7542f973deaccc886f497c8b4fdc21952f01c7321d5d824"
+          "sha256": "5e45b97969a9a7303d451cb1a53fd4e43695d8bc4fb61fd30b9952403e88cf3a"
         },
         {
           "path": "cep/Baerista/css/bar.css",
@@ -854,7 +854,7 @@
         {
           "path": "cep/Baerista/dp/dp-season.js",
           "installAs": "CEP/Baerista/dp/dp-season.js",
-          "sha256": "6fad47b323271be9d0ef9dc90e70960c267ea7f5acb99956bb8d45bfe15e2859"
+          "sha256": "75a7d52d1f2c3c4ad05eb76dce8e66ac2556ec1dcf8823d903aacad669109095"
         },
         {
           "path": "cep/Baerista/dp/fonts/DesignPraiseSans.woff2",
@@ -979,7 +979,7 @@
         {
           "path": "cep/Baerista/js/bar.js",
           "installAs": "CEP/Baerista/js/bar.js",
-          "sha256": "88a3b1847120dda3fe9ba5bcee1ec1b8d70cc442384ff5eb4e0f168bcfcd5f9e"
+          "sha256": "86609e6e6ba251088e452092f25d2d6f3743dba95221f795ae99b84b8ba34103"
         },
         {
           "path": "cep/Baerista/js/maeway-art.js",
@@ -989,19 +989,19 @@
         {
           "path": "cep/Baerista/js/maeway.js",
           "installAs": "CEP/Baerista/js/maeway.js",
-          "sha256": "395b7e1e56f53ae82da61b542f5a5d6df733a34854a773c5102a053f9cbdae54"
+          "sha256": "b84bcd14b2f07b6056bcbe9c46ca9022884a1eec33b48d200821c33f952d8e1f"
         },
         {
           "path": "cep/_signed/Baerista/mac/signatures.xml",
           "installAs": "CEP/Baerista/META-INF/signatures.xml",
           "platform": "mac",
-          "sha256": "ee7ba91f3b630c6228b08d9ce18066bb4ffc81939e79dfdb958c15479e3d225f"
+          "sha256": "526232c7ee3dd8328a8243abd9c5efbbeeae35c82da493303bdb2faa25a4416b"
         },
         {
           "path": "cep/_signed/Baerista/win/signatures.xml",
           "installAs": "CEP/Baerista/META-INF/signatures.xml",
           "platform": "win",
-          "sha256": "eb084da966ca29de8c8c6ecdd7128e9e54cd719eabc6b05b87058edc12f23012"
+          "sha256": "97663dd1305e9856103b742e8d8e8f768a7dab9dc45167e768f05ce410ce99cb"
         }
       ]
     }
