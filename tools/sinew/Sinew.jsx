@@ -3,7 +3,7 @@
 // Licensed under the PolyForm Shield License 1.0.0: https://polyformproject.org/licenses/shield/1.0.0
 // Names and logos: https://designpraiseeric.pages.dev/license/
 
-/*  Sinew 1.1.0 — character rigging for After Effects
+/*  Sinew 1.3.0 — character rigging for After Effects
     DesignPraise Eric · designpraise
     =====================================================================
     INSTALL
@@ -22,6 +22,8 @@
       Jiggle Chain ........ hair/tail layers root → tip, follow-through from the driver
       Space Switch ........ controller (+ new parent) → follow it from this frame, no pop
       Remove Rig .......... strips Sinew from selected controllers / layers, keeps the pose
+      Skin Link ........... limb controller + one-piece limb drawing → the drawing bends with the rig (Sinew Skin)
+      Hand Poses .......... hand controller + its other drawings → one number picks the drawing
     ANIMATE tab
       → FK / → IK ......... switch at the current frame, no pop
       Walk Cycle .......... 2 leg controllers (+ body) → procedural walk with sliders
@@ -53,7 +55,7 @@
 
 (function sinewMain(thisObj) {
 
-    var VERSION = "1.2.4";
+    var VERSION = "1.3.0";
     var TAG = "SINEW";
 
     // ── DesignPraise core (brand mark + update check) ── injected by build.py; edit lib/dp-core.jsxinc ──
@@ -535,7 +537,8 @@
         shRange: "Sinew Shadow Lift Range",
         wRad: "Sinew Wheel Radius", wSlip: "Sinew Wheel Slip %",
         sTilt: "Sinew Tilt", sBounce: "Sinew Bounce", sFreq: "Sinew Spring Freq", sDamp: "Sinew Spring Damping",
-        rpm: "Sinew RPM", gear: "Sinew Gear Ratio"
+        rpm: "Sinew RPM", gear: "Sinew Gear Ratio",
+        skinOn: "Sinew Skin", handPose: "Sinew Hand Pose"
     };
 
     function q(s) { return '"' + String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"'; }
@@ -682,7 +685,7 @@
             "var I = Math.max(0.5, effect(" + q(FX.bEvery) + ")(\"Slider\")), D = Math.max(2, effect(" + q(FX.bDur) + ")(\"Slider\"))*thisComp.frameDuration;",
             "var mix = clamp(effect(" + q(FX.bMix) + ")(\"Slider\")/100, 0, 1), close = 0;",
             "for (var k = Math.floor(time/I) - 1; k <= Math.floor(time/I); k++) {",
-            "  seedRandom(" + seed + " + k*7919, true); var t0 = k*I + random(0, Math.max(0, I - D));",
+            "  var h = Math.sin((" + seed + " + k*7919)*12.9898)*43758.5453, t0 = k*I + (h - Math.floor(h))*Math.max(0, I - D);",
             "  var u = (time - t0)/D; if (u >= 0 && u <= 1) close = Math.max(close, 1 - Math.abs(2*u - 1));",
             "}",
             "[value[0], value[1]*(1 - 0.95*close*mix)]"
@@ -777,7 +780,7 @@
             'var I = Math.max(0.5, effect("Sinew Blink Every")("Slider")), D = Math.max(2, effect("Sinew Blink Frames")("Slider"))*thisComp.frameDuration;',
             'var mix = clamp(effect("Sinew Blink Mix")("Slider")/100, 0, 1), close = 0;',
             'for (var b = Math.floor(time/I) - 1; b <= Math.floor(time/I); b++) {',
-            '  seedRandom(' + seed + ' + b*7919, true); var t0 = b*I + random(0, Math.max(0, I - D));',
+            '  var h = Math.sin((' + seed + ' + b*7919)*12.9898)*43758.5453, t0 = b*I + (h - Math.floor(h))*Math.max(0, I - D);',
             '  var u = (time - t0)/D; if (u >= 0 && u <= 1) close = Math.max(close, 1 - Math.abs(2*u - 1));',
             '}',
             'sy = 1 - 0.95*close*mix;');
@@ -986,6 +989,30 @@
     var SHADOW_H = 'var d = thisComp.layer(%D%), y = d.toComp(d.anchorPoint)[1], hgt = Math.max(0, %R% - y), R = Math.max(1, effect("Sinew Shadow Lift Range")("Slider")), u = clamp(hgt/R, 0, 1);\n';
     GEN.shadowScale = function (driver, restY) { return '// Sinew contact shadow (size)\n' + SHADOW_H.replace("%D%", q(driver)).replace("%R%", restY) + 'value*(1 - 0.6*u)'; };
     GEN.shadowOpacity = function (driver, restY) { return '// Sinew contact shadow (strength)\n' + SHADOW_H.replace("%D%", q(driver)).replace("%R%", restY) + 'value*(1 - 0.85*u)'; };
+    // ---------------------------------------------------------------- 1.3: Sinew Skin link
+    // One drawing follows the bones the rig already solves. Skin's own two-bone solver gets the rigged end as its goal
+    // and the rigged bend side, so it lands on the same elbow: IK, FK, every blend, foot roll and foreshortening included.
+    function anchorIn(nm) { return "fromWorld(thisComp.layer(" + q(nm) + ").toWorld(thisComp.layer(" + q(nm) + ").anchorPoint))"; }
+    // AE turns and scales shape, text and continuously rasterised layers BEFORE their effects, so there the points are comp points.
+    GEN.skinPoint = function (nm, what, vector) {
+        return "// Sinew skin link: " + what + " = the rigged " + nm + "\nvar p = " + (vector ? "thisComp.layer(" + q(nm) + ").toComp(thisComp.layer(" + q(nm) + ").anchorPoint)" : anchorIn(nm)) + ";\n[p[0], p[1]]";
+    };
+    GEN.skinRest = function (pt) { return "// joint as drawn, carried by this layer\nvar p = toComp([" + fmt(pt[0]) + ", " + fmt(pt[1]) + "]);\n[p[0], p[1]]"; };
+    GEN.skinFlip = function (upName, loName, enName, restCross) {
+        return ["// Sinew skin link: bend the way the rigged bones bend",
+            "var a = " + anchorIn(upName) + ", b = " + anchorIn(loName) + ", c = " + anchorIn(enName) + ";",
+            "var now = (b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0]), rest = " + restCross + ";",
+            "now*rest < 0 ? 1 : 0"].join("\n");
+    };
+    // the switch on the controller: one drawing (on) or separate pieces (off)
+    GEN.skinShow = function (ctrlName, isSkin) {
+        return "// Sinew skin link: one drawing (on) or separate pieces (off)\n" +
+            "thisComp.layer(" + q(ctrlName) + ").effect(" + q(FX.skinOn) + ")(\"Checkbox\") == 1 ? " + (isSkin ? "value : 0" : "0 : value");
+    };
+    // ---------------------------------------------------------------- 1.3: hand drawings on a number
+    GEN.handPose = function (ctrlName, i, nm) {
+        return "// Sinew hand pose: " + i + " = " + nm + "\nMath.round(thisComp.layer(" + q(ctrlName) + ").effect(" + q(FX.handPose) + ")(\"Slider\")) == " + i + " ? value : 0";
+    };
     //@@GEN_END
 
     // =====================================================================
@@ -1265,6 +1292,22 @@
         for (i = 0; i < s.length; i++) {
             var L = s[i], lm = limbMeta(c, L);
             if (lm) { var bones = [lm.up, lm.lo, lm.en]; for (b = 0; b < 3; b++) if (bones[b]) walk(bones[b]); }
+            if (lm) {   // one-piece drawings and hand drawings that listen to this controller: freeze them as they look now
+                var says = "thisComp.layer(" + q(L.name) + ")", k, o, sk, w;
+                for (k = 1; k <= c.numLayers; k++) {
+                    var D = c.layer(k); if (D === L) continue;
+                    o = P(D, "ADBE Opacity");
+                    if (o.expression.indexOf("Sinew") < 0 || o.expression.indexOf(says) < 0) continue;
+                    sk = skinFx(D);
+                    if (sk) {
+                        var at = sk.property("Goal").valueAtTime(t, false); at = skinVector(D) ? inLayerSpace(D, at, t) : null;   // measuring adds and removes an effect, so fetch Skin again
+                        freeze(skinFx(D).property("Flip Bend")); freeze(skinFx(D).property("Goal"));
+                        if (at) skinFx(D).property("Goal").expression = GEN.skinRest(at);   // still carried by its own layer
+                    }
+                    freeze(P(D, "ADBE Opacity"));
+                    if (meta(D) && D.comment.indexOf("|skin|") > 0) D.comment = "";
+                }
+            }
             walk(L);
             if (meta(L)) L.comment = "";
         }
@@ -1865,6 +1908,68 @@
             ". Shapes drawn: " + (drawn.length ? drawn.sort().join(" ") : "numbered") + "; missing ones use the nearest drawn shape. Keys are on Sinew Mouth, so you can edit them.";
     };
 
+    // ---------------------------------------------------------------- 1.3: Sinew Skin link
+    var SKIN_MN = "DPRA Sinew Skin";
+    function skinFx(l) { var f = FXP(l), i; for (i = 1; i <= f.numProperties; i++) if (f.property(i).matchName === SKIN_MN) return f.property(i); return null; }
+    function skinVector(l) { return l instanceof ShapeLayer || l instanceof TextLayer || (l.canSetCollapseTransformation === true && l.collapseTransformation === true); }
+    function skinRestOf(p) { var m = p.expression.match(/toComp\(\[(-?[\d.]+), (-?[\d.]+)\]\)/); return m ? [parseFloat(m[1]), parseFloat(m[2])] : [p.value[0], p.value[1]]; }
+    // Select one limb controller and the drawing that shows the whole limb in one piece.
+    CMD.skinLink = function () {
+        var c = comp(), s = sel(c, 2, 2, "one limb controller (SNW … IK) and the one-piece limb drawing"), t = c.time, i, ctrl = null, art = null;
+        for (i = 0; i < 2; i++) { if (limbMeta(c, s[i])) ctrl = s[i]; else art = s[i]; }
+        if (!ctrl || !art) throw new Error("Select one limb controller (SNW … IK) and the one-piece limb drawing.");
+        var lm = limbMeta(c, ctrl);
+        if (!lm.up || !lm.lo || !lm.en) throw new Error(ctrl.name + ": a rigged bone is missing. Run Rig Doctor.");
+        if (art === lm.up || art === lm.lo || art === lm.en) throw new Error(art.name + " is one of the limb's own pieces. Pick the drawing that shows the whole limb.");
+        if (P(art, "ADBE Opacity").expression !== "" && !hasSinewExpr(P(art, "ADBE Opacity"))) throw new Error(art.name + " already has your own opacity expression.");
+        if (!FXP(art).canAddProperty(SKIN_MN)) throw new Error("Sinew Skin isn't installed. Get it from Baerista (Mac), then try again.");
+        // the drawing hangs from whatever carries the limb, and is never turned by the bones it copies
+        if (art.parent !== lm.up.parent) art.parent = lm.up.parent;
+        var A = inLayerSpace(art, compPt(lm.up, t), t), E = inLayerSpace(art, compPt(lm.lo, t), t), T = inLayerSpace(art, compPt(lm.en, t), t);
+        var fresh = !skinFx(art);
+        if (fresh) { var e = FXP(art).addProperty(SKIN_MN); e.name = "Sinew Skin"; }
+        var vec = skinVector(art), J = ["Root", "Joint 1", "Tip"], old = [];
+        function pr(n) { return skinFx(art).property(n); }   // re-fetch: adding effects invalidates earlier property objects
+        if (fresh) {
+            pr("Bones").setValue(1); pr("Root").setValue(A); pr("Joint 1").setValue(E); pr("Tip").setValue(T);
+            pr("Goal").setValue(T); pr("Soft Reach %").setValue(0); pr("Mesh Detail").setValue(200);
+        } else {   // linked again: keep the joints as drawn
+            for (i = 0; i < 3; i++) { old[i] = skinRestOf(pr(J[i])); if (pr(J[i]).expression !== "") { pr(J[i]).expression = ""; pr(J[i]).setValue(old[i]); } }
+            A = old[0]; E = old[1]; T = old[2];
+        }
+        if (vec) { pr("Root").expression = GEN.skinRest(A); pr("Joint 1").expression = GEN.skinRest(E); pr("Tip").expression = GEN.skinRest(T); }
+        var rest = fmt((E[0]-A[0])*(T[1]-A[1]) - (E[1]-A[1])*(T[0]-A[0]));
+        pr("Goal").expression = GEN.skinPoint(lm.en.name, "the end", vec);
+        pr("Flip Bend").expression = GEN.skinFlip(lm.up.name, lm.lo.name, lm.en.name, rest);
+        checkbox(ctrl, FX.skinOn, 1);
+        var notes = [];
+        setExpr(P(art, "ADBE Opacity"), GEN.skinShow(ctrl.name, true), art, notes, "opacity");
+        setExpr(P(lm.up, "ADBE Opacity"), GEN.skinShow(ctrl.name, false), lm.up, notes, "opacity");
+        setExpr(P(lm.lo, "ADBE Opacity"), GEN.skinShow(ctrl.name, false), lm.lo, notes, "opacity");
+        var bad = pr("Goal").expressionError || pr("Flip Bend").expressionError;
+        if (bad) throw new Error(bad);
+        art.comment = [TAG, VERSION, "skin", ctrl.id].join("|");
+        return art.name + " now bends with " + ctrl.name + ". Untick Sinew Skin on " + ctrl.name + " to see the separate pieces." + (notes.length ? " Notes: " + notes.join("; ") : "");
+    };
+    // Select a hand (or foot) controller and its drawings: "L Hand", then "L Pose Open", "L Pose Point"…
+    CMD.handPoses = function () {
+        var c = comp(), s = sel(c, 2, 30, "one hand controller (SNW … IK) and its other hand drawings"), i, ctrl = null, art = [], notes = [];
+        for (i = 0; i < s.length; i++) { if (limbMeta(c, s[i])) ctrl = s[i]; else art.push(s[i]); }
+        if (!ctrl) throw new Error("Select the hand's controller (SNW … IK) too.");
+        var hand = limbMeta(c, ctrl).en, list = [hand];
+        for (i = 0; i < art.length; i++) if (art[i] !== hand) list.push(art[i]);
+        list = [hand].concat(list.slice(1).sort(function (a, b) { return a.index - b.index; }));
+        slider(ctrl, FX.handPose, 1);
+        var said = [];
+        for (i = 0; i < list.length; i++) {
+            if (i) parentKeep(list[i], hand);
+            setExpr(P(list[i], "ADBE Opacity"), GEN.handPose(ctrl.name, i + 1, list[i].name), list[i], notes, "opacity");
+            said.push((i + 1) + " " + list[i].name);
+        }
+        return "Hand Pose on " + ctrl.name + ": " + said.join(", ") + "." + (notes.length ? " Notes: " + notes.join("; ") : "");
+    };
+
+    // ---------------------------------------------------------------- 1.1: foreshortening
     CMD.foreshorten = function () {
         var c = comp(), t = c.time, ctrls = limbCtrls(c, true), notes = [], i, n = 0;
         if (!ctrls.length) throw new Error("Select limb controllers (SNW … IK).");
@@ -2244,6 +2349,7 @@
                     if (!fxv(L, FX.solve).expressionEnabled) issues.push(L.name + ": baked (edits to it are ignored until Unbake).");
                 }
             }
+            var skf = skinFx(L); if (skf && skf.property("Goal").expression.indexOf("Sinew") >= 0 && skinVector(L) !== (skf.property("Root").expression !== "")) issues.push(L.name + ": its continuous-rasterise switch changed. Run Skin Link again.");
             var mk = L.property("ADBE Marker"), k;
             for (k = 1; k <= mk.numKeys; k++) {
                 var cm = mk.keyValue(k).comment;
@@ -2399,6 +2505,10 @@
         var bSpace = btn(r3, "Space Switch", "Controller, then new parent (or only the controller = World).");
         var bRem = btn(r3, "Remove Rig", "Strip Sinew from selected controllers/layers, keep the pose.");
 
+        var r4 = row(tR);
+        var bSkin = btn(r4, "Skin Link", "Limb controller + one-piece limb drawing → the drawing bends with the rig (needs the Sinew Skin effect).");
+        var bHand = btn(r4, "Hand Poses", "Hand controller + its other hand drawings → one number picks the drawing.");
+
         var a1 = row(tA);
         var bFK = btn(a1, "→ FK", "Selected limb controllers to FK at this frame.");
         var bIK = btn(a1, "→ IK", "Selected limb controllers to IK at this frame.");
@@ -2515,6 +2625,8 @@
         bExS.onClick = function () { try { status.text = CMD.exportSinew(); } catch (e) { status.text = "⚠ " + e.message; } };
         bExP.onClick = function () { try { status.text = CMD.exportSpine(); } catch (e) { status.text = "⚠ " + e.message; } };
 
+        bSkin.onClick = run("Skin Link", CMD.skinLink);
+        bHand.onClick = run("Hand Poses", CMD.handPoses);
         bAuto.onClick = run("Auto-Rig", CMD.autoRig);
         bRoll.onClick = run("Foot Roll", CMD.footRoll);
         bFing.onClick = run("Fingers", function () { return CMD.fingers({ reverse: cRev.value }); });
